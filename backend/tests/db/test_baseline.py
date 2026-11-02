@@ -82,7 +82,7 @@ def test_the_extensions_are_installed(conn: Connection):
 # ---- Roles and timeouts (prd/01 §16.1, §17.4) ----
 
 
-def test_roles_exist_without_login_and_only_the_worker_bypasses_rls(conn: Connection):
+def test_roles_exist_without_login_and_only_the_cross_user_roles_bypass_rls(conn: Connection):
     rows = conn.execute(text("""
         SELECT rolname, rolcanlogin, rolbypassrls FROM pg_roles
          WHERE rolname IN ('app_owner', 'app_api', 'app_worker', 'app_readonly')
@@ -91,7 +91,7 @@ def test_roles_exist_without_login_and_only_the_worker_bypasses_rls(conn: Connec
         "app_owner": (False, False),
         "app_api": (False, False),
         "app_worker": (False, True),
-        "app_readonly": (False, False),
+        "app_readonly": (False, True),
     }
 
 

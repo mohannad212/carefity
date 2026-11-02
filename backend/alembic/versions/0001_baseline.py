@@ -49,14 +49,16 @@ ROLE_TIMEOUTS = {
 
 def _create_role(name: str, options: str) -> None:
     # Roles belong to the whole server, not to this database, so another database on the
-    # same server (a test database, say) may already have made them.
+    # same server (a test database, say) may already have made them. The attributes are set
+    # either way, so an existing role always ends up exactly as specified.
     op.execute(f"""
         DO $$ BEGIN
           IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '{name}') THEN
-            CREATE ROLE {name} {options};
+            CREATE ROLE {name};
           END IF;
         END $$
         """)
+    op.execute(f"ALTER ROLE {name} {options}")
 
 
 def upgrade() -> None:
@@ -65,10 +67,13 @@ def upgrade() -> None:
         op.execute(f"CREATE EXTENSION IF NOT EXISTS {extension}")
 
     # ---- Roles (prd/01 §16.1). No LOGIN: deployments grant them to login users. ----
-    _create_role("app_owner", "NOLOGIN")
-    _create_role("app_api", "NOLOGIN")
+    _create_role("app_owner", "NOLOGIN NOBYPASSRLS")
+    _create_role("app_api", "NOLOGIN NOBYPASSRLS")
     _create_role("app_worker", "NOLOGIN BYPASSRLS")
-    _create_role("app_readonly", "NOLOGIN")
+    # Read-only debugging and analytics read across users, so the owner policies would hide
+    # every row from them (Resolved questions, 2026-11-02). Its table and column grants are
+    # what keep body photos and raw extractions out of reach.
+    _create_role("app_readonly", "NOLOGIN BYPASSRLS")
     for role, timeouts in ROLE_TIMEOUTS.items():
         for setting, value in timeouts.items():
             op.execute(f"ALTER ROLE {role} SET {setting} = '{value}'")
