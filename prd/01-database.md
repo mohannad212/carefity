@@ -2087,7 +2087,7 @@ overwrite an edit.
 | `app_owner` | Migrations only | Owns every schema and object. No login from the app. |
 | `app_api` | API request path | `SELECT/INSERT/UPDATE/DELETE` on user-owned tables. `SELECT` only on catalogues (`food` shared rows, `exercise`, `program_template`, `model_version`, `label`, `plan_limit`). `INSERT` only on `ops.audit_log`. **Row-level security is enforced.** |
 | `app_worker` | Background jobs | Like `app_api`, plus the ops tables. Has `BYPASSRLS`, because jobs work across many users and never serve HTTP. |
-| `app_readonly` | Debugging and analytics | `SELECT` on everything **except** `coach.message`, `coach.health_screening`, `body.photo`, `body.inbody_result.raw_extraction`, `billing.provider_event.payload` (enforced with column-level grants). |
+| `app_readonly` | Debugging and analytics | Has `BYPASSRLS` (it reads across users; see Resolved questions). `SELECT` on everything **except** `coach.message`, `coach.health_screening`, `body.photo`, `body.inbody_result.raw_extraction`, `billing.provider_event.payload` (enforced with column-level grants). |
 
 Role-level timeouts (§17.4) are set with `ALTER ROLE ... SET`.
 
@@ -2262,6 +2262,12 @@ with measured numbers after launch.
   deletion failed. **`meal_item.food_id` and `recipe_ingredient.food_id` are
   `DEFERRABLE INITIALLY DEFERRED`**, which means the check runs at commit, after every
   cascade. Deleting a shared food that meals use is still refused, at commit.
+- **`app_readonly` needs `BYPASSRLS` (found by the S5 tests, 2026-11-02).** It never sets
+  `app.user_id`, so the owner policies on every user-owned table showed it 0 rows, and
+  debugging and analytics were impossible. It now bypasses row-level security like
+  `app_worker`. Its table and column grants still keep `body.photo`, `coach.message`,
+  `coach.health_screening`, `inbody_result.raw_extraction` and `provider_event.payload` out
+  of reach.
 - **The day-summary insert in §15.1 must not depend on a target existing (found while
   building M1, 2026-11-02).** As written, it selects from `nutrition.target`, so for a user
   with no target it inserts nothing, the lock finds no row, and the day's total is never
