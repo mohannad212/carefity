@@ -175,7 +175,9 @@ display time (`08`).
 | User row → shared catalogue row (meal item → food) | **`NO ACTION`**, not `RESTRICT` | See the trap below. |
 | Catalogue → catalogue | `NO ACTION`, and the app role **can't `DELETE`** from catalogues (§16) | Catalogue rows are deactivated, never deleted. |
 
-> **The `RESTRICT` trap.** When an account is deleted, its *custom foods* (rows in
+> **The `RESTRICT` trap** (corrected 2026-11-02, see Resolved questions: in Postgres a plain
+> `NO ACTION` hits it too, so the two food references are also `DEFERRABLE INITIALLY
+> DEFERRED`). When an account is deleted, its *custom foods* (rows in
 > `nutrition.food` owned by the user) and its *meal items* that refer to them are deleted
 > in the same statement. `RESTRICT` checks immediately: if Postgres reaches the custom
 > food before the meal items, the whole account deletion fails. `NO ACTION` checks at
@@ -599,7 +601,7 @@ The app combines these results with the user's recent foods (§5.7) before ranki
 
 ```sql
 CREATE TABLE nutrition.food_barcode (
-  gtin       char(14) PRIMARY KEY CHECK (gtin ~ '^[0-9]{14}$'),
+  gtin       text PRIMARY KEY CHECK (gtin ~ '^[0-9]{14}$'),
   food_id    uuid NOT NULL REFERENCES nutrition.food(id) ON DELETE CASCADE,
   created_at timestamptz NOT NULL DEFAULT now()
 );
@@ -2253,6 +2255,18 @@ with measured numbers after launch.
 
 ## Resolved questions (owner accepted the defaults, 2026-11-02)
 
+- **`NO ACTION` alone doesn't avoid the `RESTRICT` trap (found by DB-5 while building M1,
+  2026-11-02).** Postgres runs each cascade step (user → food, user → meal → meal item) as a
+  separate nested statement, and a `NO ACTION` check fires at the end of the nested
+  statement that deleted the food, while the meal items still exist. So the account
+  deletion failed. **`meal_item.food_id` and `recipe_ingredient.food_id` are
+  `DEFERRABLE INITIALLY DEFERRED`**, which means the check runs at commit, after every
+  cascade. Deleting a shared food that meals use is still refused, at commit.
+- **The day-summary insert in §15.1 must not depend on a target existing (found while
+  building M1, 2026-11-02).** As written, it selects from `nutrition.target`, so for a user
+  with no target it inserts nothing, the lock finds no row, and the day's total is never
+  stored. `app/db/queries/meals.py` left-joins the target instead, so the row is always
+  created, with NULL targets when none is in force.
 - **Pre-sign-in lookups under row-level security (decided while building M1, 2026-11-02).**
   §16.2 puts an owner policy on every user-owned table, but login, refresh, the emailed links
   and Apple/Google sign-in must find a user before `app.user_id` can be set. Four
