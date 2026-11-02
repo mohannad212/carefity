@@ -65,7 +65,7 @@ is pushed until the owner says so**):
 1. **Create the empty private repository:**
 
    ```bash
-   gh repo create mohannad212/appname --private --description "Carefity (private)"
+   gh repo create mohannad212/carefity --private --description "Carefity (private)"
    ```
 
 2. **List the files that contain the partner's work** (they're carried over, but tracked until M4 replaces them or she signs an agreement, S1b):
