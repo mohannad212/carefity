@@ -1430,8 +1430,8 @@ CREATE TABLE billing.subscription (
   canceled_at               timestamptz,
   ended_at                  timestamptz,
   price_minor               bigint CHECK (price_minor >= 0),
-  currency                  char(3),
-  storefront_country        char(2),
+  currency                  text CHECK (currency ~ '^[A-Z]{3}$'),          -- ISO 4217
+  storefront_country        text CHECK (storefront_country ~ '^[A-Z]{2}$'),  -- ISO 3166-1 alpha-2
   updated_at                timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (user_id, id),
   CONSTRAINT ux_subscription__provider_id UNIQUE (provider, provider_subscription_id)
@@ -2262,6 +2262,21 @@ with measured numbers after launch.
   deletion failed. **`meal_item.food_id` and `recipe_ingredient.food_id` are
   `DEFERRABLE INITIALLY DEFERRED`**, which means the check runs at commit, after every
   cascade. Deleting a shared food that meals use is still refused, at commit.
+- **Decisions made while building the last tables (M1 S6, 2026-11-02).**
+  - Codes are `text` with a format `CHECK`, not `char(n)`: `subscription.currency` and
+    `storefront_country` (like `food_barcode.gtin`), following §2.5's own rule and squawk's
+    `ban-char-field`.
+  - `app_readonly` is also kept out of `coach.api_turn`. It holds the same chat text as
+    `coach.message`, which §16.1 already hides from it.
+  - The API's writes are narrowed to what its endpoints do: it can create an entitlement
+    row only with its defaults (a column grant on `user_id`), it can only insert into
+    `billing.provider_event`, `ops.audit_log` and `ops.ai_usage_event`, it can set
+    `ops.notification.opened_at` only, and it can't change screenings, safety events or
+    weekly reviews. The worker does everything else.
+  - Partition upkeep is two owner-run functions the daily job calls:
+    `ops.partition_runway()` (the 60-day alert, §14) and
+    `ops.drop_partitions_older_than(parent, keep, protect_from)` (retention, §11.2).
+    `protect_from` keeps the partition holding the current coach epoch's start.
 - **`app_readonly` needs `BYPASSRLS` (found by the S5 tests, 2026-11-02).** It never sets
   `app.user_id`, so the owner policies on every user-owned table showed it 0 rows, and
   debugging and analytics were impossible. It now bypasses row-level security like

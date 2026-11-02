@@ -350,7 +350,7 @@ def test_db9_two_parallel_activations_leave_exactly_one_active_plan(
     engine: Engine, committed_drafts
 ):
     user, drafts = committed_drafts
-    start = threading.Barrier(2)
+    start = threading.Barrier(2, timeout=15)
     errors: list[BaseException] = []
 
     def activate(plan_id: uuid.UUID) -> None:

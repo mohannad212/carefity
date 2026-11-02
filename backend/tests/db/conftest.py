@@ -76,6 +76,8 @@ def migrated_url() -> Iterator[str]:
 
 @pytest.fixture(scope="session")
 def engine(migrated_url: str) -> Iterator[Engine]:
-    eng = create_engine(migrated_url)
+    # Room for the concurrency suites, whose threads each hold a connection at once
+    # (DB-6 runs 20); the default pool of 5 + 10 overflow would leave some waiting forever.
+    eng = create_engine(migrated_url, pool_size=25, max_overflow=5)
     yield eng
     eng.dispose()
