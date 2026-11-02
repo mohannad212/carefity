@@ -57,9 +57,12 @@ from __future__ import annotations
 import math
 from collections.abc import Callable
 from functools import lru_cache
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from PIL import Image
+
+if TYPE_CHECKING:
+    from app.ml.portion import ReferenceDetector
 
 # COCO label -> our `reference_sizes.py` key. Only the three utensils we trust.
 DEFAULT_COCO_TO_REFERENCE: dict[str, str] = {
@@ -224,7 +227,7 @@ class CardReferenceDetector:
         # the known 8.56 cm = the smallest relative measurement error).
         return [("credit_card", cards[0]["long_px"])]
 
-    def find_cards(self, image: Image.Image) -> list[dict]:
+    def find_cards(self, image: Image.Image) -> list[dict[str, Any]]:
         """Candidate cards, largest first. Each dict carries `long_px` and `ratio`.
 
         Separate from `detect` so the false-positive audit script can inspect
@@ -247,7 +250,7 @@ class CardReferenceDetector:
             # which is the one feature the whole detector depends on.
             gray = cv2.bilateralFilter(gray, 9, 75, 75)
 
-            found: list[dict] = []
+            found: list[dict[str, Any]] = []
             # Three Canny settings: a card may be lighter or darker than the
             # surface it sits on, and one threshold pair misses the low-contrast
             # case (a white card on a white counter).
@@ -260,27 +263,22 @@ class CardReferenceDetector:
                     cv2.MORPH_CLOSE,
                     cv2.getStructuringElement(cv2.MORPH_RECT, (5, 5)),
                 )
-                contours, _ = cv2.findContours(
-                    edges, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE
-                )
+                contours, _ = cv2.findContours(edges, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
                 for c in contours:
                     cand = self._as_card(c, frame, cv2, np)
                     if cand is not None:
                         found.append(cand)
 
             # The three edge settings usually find the same card three times.
-            deduped: list[dict] = []
+            deduped: list[dict[str, Any]] = []
             for d in sorted(found, key=lambda d: -d["area_px"]):
-                if all(
-                    abs(d["long_px"] - k["long_px"]) / k["long_px"] > 0.15
-                    for k in deduped
-                ):
+                if all(abs(d["long_px"] - k["long_px"]) / k["long_px"] > 0.15 for k in deduped):
                     deduped.append(d)
             return deduped
         except Exception:
             return []
 
-    def _as_card(self, contour, frame_area: float, cv2, np) -> dict | None:
+    def _as_card(self, contour: Any, frame_area: float, cv2: Any, np: Any) -> dict[str, Any] | None:
         """Accept one contour as a card, or None. Every rejection is a named rule."""
         area = cv2.contourArea(contour)
         # Rule 1: plausible size in frame. Too small is noise; too large is the
@@ -327,7 +325,7 @@ class CompositeReferenceDetector:
     must not silence the others, hence the per-detector guard.
     """
 
-    def __init__(self, detectors: list) -> None:
+    def __init__(self, detectors: list[ReferenceDetector]) -> None:
         self.detectors = detectors
 
     def detect(self, image: Image.Image) -> list[tuple[str, float]]:

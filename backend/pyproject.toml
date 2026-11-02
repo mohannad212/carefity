@@ -24,11 +24,12 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# The checkers are pinned so CI and local runs judge the code with the same rules.
 dev = [
-  "ruff",
-  "black",
-  "mypy",
-  "pytest",
+  "ruff==0.17.3",
+  "black==26.10.1",
+  "mypy==2.4.1",
+  "pytest==9.2.0",
   "pytest-asyncio",
   "pytest-cov",
 ]

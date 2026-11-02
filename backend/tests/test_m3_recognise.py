@@ -42,8 +42,8 @@ from fastapi.testclient import TestClient
 from PIL import Image, ImageFilter
 
 from app.deps import get_classifier, get_current_user, get_food_gate
-from app.ml.food_gate import GateVerdict
 from app.main import create_app
+from app.ml.food_gate import GateVerdict
 
 RECOGNISE_URL = "/api/v1/recognise"
 

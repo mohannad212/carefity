@@ -181,6 +181,7 @@ def test_container_band_widens_when_the_classifier_is_unsure():
     wider when it is not. The point estimate must NOT move — this is a statement
     about uncertainty, not a re-estimate.
     """
+
     def band(conf):
         est = PortionEstimator(
             container_model=StubContainerModel("dinner_plate", 150_000.0, conf=conf)

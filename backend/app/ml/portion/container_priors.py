@@ -189,9 +189,7 @@ def confidence_widen(confidence: float) -> float:
     return 1.0 + (1.0 - p) * (CONTAINER_CONFUSION_RATIO - 1.0)
 
 
-def widen_for_confidence(
-    band: tuple[float, float], confidence: float
-) -> tuple[float, float]:
+def widen_for_confidence(band: tuple[float, float], confidence: float) -> tuple[float, float]:
     """Stretch a container band outward by `confidence_widen(confidence)`.
 
     Applied to the *mass* band symmetrically in log-space (lo ÷ w, hi × w) — the

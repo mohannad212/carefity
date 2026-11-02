@@ -81,6 +81,4 @@ async def recognise(
     food_gate: FoodGate | None = Depends(get_food_gate),
 ) -> RecognitionResponse:
     raw = await image.read()
-    return recognise_service(
-        raw, image.content_type, classifier, portion_estimator, food_gate
-    )
+    return recognise_service(raw, image.content_type, classifier, portion_estimator, food_gate)

@@ -62,10 +62,20 @@ from __future__ import annotations
 import json
 from functools import lru_cache
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol
 
 import numpy as np
 from PIL import Image
+
+
+class EllipseRimDetector(Protocol):
+    """A rim detector that `ChainedRimDetector` can try in turn."""
+
+    def detect_ellipse(
+        self, image: Image.Image, food_mask: np.ndarray | None = None
+    ) -> tuple[float, float] | None:
+        """Return `(hull_area_px, axis_ratio)` for the best rim candidate, or None."""
+
 
 # The 2-class model's labels -> `container_priors.py` keys. `plate` is treated as a
 # dinner plate and `bowl` as a large bowl (the common cases); tune here freely.
@@ -248,9 +258,7 @@ class TrainedContainerModel:
         raw_label, conf = self.classifier.predict(image)
         return self.label_to_prior.get(raw_label, "unknown"), conf
 
-    def rim_area_px(
-        self, image: Image.Image, food_mask: np.ndarray | None = None
-    ) -> float | None:
+    def rim_area_px(self, image: Image.Image, food_mask: np.ndarray | None = None) -> float | None:
         return self.rim_detector.detect(image, food_mask=food_mask)
 
     def rim_ellipse(
@@ -419,9 +427,9 @@ class SurfaceGrowthRimDetector:
 
             food_u8 = food.astype(np.uint8)
             gap = cv2.dilate(food_u8, self._kernel(cv2, self.ring_gap_px)).astype(bool)
-            outer = cv2.dilate(
-                food_u8, self._kernel(cv2, self.ring_gap_px + self.ring_px)
-            ).astype(bool)
+            outer = cv2.dilate(food_u8, self._kernel(cv2, self.ring_gap_px + self.ring_px)).astype(
+                bool
+            )
             ring = outer & ~gap
             if np.count_nonzero(ring) < 50:  # too little surface to characterise
                 return None
@@ -445,8 +453,15 @@ class SurfaceGrowthRimDetector:
             return None
 
     def _grow_at(
-        self, cv2: Any, dist: np.ndarray, food: np.ndarray, tol: float,
-        h: int, w: int, frame_area: float, mask_px: float,
+        self,
+        cv2: Any,
+        dist: np.ndarray,
+        food: np.ndarray,
+        tol: float,
+        h: int,
+        w: int,
+        frame_area: float,
+        mask_px: float,
     ) -> tuple[float, float] | None:
         """One rung of the ladder: grow at colour tolerance `tol`, or None."""
         try:
@@ -474,18 +489,14 @@ class SurfaceGrowthRimDetector:
                 return None
             component = (labels == int(seed_labels[int(np.argmax(counts))])).astype(np.uint8)
 
-            contours, _ = cv2.findContours(
-                component, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE
-            )
+            contours, _ = cv2.findContours(component, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
             best: tuple[float, float] | None = None
             for c in contours:
                 hull = cv2.convexHull(c)
                 hull_area = float(cv2.contourArea(hull))
                 # --- the SAME safety rules as RimAreaDetector, deliberately ---
                 if not (
-                    self.min_area_frac * frame_area
-                    <= hull_area
-                    <= self.max_area_frac * frame_area
+                    self.min_area_frac * frame_area <= hull_area <= self.max_area_frac * frame_area
                 ):
                     continue
                 x, y, bw, bh = cv2.boundingRect(c)
@@ -518,7 +529,7 @@ class ChainedRimDetector:
     MAPE can only come from a newly-rescued row, which is easy to inspect.
     """
 
-    def __init__(self, detectors: list) -> None:
+    def __init__(self, detectors: list[EllipseRimDetector]) -> None:
         self.detectors = detectors
 
     def detect(self, image: Image.Image, food_mask: np.ndarray | None = None) -> float | None:

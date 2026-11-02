@@ -89,8 +89,7 @@ def _load_food_classes() -> list[dict[str, str]]:
     path = Path(settings.model_dir) / settings.classifier_labels
     raw: dict[str, str] = json.loads(path.read_text())
     return [
-        {"food101_class": cls, "display_name": _display_name(cls)}
-        for cls in sorted(raw.values())
+        {"food101_class": cls, "display_name": _display_name(cls)} for cls in sorted(raw.values())
     ]
 
 

@@ -8,6 +8,7 @@ The whole risk is FALSE POSITIVES: a wrong "card" is a confidently wrong ruler,
 which is worse than no ruler. So this is tuned to be strict and is measured
 against photos containing no card at all.
 """
+
 import cv2
 import numpy as np
 

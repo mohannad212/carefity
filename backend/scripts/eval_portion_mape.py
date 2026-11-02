@@ -115,7 +115,9 @@ def build_estimator(use_reference: bool) -> PortionEstimator:
     cw, cl = model_dir / settings.container_weights, model_dir / settings.container_labels
     if cw.exists() and cl.exists():
         container_model = load_container_model(
-            str(cw), str(cl), settings.device,
+            str(cw),
+            str(cl),
+            settings.device,
             surface_growth=settings.rim_surface_growth_enabled,
         )
         print(f"  container model: {cw.name}")

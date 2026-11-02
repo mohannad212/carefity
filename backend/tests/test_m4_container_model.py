@@ -283,6 +283,7 @@ def test_chained_rim_detector_is_strictly_additive():
 
     chain = ChainedRimDetector([Primary(), Fallback()])
     assert chain.detect_ellipse(Image.new("RGB", (64, 64)), food_mask=None) == (1234.0, 0.9)
+
     # ...and it does fall through when the primary declines.
     class Declines:
         def detect_ellipse(self, image, food_mask=None):

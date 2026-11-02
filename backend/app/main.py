@@ -86,7 +86,7 @@ from app.core.rate_limit import HourlyRateLimiter
 from app.integrations.usda_client import UsdaClient
 from app.ml.classifier import load_classifier
 from app.ml.food_gate import load_food_gate
-from app.ml.portion import PortionEstimator
+from app.ml.portion import PortionEstimator, ReferenceDetector
 from app.ml.portion.container_model import load_container_model
 from app.ml.portion.reference_detector import (
     CardReferenceDetector,
@@ -148,7 +148,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         try:
             if cw.exists() and cl.exists():
                 container_model = load_container_model(
-                    str(cw), str(cl), settings.device,
+                    str(cw),
+                    str(cl),
+                    settings.device,
                     surface_growth=settings.rim_surface_growth_enabled,
                 )
                 logger.info("Container model loaded from %s", cw)
@@ -160,7 +162,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
         # Stage 2 reference detector is opt-in (downloads a COCO model). When off
         # or unavailable, portion still works via container/shape-only (05 §10).
-        reference_detector = None
+        reference_detector: ReferenceDetector | None = None
         if settings.reference_detector_enabled:
             try:
                 reference_detector = load_coco_reference_detector(

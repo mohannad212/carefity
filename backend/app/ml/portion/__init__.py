@@ -156,9 +156,7 @@ class ContainerModel(Protocol):
     def classify(self, image: Image.Image) -> tuple[str, float]:
         """Return `(container_class, confidence)`."""
 
-    def rim_area_px(
-        self, image: Image.Image, food_mask: np.ndarray | None = None
-    ) -> float | None:
+    def rim_area_px(self, image: Image.Image, food_mask: np.ndarray | None = None) -> float | None:
         """Return the container rim's enclosed area in pixels, or None.
 
         Area (not a single axis) so the scale derivation is shape-agnostic —
@@ -217,9 +215,7 @@ class PortionEstimator:
         # which is what stops a food blob being mistaken for the plate when the
         # plate doesn't separate from the background (white plate, light table).
         region = mask if mask is not None else self._segment(image)
-        cm_per_px, method, reference, band, tilt, rim_area_px = self._resolve_scale(
-            image, region
-        )
+        cm_per_px, method, reference, band, tilt, rim_area_px = self._resolve_scale(image, region)
         area_cm2 = self._area(region, cm_per_px)
 
         # Tall-food tilt correction. The area-based scale is self-correcting for
@@ -247,9 +243,7 @@ class PortionEstimator:
             and prior.model is shape_priors.ShapeModel.LIQUID_IN_BOWL
             and rim_area_px
         ):
-            h_override = shape_priors.derived_fill_depth_cm(
-                rim_area_px * (cm_per_px**2), area_cm2
-            )
+            h_override = shape_priors.derived_fill_depth_cm(rim_area_px * (cm_per_px**2), area_cm2)
 
         volume_cm3 = self._volume(food_class, area_cm2, h_override=h_override)
         mass = volume_cm3 * density_of(food_class)
@@ -298,7 +292,12 @@ class PortionEstimator:
             cm_per_px, ref_class = ref_scale
             eps = settings.portion_eps_reference
             return (
-                cm_per_px, "reference_object", ref_class, (1.0 - eps, 1.0 + eps), 1.0, None,
+                cm_per_px,
+                "reference_object",
+                ref_class,
+                (1.0 - eps, 1.0 + eps),
+                1.0,
+                None,
             )
 
         # Stage 1 — container size prior (band derived from its size range).
@@ -388,9 +387,7 @@ class PortionEstimator:
         # The classifier is also the thing most likely to be wrong (a bowl read as
         # a plate is 2.25x in mass), so its residual doubt widens the band on top
         # of that — free when it is confident, visibly wider when it is not.
-        band = container_priors.widen_for_confidence(
-            container_priors.uncertainty_band(prior), conf
-        )
+        band = container_priors.widen_for_confidence(container_priors.uncertainty_band(prior), conf)
         return cm_per_px, container_class, band, max(0.3, min(float(tilt), 1.0)), area_px
 
     # ------------------------- segmentation (§6) -----------------------------
