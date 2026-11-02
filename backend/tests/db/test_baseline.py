@@ -165,6 +165,7 @@ def _month_starts(conn: Connection, count: int) -> list[str]:
 
 
 def test_ensure_partitions_creates_this_month_and_three_ahead_with_utc_bounds(conn: Connection):
+    conn.execute(text("SET LOCAL ROLE app_owner"))  # real partitioned tables belong to it
     conn.execute(text("""
         CREATE TABLE ops.event_probe (created_at timestamptz NOT NULL)
           PARTITION BY RANGE (created_at)
@@ -191,6 +192,7 @@ def test_ensure_partitions_creates_this_month_and_three_ahead_with_utc_bounds(co
 
 
 def test_ensure_partitions_is_idempotent_and_fills_only_gaps(conn: Connection):
+    conn.execute(text("SET LOCAL ROLE app_owner"))  # real partitioned tables belong to it
     conn.execute(text("""
         CREATE TABLE ops.gap_probe (created_at timestamptz NOT NULL) PARTITION BY RANGE (created_at)
         """))
@@ -200,6 +202,7 @@ def test_ensure_partitions_is_idempotent_and_fills_only_gaps(conn: Connection):
 
 
 def test_a_row_outside_every_partition_fails_loudly(conn: Connection):
+    conn.execute(text("SET LOCAL ROLE app_owner"))  # real partitioned tables belong to it
     conn.execute(text("""
         CREATE TABLE ops.edge_probe (created_at timestamptz NOT NULL)
           PARTITION BY RANGE (created_at)
@@ -211,6 +214,7 @@ def test_a_row_outside_every_partition_fails_loudly(conn: Connection):
 
 
 def test_ensure_partitions_refuses_a_plain_table(conn: Connection):
+    conn.execute(text("SET LOCAL ROLE app_owner"))
     conn.execute(text("CREATE TABLE ops.plain_probe (created_at timestamptz)"))
     with pytest.raises(DBAPIError, match="is not a partitioned table"):
         with conn.begin_nested():

@@ -13,6 +13,7 @@ Revises:
 Create Date: 2026-11-02
 """
 
+import json
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -24,6 +25,7 @@ branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
 BASELINE_SQL = Path(__file__).resolve().parents[1] / "baseline"
+FOOD101_LABELS = Path(__file__).resolve().parents[2] / "models" / "labels_food101.json"
 
 SCHEMAS = ("identity", "coach", "nutrition", "training", "body", "billing", "ml", "ops")
 APP_ROLES = ("app_api", "app_worker", "app_readonly")
@@ -103,9 +105,12 @@ def upgrade() -> None:
     # current month's partition and the next `months_ahead`, named <table>_pYYYYMM, with
     # UTC month bounds. Returns how many it created, so a daily job can log the number.
     # There's no DEFAULT partition on purpose: a missing month must fail loudly.
+    # SECURITY DEFINER: the daily job runs as app_worker, but the partitions must belong to
+    # app_owner like their parent, and only app_owner may create tables in the schemas.
     op.execute("""
         CREATE FUNCTION ops.ensure_partitions(parent regclass, months_ahead integer DEFAULT 3)
-          RETURNS integer LANGUAGE plpgsql AS $$
+          RETURNS integer LANGUAGE plpgsql SECURITY DEFINER
+          SET search_path = pg_catalog, pg_temp AS $$
         DECLARE
           parent_schema text;
           parent_name   text;
@@ -135,12 +140,25 @@ def upgrade() -> None:
           RETURN created;
         END $$
         """)
+    op.execute("REVOKE EXECUTE ON FUNCTION ops.ensure_partitions(regclass, integer) FROM PUBLIC")
+    op.execute("GRANT EXECUTE ON FUNCTION ops.ensure_partitions(regclass, integer) TO app_worker")
 
     # ---- Tables, policies and grants, one file per domain ----
     for sql_file in sorted(BASELINE_SQL.glob("*.sql")):
         op.execute(sql_file.read_text())
 
+    _seed_food101_labels()
+
     op.execute("RESET ROLE")
+
+
+def _seed_food101_labels() -> None:
+    """The classifier's Food-101 vocabulary (prd/01 §6.2), from the committed label map."""
+    names = sorted(json.loads(FOOD101_LABELS.read_text()).values())
+    rows = ",\n".join(
+        f"('food101/{name}', 'food101', '{name.replace('_', ' ').capitalize()}')" for name in names
+    )
+    op.execute(f"INSERT INTO ml.label (key, taxonomy, display_name) VALUES\n{rows}")
 
 
 def downgrade() -> None:
