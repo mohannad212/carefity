@@ -1,0 +1,45 @@
+# M1 plan: database baseline
+
+**Specs:** `prd/01` (all), `prd/14 §3` (DB suites), `prd/11 §3, §5.1`, and the items moved
+here from M0 (`prd/15` M0)
+**Working agreement (`15 §9`):** one PR-sized step at a time (≤ ~400 changed lines,
+hand-written). Each step: design → implement → tests → owner review → merge.
+
+## Definition of done (`15` M1)
+
+DB-1 to DB-3, DB-6 to DB-14 and DB-16 are green in CI against Postgres 17 (`14 §3`). DB-4,
+DB-5 and DB-15 finish in M2/M3, once the deletion and sync code exists.
+
+## How the new schema sits next to GP2's
+
+- **A fresh Alembic history** (`01 §18`): GP2's `0001_initial_schema` and `0002_user_anthropometrics`
+  are removed (they stay in the GP2 repo), and `0001_baseline` is built up across steps S2–S6.
+  Nothing is deployed yet, so editing `0001_baseline` between steps is safe. **It's frozen once
+  M1 closes**, and every later change is a new migration.
+- GP2's ORM models in `app/db/models.py` and their SQLite tests stay as they are. M2 and M3
+  replace them domain by domain. The new schema is defined as SQL in the migration, and the
+  ORM mapping for each domain arrives with the code that uses it.
+- DB suites live in `tests/db/` and run only when `TEST_DATABASE_URL` points at Postgres 17.
+  CI always sets it. Locally they're skipped unless a Postgres is available.
+
+## Steps
+
+| # | Step | What changes | Tests |
+|---|---|---|---|
+| S1 | **Core utilities** (from M0, `01 §2.2, §2.6`) | `app/core/uuid7.py` (`uuid-utils`) and the client-ID check (version 7, −30 days … +5 min), `app/core/logging.py` (`structlog` JSON, request id), `app/db/naming.py` (`MetaData` naming convention), and new settings (`test_database_url`, `log_json`) in `app/config.py` | UUIDv7 version bits and ordering, client-ID window edges, the naming convention's output for pk/fk/ck/ux/ix, the log line's JSON shape |
+| S2 | **Postgres harness and baseline frame** (`01 §3.1, §14, §16.1, §18`) | CI `postgres:17` service and `TEST_DATABASE_URL`; `tests/db/conftest.py` (migrate a scratch DB, a transaction per test); the fresh Alembic env; the migration helper (`lock_timeout '3s'` + 5 retries); `0001_baseline` part 1: extensions (`citext`, `pgcrypto`, `pg_trgm`), the 8 schemas, `ops.touch_updated_at()`, `ops.ensure_partitions()`, roles; CI `squawk` + migrations up/down/up (DB-14); `docker-compose.yml` + `infra/README.md` (**documented, never started without the owner's say-so**) | DB-14 (up/down/up on an empty DB), `ensure_partitions` makes 3 months (DB-13 part 1) |
+| S3 | **`identity` and P0 `ops`** (`01 §3, §10.1, §10.2, §10.5, §10.9, §16.2`) | app_user, auth_identity, device, refresh_token, one_time_token, consent_event, staff_role; ops.job, object_gc (+ trigger), idempotency_key, rate_limit; row-level security policies and the `app.user_id` setting | DB-1 and DB-2 for these tables; DB-11 (4 workers, 1,000 jobs, the reaper) |
+| S4 | **`nutrition` and `ml`** (`01 §5, §6`) | food, food_barcode, label_food_map, meal, meal_item, daily_summary, target, user_food_recent, recipe_ingredient; model_version, label, recognition_event (monthly partitions), training_sample; Food-101 label seed rows | DB-1, DB-2 and DB-3 (composite FK) for these tables; DB-7 (daily-summary race); DB-8 (moving meals in opposite directions, no deadlock) |
+| S5 | **`training` and `body`** (`01 §7, §8.1–§8.3`) | exercise, program_template, plan, plan_session, plan_exercise, workout, workout_set, exercise_progress; weight_entry, trend_daily, inbody_result, checkin, photo | DB-1, DB-2 and DB-3 for these tables; DB-9 (one active plan) |
+| S6 | **`coach`, `billing`, remaining `ops`** (`01 §4, §8.4–§8.5, §9, §10.3–§10.8`) | coach profile/screening/injury/food_exclusion/message (partitioned)/api_turn (partitioned)/context_state/memory_fact/safety_event/weekly_review; billing plan_limit (+ seed)/entitlement/subscription/provider_event/usage_counter/ad_reward; ops notification, prompt_impression, notification_preference, ai_usage_event (partitioned), audit_log, sync_tombstone | DB-1 and DB-2 for these tables; DB-6 (quota: 20 parallel at limit 5 → exactly 5); DB-10 (webhook order); DB-13 (partition runway alert, retention drops); DB-16 (`api_turn` byte-identical JSON) |
+| S7 | **Named queries Q1–Q17** (`01 §12`) | `app/db/queries/` for identity, nutrition and ml | Each query returns the expected rows on a small fixture |
+| S8 | **Named queries Q18–Q35** | `app/db/queries/` for training, body, coach, billing and ops | Same |
+| S9 | **Volume seed and EXPLAIN harness** (`01 §13`) | `scripts/seed_volume.sql` (50,000 users via `generate_series` + one heavy 2-year user), the EXPLAIN runner (no `Seq Scan` over 10k rows, buffer and time budgets), and the CI job | DB-12 on Q1–Q35; DB-14 re-run on the seeded DB |
+| — | **Close-out** | `ops/milestones/M1-report.md` and `M1-GATES.md` evidence | All of the DoD suites green on one CI run |
+
+## Risks
+
+- **The baseline is long** (≈ 60 tables). Splitting it by domain keeps each review readable.
+- **The volume seed in CI** must stay under a few minutes. If it doesn't, the EXPLAIN job runs
+  only when `alembic/**` or `app/db/queries/**` change.
+- **Local feedback needs a Postgres.** The owner chooses how (see the question in the S1 PR).

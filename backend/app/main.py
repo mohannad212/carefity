@@ -82,6 +82,7 @@ from app.core.errors import (
     http_exception_handler,
     validation_error_handler,
 )
+from app.core.logging import RequestIdMiddleware, configure_logging
 from app.core.rate_limit import HourlyRateLimiter
 from app.integrations.usda_client import UsdaClient
 from app.ml.classifier import load_classifier
@@ -245,6 +246,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 def create_app() -> FastAPI:
+    configure_logging(json_logs=settings.log_json, level=settings.log_level)
     app = FastAPI(
         title="NutriLens API",
         version="0.1.0",
@@ -265,6 +267,9 @@ def create_app() -> FastAPI:
             allow_methods=["*"],
             allow_headers=["*"],
         )
+
+    # Outermost, so every log line a request writes carries its id.
+    app.add_middleware(RequestIdMiddleware)
 
     # /health is intentionally un-prefixed — it's the load-balancer probe (03 §8).
     @app.get("/health", tags=["system"])

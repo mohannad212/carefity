@@ -514,7 +514,7 @@ a decision, with the same weight as §4.
 
 | # | Question | Decision |
 |---|---|---|
-| Q1 | The product name | **Carefity** (owner's choice, 2026-11-02). Before bundle IDs, the domain and store listings are created (M8), the trademark search and domain purchase (`15` O12) must clear, because bundle IDs can't be changed after release. The GitHub repo keeps the slug `appname` until the owner renames it. |
+| Q1 | The product name | **Carefity** (owner's choice, 2026-11-02). Before bundle IDs, the domain and store listings are created (M8), the trademark search and domain purchase (`15` O12) must clear, because bundle IDs can't be changed after release. The GitHub repo was renamed to `mohannad212/carefity` the same day. |
 | Q2 | Is GP2 still being assessed? | **Treat it as still assessed.** Carefity lives in a **new private repository** (`15` S1). The GP2 repo (made private on 2026-11-02, with the partner's access removed) stays untouched as the graded record. All GP2 code is carried over, including the partner's files. M4 redesigns the mobile UI/UX, and the lawyer reviews the partner's code before launch (`15` S1b). `01` starts a **fresh** migration history. |
 | Q3 | Rewarded bonus | **+3 per day at most**, and an ad can unlock **either** one coach message **or** one AI food scan (the user picks on the limit-reached sheet). |
 | Q4 | Free AI food scans | **5 per day.** |

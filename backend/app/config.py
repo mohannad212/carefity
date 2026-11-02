@@ -91,6 +91,12 @@ class Settings(BaseSettings):
     api_host: str = "0.0.0.0"
     api_port: int = 8000
 
+    # ---- Logging (app/core/logging.py) ----
+    # JSON lines for machines on staging and production; readable console lines
+    # for a developer's terminal.
+    log_json: bool = False
+    log_level: str = "INFO"
+
     # ---- Auth / JWT ----
     secret_key: str = "change-me-32-chars-minimum-please"
     jwt_algorithm: str = "HS256"
@@ -99,6 +105,9 @@ class Settings(BaseSettings):
 
     # ---- Database ----
     database_url: str = "postgresql+psycopg://nutrilens:password@localhost:5432/nutrilens"
+    # Postgres 17 for the DB suites in tests/db/ (prd/14 §3). Empty skips them.
+    # CI always sets it; the tests create and drop their own scratch database.
+    test_database_url: str = ""
 
     # ---- USDA FoodData Central (M5; see 08 §5-6) ----
     usda_api_key: str = ""
