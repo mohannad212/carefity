@@ -1,7 +1,7 @@
 # Gates: M0 repository and CI
 
 - [ ] G1: the seed has exactly the files GP2 tracks under backend/, training/ and mobile/
-  CHECK: python3 ops/milestones/m0_check_seed.py
+  CHECK: SEED_REV=46208b1 python3 ops/milestones/m0_check_seed.py
   EXPECT: SEED OK
   EVIDENCE: pending
 
