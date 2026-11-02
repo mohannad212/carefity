@@ -29,6 +29,7 @@ from pydantic import BaseModel, ConfigDict, EmailStr, Field
 from app.api.v1.deps import CurrentUser, client_ip, current_user, database
 from app.db.session import Database
 from app.identity import service
+from app.identity.oauth import OAuthClient
 
 router = APIRouter(prefix="/v1/auth", tags=["auth"])
 
@@ -196,3 +197,52 @@ def reauth(
 ) -> ReauthOut:
     token, expires = service.reauth_with_password(db, user.id, body.password)
     return ReauthOut(reauth_token=token, expires_at=expires)
+
+
+class OAuthIn(Strict):
+    id_token: str = Field(min_length=1, max_length=8192)
+    nonce: str = Field(min_length=16, max_length=128)
+    authorization_code: str | None = Field(default=None, max_length=512)
+    display_name: str | None = Field(default=None, min_length=1, max_length=60)
+    birth_date: date | None = None
+    timezone: str = Field(min_length=1, max_length=64)
+    locale: str = Field(min_length=2, max_length=35)
+    consents: dict[str, str] | None = None
+    device: DeviceIn
+
+
+def oauth_client(request: Request) -> OAuthClient:
+    client: OAuthClient = request.app.state.oauth
+    return client
+
+
+@router.post(
+    "/oauth/{provider}",
+    response_model=SessionOut,
+    responses={201: {"model": SessionOut, "description": "Account created"}},
+)
+def oauth_sign_in(
+    provider: Literal["apple", "google"],
+    body: OAuthIn,
+    request: Request,
+    response: Response,
+    db: Database = Depends(database),
+    client: OAuthClient = Depends(oauth_client),
+) -> SessionOut:
+    session, created = service.oauth_sign_in(
+        db,
+        client,
+        provider=provider,
+        id_token=body.id_token,
+        nonce=body.nonce,
+        authorization_code=body.authorization_code,
+        display_name=body.display_name,
+        birth_date=body.birth_date,
+        timezone=body.timezone,
+        locale=body.locale,
+        consents=body.consents,
+        device=body.device.info(),
+        ip=client_ip(request),
+    )
+    response.status_code = 201 if created else 200
+    return _session(session)

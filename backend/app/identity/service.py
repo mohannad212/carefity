@@ -43,7 +43,7 @@ from app.db.queries import ops
 from app.db.queries.identity import RotationOutcome, login_row, rotate_refresh_token
 from app.db.rls import set_request_user
 from app.db.session import Database
-from app.identity import passwords, tokens
+from app.identity import oauth, passwords, tokens
 
 ADULT_AGE = 18
 LOCK_AFTER_FAILURES = 5
@@ -267,6 +267,91 @@ def _invalid_field(field: str, issue: str) -> ApiError:
 # ---- sign-up ----
 
 
+def current_legal() -> dict[str, str]:
+    return {
+        "terms": settings.legal_terms,
+        "privacy": settings.legal_privacy,
+        "health_data": settings.legal_health_data,
+    }
+
+
+def check_new_account(
+    consents: dict[str, str] | None, birth_date: date | None, timezone: str, now: datetime
+) -> None:
+    """The rules every new account passes, whichever way it signs up (prd/02 §4.4, §4.5)."""
+    current = current_legal()
+    fields = [
+        {"field": f"consents.{p}", "issue": f"agree to {current[p]}"}
+        for p in REQUIRED_CONSENTS
+        if (consents or {}).get(p) != current[p]
+    ]
+    if birth_date is None:
+        fields.append({"field": "birth_date", "issue": "required for a new account"})
+    if fields:
+        raise ApiError("VALIDATION_ERROR", details={"fields": fields})
+    assert birth_date is not None
+    today = now.astimezone(_zone(timezone)).date()
+    if age_on(birth_date, today) < ADULT_AGE:
+        # Nothing is stored for someone under 18, not even the email (D3).
+        raise ApiError("AGE_RESTRICTED", message="Carefity is for adults 18 and over.")
+
+
+def create_account(
+    conn: Connection,
+    *,
+    user_id: uuid.UUID,
+    email: str,
+    password_hash: str | None,
+    display_name: str,
+    birth_date: date,
+    timezone: str,
+    locale: str,
+    device: DeviceInfo,
+    email_verified: bool,
+) -> Session:
+    """Everything a new account starts with, in the caller's transaction (scoped to user_id)."""
+    conn.execute(
+        text("""
+        INSERT INTO identity.app_user (id, email, email_verified_at, password_hash, display_name,
+                                       birth_date, timezone, quota_timezone, locale, unit_system)
+        VALUES (:id, :email, CASE WHEN :verified THEN now() END, :hash, :name, :birth, :tz,
+                :tz, :locale, :units)
+        """),
+        {
+            "id": user_id,
+            "email": email.strip(),
+            "verified": email_verified,
+            "hash": password_hash,
+            "name": display_name,
+            "birth": birth_date,
+            "tz": timezone,
+            "locale": locale,
+            "units": unit_system_for(locale),
+        },
+    )
+    upsert_device(conn, user_id, device)
+    for purpose, version in current_legal().items():
+        conn.execute(
+            text("""
+            INSERT INTO identity.consent_event (user_id, id, purpose, document_version, granted,
+                                                source)
+            VALUES (:u, :id, :p, :v, true, 'onboarding')
+            """),
+            {"u": user_id, "id": new_id(), "p": purpose, "v": version},
+        )
+    conn.execute(text("INSERT INTO billing.entitlement (user_id) VALUES (:u)"), {"u": user_id})
+    conn.execute(
+        text("INSERT INTO ops.notification_preference (user_id) VALUES (:u)"), {"u": user_id}
+    )
+    if not email_verified:
+        enqueue_email(conn, user_id, "send_verify_email")
+    return _open_family(conn, user_id, device.id)
+
+
+def email_taken(exc: IntegrityError) -> bool:
+    return "ux_app_user__email" in str(exc.orig)
+
+
 def register(
     db: Database,
     *,
@@ -290,73 +375,29 @@ def register(
             details={"rules_failed": failed},
             message="Choose a longer or less common password.",
         )
-    current = {
-        "terms": settings.legal_terms,
-        "privacy": settings.legal_privacy,
-        "health_data": settings.legal_health_data,
-    }
-    missing = [p for p in REQUIRED_CONSENTS if consents.get(p) != current[p]]
-    if missing:
-        raise ApiError(
-            "VALIDATION_ERROR",
-            details={
-                "fields": [
-                    {"field": f"consents.{p}", "issue": f"agree to {current[p]}"} for p in missing
-                ]
-            },
-        )
-    today = now.astimezone(_zone(timezone)).date()
-    if age_on(birth_date, today) < ADULT_AGE:
-        # Nothing is stored for someone under 18, not even the email (D3).
-        raise ApiError("AGE_RESTRICTED", message="Carefity is for adults 18 and over.")
-
+    check_new_account(consents, birth_date, timezone, now)
     user_id = new_id()
     password_hash = passwords.hash_password(password)
     try:
         with db.transaction(user_id) as conn:
-            conn.execute(
-                text("""
-                INSERT INTO identity.app_user (id, email, password_hash, display_name, birth_date,
-                                               timezone, quota_timezone, locale, unit_system)
-                VALUES (:id, :email, :hash, :name, :birth, :tz, :tz, :locale, :units)
-                """),
-                {
-                    "id": user_id,
-                    "email": email.strip(),
-                    "hash": password_hash,
-                    "name": display_name,
-                    "birth": birth_date,
-                    "tz": timezone,
-                    "locale": locale,
-                    "units": unit_system_for(locale),
-                },
+            return create_account(
+                conn,
+                user_id=user_id,
+                email=email,
+                password_hash=password_hash,
+                display_name=display_name,
+                birth_date=birth_date,
+                timezone=timezone,
+                locale=locale,
+                device=device,
+                email_verified=False,
             )
-            upsert_device(conn, user_id, device)
-            for purpose in REQUIRED_CONSENTS:
-                conn.execute(
-                    text("""
-                    INSERT INTO identity.consent_event (user_id, id, purpose, document_version,
-                                                        granted, source)
-                    VALUES (:u, :id, :p, :v, true, 'onboarding')
-                    """),
-                    {"u": user_id, "id": new_id(), "p": purpose, "v": current[purpose]},
-                )
-            conn.execute(
-                text("INSERT INTO billing.entitlement (user_id) VALUES (:u)"), {"u": user_id}
-            )
-            conn.execute(
-                text("INSERT INTO ops.notification_preference (user_id) VALUES (:u)"),
-                {"u": user_id},
-            )
-            session = _open_family(conn, user_id, device.id)
-            enqueue_email(conn, user_id, "send_verify_email")
     except IntegrityError as exc:
-        if "ux_app_user__email" in str(exc.orig):
+        if email_taken(exc):
             raise ApiError(
                 "EMAIL_TAKEN", message="An account with this email already exists."
             ) from None
         raise
-    return session
 
 
 # ---- sign-in ----
@@ -563,3 +604,123 @@ def consume_reauth(conn: Connection, user_id: uuid.UUID, token: str | None) -> N
     ).rowcount
     if used != 1:
         raise ApiError("REAUTH_REQUIRED", message="Please confirm it's you.")
+
+
+# ---- Apple and Google sign-in (prd/02 §4.5-§4.6) ----
+
+LINK_IDENTITY = text("""
+    INSERT INTO identity.auth_identity (user_id, id, provider, provider_subject, email_at_link,
+                                        provider_refresh_token_enc)
+    VALUES (:u, :id, :p, :s, :e, :enc)
+    """)
+
+
+def oauth_sign_in(
+    db: Database,
+    client: oauth.OAuthClient,
+    *,
+    provider: oauth.Provider,
+    id_token: str,
+    nonce: str,
+    authorization_code: str | None,
+    display_name: str | None,
+    birth_date: date | None,
+    timezone: str,
+    locale: str,
+    consents: dict[str, str] | None,
+    device: DeviceInfo,
+    ip: str,
+    now: datetime | None = None,
+) -> tuple[Session, bool]:
+    """Sign in with a provider; returns the session and whether an account was created.
+
+    Three phases, so no transaction is ever held open across a call to Apple (prd/01 §15.3):
+    look up, then talk to the provider, then write.
+    """
+    now = now or datetime.now(UTC)
+    identity = client.verify(provider, id_token, nonce)
+
+    # Phase 1: an existing link signs straight in.
+    with db.transaction() as conn:
+        linked = conn.execute(
+            text("SELECT identity.user_id_for_provider(:p, :s)"),
+            {"p": provider, "s": identity.subject},
+        ).scalar()
+        if linked is not None:
+            set_request_user(conn, linked)
+            status = conn.execute(
+                text("SELECT status FROM identity.app_user WHERE id = :u"), {"u": linked}
+            ).scalar_one()
+            if status == "deletion_pending":
+                raise ApiError("ACCOUNT_DELETION_PENDING")
+            upsert_device(conn, linked, device)
+            return _open_family(conn, linked, device.id), False
+        existing = None
+        if identity.email:
+            existing = conn.execute(
+                text("SELECT identity.user_id_for_email(:e)"), {"e": identity.email}
+            ).scalar()
+        account_verified = False
+        if existing is not None:
+            set_request_user(conn, existing)
+            account_verified = conn.execute(
+                text("""
+                SELECT email_verified_at IS NOT NULL FROM identity.app_user WHERE id = :u"""),
+                {"u": existing},
+            ).scalar_one()
+
+    # Linking is automatic only when both sides have verified the email (account takeover).
+    if existing is not None and not (identity.email_verified and account_verified):
+        raise ApiError(
+            "ACCOUNT_LINK_REQUIRED",
+            message="Log in with your password, then link this sign-in in Settings.",
+        )
+    if existing is None:
+        if not identity.email:
+            raise _invalid_field("email", "the provider shared no email address")
+        if (wait := _limited(db, f"register:ip:{ip}", SIGNUP_PER_IP, now)) is not None:
+            raise ApiError("RATE_LIMITED", headers={"Retry-After": str(wait)})
+        check_new_account(consents, birth_date, timezone, now)
+
+    # Phase 2: Apple's refresh token, which deletion must revoke later.
+    encrypted = None
+    if provider == "apple" and authorization_code:
+        apple_token = client.apple_refresh_token(authorization_code)
+        encrypted = oauth.encrypt_token(apple_token) if apple_token else None
+
+    # Phase 3: link, or create the account with the link.
+    user_id = existing or new_id()
+    link = {
+        "u": user_id,
+        "id": new_id(),
+        "p": provider,
+        "s": identity.subject,
+        "e": identity.email,
+        "enc": encrypted,
+    }
+    try:
+        with db.transaction(user_id) as conn:
+            if existing is not None:
+                conn.execute(LINK_IDENTITY, link)
+                upsert_device(conn, user_id, device)
+                return _open_family(conn, user_id, device.id), False
+            assert birth_date is not None and identity.email
+            session = create_account(
+                conn,
+                user_id=user_id,
+                email=identity.email,
+                password_hash=None,
+                display_name=(display_name or "Carefity user")[:60],
+                birth_date=birth_date,
+                timezone=timezone,
+                locale=locale,
+                device=device,
+                email_verified=identity.email_verified,
+            )
+            conn.execute(LINK_IDENTITY, link)
+            return session, True
+    except IntegrityError as exc:
+        if email_taken(exc) or "ux_auth_identity__provider_subject" in str(exc.orig):
+            # A parallel sign-in won the race; the retry finds the link or the account.
+            raise ApiError("SERVICE_UNAVAILABLE", headers={"Retry-After": "1"}) from None
+        raise
