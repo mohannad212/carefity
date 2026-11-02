@@ -21,6 +21,8 @@ dependencies = [
   "torchvision",
   "opencv-python-headless>=4.9",
   "pillow>=10",
+  "uuid-utils>=0.11",                  # UUIDv7 primary keys (prd/01 §2.2) until Python 3.14's uuid.uuid7()
+  "structlog>=25.1",                   # JSON logs with a request id (prd/11 §7)
 ]
 
 [project.optional-dependencies]
