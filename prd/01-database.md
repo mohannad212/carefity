@@ -2262,6 +2262,11 @@ with measured numbers after launch.
   deletion failed. **`meal_item.food_id` and `recipe_ingredient.food_id` are
   `DEFERRABLE INITIALLY DEFERRED`**, which means the check runs at commit, after every
   cascade. Deleting a shared food that meals use is still refused, at commit.
+- **Moving a push token to a new user goes through an owner function (M2, 2026-11-02).** §3.4's
+  `ON CONFLICT (push_token) DO UPDATE SET user_id = ...` can't work under row-level security,
+  because the API can't see another user's device. `identity.release_push_token(token, user)`
+  (`SECURITY DEFINER`) clears that token from any other user's device, then the caller
+  upserts its own device with it. No other column of another user's row is touched.
 - **Food search must not run the trigram match under row-level security (found by DB-12,
   2026-11-02).** The planner pushes a condition into an index scan under a policy only if its
   operator is leakproof, and pg_trgm's `<%` isn't, so Q20 scanned the whole food table. The
