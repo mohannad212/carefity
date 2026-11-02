@@ -11,4 +11,4 @@ trap 'rm -f "$sql"' EXIT
 alembic upgrade head --sql 2>/dev/null \
   | awk '/^CREATE TABLE alembic_version/ {skip=1} skip && /^\);/ {skip=0; next} !skip' > "$sql"
 grep -q 'Running upgrade' "$sql" || { echo "no migration SQL was generated" >&2; exit 1; }
-squawk "$sql"
+squawk --config .squawk.toml "$sql"

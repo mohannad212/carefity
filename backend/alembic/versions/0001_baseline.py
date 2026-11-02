@@ -1,8 +1,12 @@
 """Carefity baseline schema (prd/01).
 
 Built up across the M1 steps, and frozen when M1 closes; every later change is a new
-migration. This part (M1 S2) adds the extensions, the four roles and their timeouts, the
-eight domain schemas, and the helper functions every later table relies on.
+migration.
+
+This file sets up the frame (M1 S2): the extensions, the four roles and their timeouts, the
+eight domain schemas, and the helper functions every table relies on. The tables, policies
+and grants are plain SQL, one file per domain in `alembic/baseline/`, run in file-name order
+as app_owner (M1 S3 onwards).
 
 Revision ID: 0001_baseline
 Revises:
@@ -10,6 +14,7 @@ Create Date: 2026-11-02
 """
 
 from collections.abc import Sequence
+from pathlib import Path
 
 from alembic import op
 
@@ -17,6 +22,8 @@ revision: str = "0001_baseline"
 down_revision: str | None = None
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
+
+BASELINE_SQL = Path(__file__).resolve().parents[1] / "baseline"
 
 SCHEMAS = ("identity", "coach", "nutrition", "training", "body", "billing", "ml", "ops")
 APP_ROLES = ("app_api", "app_worker", "app_readonly")
@@ -128,6 +135,10 @@ def upgrade() -> None:
           RETURN created;
         END $$
         """)
+
+    # ---- Tables, policies and grants, one file per domain ----
+    for sql_file in sorted(BASELINE_SQL.glob("*.sql")):
+        op.execute(sql_file.read_text())
 
     op.execute("RESET ROLE")
 

@@ -1,0 +1,7 @@
+# squawk settings for scripts/squawk_migrations.sh (prd/01 §18).
+#
+# The prefer-bigint rules guard against an integer *id* running out. Every Carefity id
+# is a UUIDv7 (prd/01 §2.2), so these rules would only flag the small bounded counters
+# that prd/01 §2.5 types on purpose (row_version, attempts, hits, failed_login_count
+# with CHECK 0..1000).
+excluded_rules = ["prefer-bigint-over-int", "prefer-bigint-over-smallint"]
