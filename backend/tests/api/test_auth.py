@@ -11,7 +11,6 @@ from zoneinfo import ZoneInfo
 
 import jwt
 import pytest
-from fastapi.testclient import TestClient
 from sqlalchemy import text
 
 from app.api.v1.app import create_v1_app
@@ -19,6 +18,7 @@ from app.config import settings
 from app.core.uuid7 import new_id
 from app.identity import service, tokens
 from app.identity.tokens import issue_access_token
+from tests.api.conftest import app_client
 
 PASSWORD = "correct horse battery staple"
 CONSENTS = {
@@ -409,8 +409,8 @@ def test_api3_a_missing_email_costs_the_same_time_as_a_wrong_password(client):
 
 
 def test_api14_the_login_ip_limit_holds_across_two_instances(api_database):
-    first = TestClient(create_v1_app(api_database), raise_server_exceptions=False)
-    second = TestClient(create_v1_app(api_database), raise_server_exceptions=False)
+    first = app_client(create_v1_app(api_database))
+    second = app_client(create_v1_app(api_database))
     ip = _ip()
     codes = [
         _code(

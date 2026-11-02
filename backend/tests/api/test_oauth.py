@@ -23,6 +23,7 @@ from app.api.v1.app import create_v1_app
 from app.config import settings
 from app.core.uuid7 import new_id
 from app.identity import oauth
+from tests.api.conftest import app_client
 
 NONCE = "raw-nonce-from-the-app-1234"
 CONSENTS = {
@@ -107,7 +108,7 @@ def oauth_client(api_database, providers) -> TestClient:
 
     wipe_users(api_database)
     client = oauth.OAuthClient(httpx.Client(transport=httpx.MockTransport(providers.handler)))
-    return TestClient(create_v1_app(api_database, oauth=client), raise_server_exceptions=False)
+    return app_client(create_v1_app(api_database, oauth=client))
 
 
 def _body(id_token: str, **overrides) -> dict:

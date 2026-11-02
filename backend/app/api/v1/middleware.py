@@ -25,13 +25,19 @@ routing.
 from __future__ import annotations
 
 import logging
+import math
+import time
+import uuid
+from collections import OrderedDict
 from collections.abc import Callable
 
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from app.core.problems import problem_json
+from app.core.problems import ApiError, problem_json
+from app.identity.tokens import verify_access_token
 
 logger = logging.getLogger(__name__)
+access_logger = logging.getLogger("app.access")
 
 HSTS = b"max-age=31536000; includeSubDomains"
 VERSION_EXEMPT_PREFIXES = ("/v1/meta/config", "/health", "/ready", "/v1/webhooks/")
@@ -158,3 +164,127 @@ class UnhandledErrorMiddleware:
                 }
             )
             await send({"type": "http.response.body", "body": body})
+
+
+class TokenBucket:
+    """A refilling bucket: `capacity` requests at once, refilled at `rate` per second."""
+
+    def __init__(self, capacity: float, rate: float) -> None:
+        self.capacity = capacity
+        self.rate = rate
+        self.tokens = capacity
+        self.updated = time.monotonic()
+
+    def take(self) -> float:
+        """Spend one token; 0 when allowed, else the seconds until one is available."""
+        now = time.monotonic()
+        self.tokens = min(self.capacity, self.tokens + (now - self.updated) * self.rate)
+        self.updated = now
+        if self.tokens >= 1:
+            self.tokens -= 1
+            return 0.0
+        return (1 - self.tokens) / self.rate
+
+
+class UserRateLimitMiddleware:
+    """The general per-user abuse limit: 120 a minute, bursts of 60 (prd/02 §8).
+
+    In memory, per process: with N instances the real limit is N x 120, which is fine for
+    stopping abuse because nobody is promised an exact number. Exact limits (quotas, login)
+    live in Postgres. Requests without a valid token aren't counted here.
+    """
+
+    def __init__(
+        self, app: ASGIApp, per_minute: int = 120, burst: int = 60, max_users: int = 50_000
+    ) -> None:
+        self.app = app
+        self.rate = per_minute / 60.0
+        self.burst = burst
+        self.max_users = max_users
+        self.buckets: OrderedDict[uuid.UUID, TokenBucket] = OrderedDict()
+
+    def _bucket(self, user_id: uuid.UUID) -> TokenBucket:
+        bucket = self.buckets.pop(user_id, None) or TokenBucket(self.burst, self.rate)
+        self.buckets[user_id] = bucket  # most recently used last
+        while len(self.buckets) > self.max_users:
+            self.buckets.popitem(last=False)
+        return bucket
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http" or not scope.get("path", "").startswith("/v1/"):
+            await self.app(scope, receive, send)
+            return
+        user_id = user_from_scope(scope)
+        if user_id is not None:
+            scope.setdefault("state", {})["user_id"] = str(user_id)
+            wait = self._bucket(user_id).take()
+            if wait > 0:
+                body = problem_json("RATE_LIMITED")
+                await send(
+                    {
+                        "type": "http.response.start",
+                        "status": 429,
+                        "headers": [
+                            (b"content-type", b"application/json"),
+                            (b"content-length", str(len(body)).encode()),
+                            (b"retry-after", str(math.ceil(wait)).encode()),
+                            (b"ratelimit-limit", str(self.burst).encode()),
+                            (b"ratelimit-remaining", b"0"),
+                            (b"ratelimit-reset", str(math.ceil(wait)).encode()),
+                        ],
+                    }
+                )
+                await send({"type": "http.response.body", "body": body})
+                return
+        await self.app(scope, receive, send)
+
+
+class RequestLogMiddleware:
+    """One structured line per request, and never a body (prd/02 §12.2, PR-3).
+
+    The line holds the request id (from the context), method, route template (so ids don't
+    end up in the logs), status, latency and the pseudonymous user id. Bodies are never read
+    here, so no route can leak a password, a message or a measurement into the logs.
+    """
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        started = time.perf_counter()
+        status = 500
+
+        async def tracking_send(message: Message) -> None:
+            nonlocal status
+            if message["type"] == "http.response.start":
+                status = message["status"]
+            await send(message)
+
+        try:
+            await self.app(scope, receive, tracking_send)
+        finally:
+            route = scope.get("route")
+            access_logger.info(
+                "request",
+                extra={
+                    "method": scope.get("method"),
+                    "route": getattr(route, "path", "unmatched"),
+                    "status": status,
+                    "latency_ms": round((time.perf_counter() - started) * 1000, 1),
+                    "user_id": scope.get("state", {}).get("user_id"),
+                },
+            )
+
+
+def user_from_scope(scope: Scope) -> uuid.UUID | None:
+    authorization = dict(scope["headers"]).get(b"authorization", b"").decode("latin-1")
+    scheme, _, token = authorization.partition(" ")
+    if scheme.lower() != "bearer" or not token:
+        return None
+    try:
+        return verify_access_token(token.strip()).user_id
+    except ApiError:
+        return None

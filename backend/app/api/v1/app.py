@@ -11,8 +11,9 @@ HOW IT WORKS
 ------------
 - `install_v1(app, database)` adds the `/v1` routers, the error envelope, and the middleware in
   prd/02 §4.8's order. Starlette runs the last-added middleware first, so it's added in
-  reverse: the request id is outermost, then the security headers, then the version check,
-  then the catch-all that turns a crash into an envelope still carrying the request id.
+  reverse. From the outside in: the request id, the access log, the security headers, the
+  version check, the per-user rate limit, idempotency, and the catch-all that turns a crash
+  into an envelope still carrying the request id.
 - `create_v1_app(database)` builds a FastAPI app with only `/v1`, without GP2's routes or
   the ML models, which keeps the API tests fast. `app.main.create_app` calls `install_v1`
   on the full app.
@@ -26,10 +27,13 @@ import httpx
 from fastapi import FastAPI
 
 from app.api.v1 import auth, me, system
+from app.api.v1.idempotency import IdempotencyMiddleware
 from app.api.v1.middleware import (
     AppVersionMiddleware,
+    RequestLogMiddleware,
     SecurityHeadersMiddleware,
     UnhandledErrorMiddleware,
+    UserRateLimitMiddleware,
 )
 from app.config import settings
 from app.core.logging import RequestIdMiddleware
@@ -52,11 +56,19 @@ def install_v1(
     for router in ROUTERS:
         app.include_router(router)
     install_problem_handlers(app, fallback)
+    # Innermost first: Starlette runs the last-added middleware first.
     app.add_middleware(UnhandledErrorMiddleware)
+    app.add_middleware(IdempotencyMiddleware, database=database)
+    app.add_middleware(
+        UserRateLimitMiddleware,
+        per_minute=settings.user_rate_per_minute,
+        burst=settings.user_rate_burst,
+    )
     app.add_middleware(
         AppVersionMiddleware, minimums=settings.min_versions, store_urls=settings.store_urls
     )
     app.add_middleware(SecurityHeadersMiddleware)
+    app.add_middleware(RequestLogMiddleware)
     if add_request_id:
         app.add_middleware(RequestIdMiddleware)
 

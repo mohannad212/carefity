@@ -54,7 +54,9 @@ def configure_logging(json_logs: bool, level: str = "INFO", stream: TextIO | Non
     handler = logging.StreamHandler(stream)
     handler.setFormatter(
         structlog.stdlib.ProcessorFormatter(
-            foreign_pre_chain=_SHARED_PROCESSORS,
+            # ExtraAdder keeps a stdlib record's `extra` fields (the access line's route,
+            # status, latency and user) in the rendered line.
+            foreign_pre_chain=[*_SHARED_PROCESSORS, structlog.stdlib.ExtraAdder()],
             processors=[
                 structlog.stdlib.ProcessorFormatter.remove_processors_meta,
                 structlog.processors.format_exc_info,

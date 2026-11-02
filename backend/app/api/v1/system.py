@@ -27,10 +27,10 @@ from pydantic import BaseModel
 from sqlalchemy import text
 
 from app.config import settings
-from app.core.problems import ApiError
+from app.core.problems import ERROR_RESPONSES, ApiError
 from app.db.session import Database
 
-router = APIRouter()
+router = APIRouter(responses=ERROR_RESPONSES)
 
 FREE_LIMITS = text("""
     SELECT feature, period, limit_value FROM billing.plan_limit WHERE tier = 'free'

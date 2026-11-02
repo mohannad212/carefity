@@ -27,11 +27,12 @@ from fastapi import APIRouter, Depends, Header, Request, Response
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 from app.api.v1.deps import CurrentUser, client_ip, current_user, database
+from app.core.problems import ERROR_RESPONSES
 from app.db.session import Database
 from app.identity import service
 from app.identity.oauth import OAuthClient
 
-router = APIRouter(prefix="/v1/auth", tags=["auth"])
+router = APIRouter(prefix="/v1/auth", tags=["auth"], responses=ERROR_RESPONSES)
 
 
 class Strict(BaseModel):

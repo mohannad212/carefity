@@ -264,6 +264,9 @@ class Settings(BaseSettings):
     # anyone out. The default is for local development only; production sets both.
     jwt_keys: str = '{"dev-1": "dev-only-signing-key-change-me-32-bytes!!"}'
     jwt_signing_kid: str = "dev-1"
+    # The general per-user abuse limit, in memory per process (prd/02 §8).
+    user_rate_per_minute: int = 120
+    user_rate_burst: int = 60
     # Apple and Google sign-in (prd/02 §4.5-§4.6). HANDOFF: the owner fills these from the
     # Apple Developer and Google Cloud consoles; the defaults only work against test keys.
     oauth_apple_audiences: str = "app.carefity.ios"  # comma-separated bundle/service ids
