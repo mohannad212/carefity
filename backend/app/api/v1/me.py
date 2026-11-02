@@ -21,13 +21,14 @@ import uuid
 from typing import Any, Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, Header, Response
 from pydantic import Field, field_validator
 from sqlalchemy import Connection
 
 from app.api.v1.auth import Strict
-from app.api.v1.deps import CurrentUser, current_user, user_conn
-from app.identity import account
+from app.api.v1.deps import CurrentUser, current_user, forget_cached_status, user_conn
+from app.identity import account, deletion
+from app.identity.service import consume_reauth
 
 router = APIRouter(prefix="/v1/me", tags=["me"])
 
@@ -115,3 +116,15 @@ def put_consent(
         conn, user.id, purpose, body.granted, body.document_version, body.confirm_delete
     )
     return account.consents_detail(conn, user.id)
+
+
+@router.delete("", status_code=202)
+def delete_me(
+    user: CurrentUser = Depends(current_user),
+    conn: Connection = Depends(user_conn),
+    x_reauth_token: str | None = Header(default=None),
+) -> dict[str, Any]:
+    consume_reauth(conn, user.id, x_reauth_token)
+    body = deletion.request_deletion(conn, user.id)
+    forget_cached_status(user.id)
+    return body

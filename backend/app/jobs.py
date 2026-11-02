@@ -1,0 +1,49 @@
+"""
+app/jobs.py
+===========
+
+WHY THIS FILE EXISTS
+--------------------
+The registry of job kinds the worker knows how to run, and the worker's main loop
+(`python -m app.worker`, prd/11 §2). Kinds queued before their handler exists (the emails,
+which M8 sends) stay queued until a release adds the handler.
+"""
+
+from __future__ import annotations
+
+import logging
+import time
+
+import httpx
+
+from app.config import settings
+from app.db.queries.jobs import requeue_stale_jobs
+from app.db.session import WORKER_ROLE, Database
+from app.identity import deletion
+from app.identity.oauth import OAuthClient
+from app.worker import Handler, WorkerContext, run_once
+
+logger = logging.getLogger(__name__)
+
+HANDLERS: dict[str, Handler] = {
+    "delete_account": deletion.delete_account,
+}
+POLL_SECONDS = 1.0
+REAP_EVERY_SECONDS = 60.0
+
+
+def main() -> None:  # pragma: no cover - the long-running process
+    ctx = WorkerContext(
+        Database.from_url(settings.database_url, role=WORKER_ROLE),
+        clients={"oauth": OAuthClient(httpx.Client())},
+    )
+    last_reap = 0.0
+    while True:
+        if time.monotonic() - last_reap > REAP_EVERY_SECONDS:
+            with ctx.db.transaction() as conn:
+                if requeued := requeue_stale_jobs(conn):
+                    logger.warning("re-queued %d jobs from a stopped worker", len(requeued))
+            last_reap = time.monotonic()
+        # Only kinds with a handler are claimed; the rest wait for the release that adds one.
+        if not any(run_once(ctx, HANDLERS).values()):
+            time.sleep(POLL_SECONDS)
