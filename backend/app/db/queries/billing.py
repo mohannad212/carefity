@@ -22,6 +22,9 @@ HOW IT WORKS
   is granted.
 - **`apply_entitlement_event`** changes the entitlement only if the event is not older than
   the last one applied, so an expiry that arrives after a renewal changes nothing.
+- **Q6, `is_pro`:** every request asks it, so it's one primary-key lookup, cached by the API
+  for 30 seconds. The expiry check, with an hour's slack, is a backstop for a missed webhook;
+  the nightly reconciliation is the real fix (prd/01 §9.2).
 """
 
 from __future__ import annotations
@@ -33,6 +36,12 @@ from datetime import date, datetime
 from sqlalchemy import Connection, text
 
 REWARDED_BONUS = "rewarded_bonus"
+
+# Q6 (prd/01 §9.2, §12.2).
+Q6_IS_PRO = text("""
+    SELECT tier = 'pro' AND (expires_at IS NULL OR expires_at > now() - interval '1 hour')
+      FROM billing.entitlement WHERE user_id = :user_id
+    """)
 
 # Q7 (prd/01 §12.2).
 USE_UNIT = text("""
@@ -123,3 +132,8 @@ def apply_entitlement_event(
         "will_renew": will_renew,
     }
     return conn.execute(APPLY_ENTITLEMENT_EVENT, params).rowcount == 1
+
+
+def is_pro(conn: Connection, user_id: uuid.UUID) -> bool:
+    """Q6: whether the user has Pro right now; False with no entitlement row yet."""
+    return bool(conn.execute(Q6_IS_PRO, {"user_id": user_id}).scalar())
