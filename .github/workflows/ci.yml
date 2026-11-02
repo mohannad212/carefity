@@ -1,6 +1,6 @@
-# Backend CI for Carefity (prd/11 §5.1, step 1). Each later check (oasdiff,
-# EXPLAIN plans, mobile, coach evals, security scans) is added in the milestone
-# that first has something for it to check (prd/15 M0).
+# Backend CI for Carefity (prd/11 §5.1, step 1). Each later check (oasdiff, mobile, coach
+# evals, security scans) is added in the milestone that first has something for it to check
+# (prd/15 M0).
 name: CI
 
 on:
@@ -20,7 +20,7 @@ permissions:
 jobs:
   backend:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: backend
@@ -36,6 +36,8 @@ jobs:
           --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 12
     env:
       TEST_DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/postgres
+      # DB-12: seed 50,000 users and check every named query's plan (about 2 minutes).
+      VOLUME_TESTS: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

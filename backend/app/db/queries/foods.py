@@ -12,9 +12,10 @@ HOW IT WORKS
 ------------
 - **Q20, search** (prd/01 §5.1): two cheap queries joined with `UNION ALL`, never one query
   with `OR owner_user_id = :me`. The trigram index is partial (shared, non-branded foods
-  only), and an `OR` would stop the planner using it. The user's own foods match by prefix
-  through `ix_food__owner`. Branded Open Food Facts rows are searched only when the user
-  asks for brands, through their own partial index (prd/03 §8).
+  only), and an `OR` would stop the planner using it. The shared half runs inside
+  `nutrition.search_shared_foods` so row-level security can't block the trigram index. The
+  user's own foods match by prefix through `ix_food__owner`. Branded Open Food Facts rows are
+  searched only when the user asks for brands, through their own partial index (prd/03 §8).
 - **Q21, barcode:** every code is normalised to a 14-digit GTIN before lookup, so a UPC-A,
   an EAN-13 and a GTIN-14 for the same product find one row.
 - **Q22, label to food:** the `label_food_map` primary key, falling back to the label's
@@ -32,7 +33,9 @@ from sqlalchemy import Connection, Row, text
 FOOD_COLUMNS = """id, name, brand, kcal, protein_g, carbs_g, fat_g, fiber_g, is_liquid,
                   default_serving_g, source, quality"""
 
-# Q20 (prd/01 §5.1, §12.2). word_similarity's %> operator is index-backed by gin_trgm_ops.
+# Q20 (prd/01 §5.1, §12.2). The shared branch runs through nutrition.search_shared_foods,
+# an owner-run function, because pg_trgm's operators aren't leakproof: under row-level
+# security the planner wouldn't use the trigram index for them (found by DB-12).
 Q20_SEARCH = text(f"""
     (SELECT {FOOD_COLUMNS}, 1.0::real AS score FROM nutrition.food
       WHERE owner_user_id = :user_id AND archived_at IS NULL
@@ -40,18 +43,11 @@ Q20_SEARCH = text(f"""
       ORDER BY search_name
       LIMIT 10)
     UNION ALL
-    (SELECT {FOOD_COLUMNS}, word_similarity(:query, search_name) AS score FROM nutrition.food
-      WHERE owner_user_id IS NULL AND archived_at IS NULL AND source <> 'off'
-        AND :query <% search_name
-      ORDER BY score DESC, id
-      LIMIT 25)
+    SELECT {FOOD_COLUMNS}, score FROM nutrition.search_shared_foods(:query, false, 25)
     """)
 
 Q20_SEARCH_BRANDED = text(f"""
-    SELECT {FOOD_COLUMNS}, word_similarity(:query, search_name) AS score FROM nutrition.food
-     WHERE source = 'off' AND archived_at IS NULL AND :query <% search_name
-     ORDER BY score DESC, id
-     LIMIT 25
+    SELECT {FOOD_COLUMNS}, score FROM nutrition.search_shared_foods(:query, true, 25)
     """)
 
 Q21_BARCODE = text(f"""
