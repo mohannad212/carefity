@@ -1,6 +1,6 @@
 # 13 — Costs, Unit Economics, Analytics & KPIs
 
-**Product:** `APPNAME` · **Status:** specification, not built yet · **Written:** 2026-11-02 against
+**Product:** Carefity · **Status:** specification, not built yet · **Written:** 2026-11-02 against
 `146cf80` · **Read first:** `00 §12`, `05 §13`, `09`, `11 §9`.
 
 ---

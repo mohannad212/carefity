@@ -1,6 +1,6 @@
 # 07 — Body: InBody, Weight, Check-in Photos
 
-**Product:** `APPNAME` · **Status:** specification, not built yet · **Written:** 2026-11-02 against
+**Product:** Carefity · **Status:** specification, not built yet · **Written:** 2026-11-02 against
 `146cf80` · **Read first:** `00` (D9, D16, D19, FR-B*), `01 §8.1–§8.3`, `02 §5.11–§5.12`,
 `06 §3` (what InBody data feeds).
 

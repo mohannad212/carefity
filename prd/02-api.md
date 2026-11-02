@@ -1,6 +1,6 @@
 # 02 — API Contract
 
-**Product:** `APPNAME` · **Status:** specification, not built yet · **Written:** 2026-11-02 against
+**Product:** Carefity · **Status:** specification, not built yet · **Written:** 2026-11-02 against
 `146cf80` · **Read first:** `00-overview.md` (decisions D#, defects F#, requirements FR-#)
 and `01-database.md` (tables, queries Q#, patterns in §15).
 
@@ -1169,7 +1169,7 @@ small by design (no masks, only bounding boxes).
 
 ## 15. Mapping from the GP2 API
 
-| GP2 (`03-api-specification.md`) | `APPNAME` v1 | What changed |
+| GP2 (`03-api-specification.md`) | Carefity v1 | What changed |
 |---|---|---|
 | `POST /auth/register`, `/auth/login` | Same paths | Refresh tokens, age gate, consents, device; no `username` |
 | `GET /users/me` | `GET /me` | Adds the entitlement, usage, consents, safety flags |

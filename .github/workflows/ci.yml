@@ -1,0 +1,40 @@
+# Backend CI for Carefity (prd/11 §5.1, step 1). Each later check (Postgres
+# service, squawk, oasdiff, mobile, coach evals, security scans) is added in
+# the milestone that first has something for it to check (prd/15 M0).
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+      # CPU-only PyTorch: the default Linux wheels pull ~2 GB of CUDA libraries
+      # that CI never uses.
+      - run: pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -e ".[dev]"
+      - run: ruff check .
+      - run: black --check .
+      - run: mypy app
+      - run: pytest -q

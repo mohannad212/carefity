@@ -1,6 +1,6 @@
 # 12 — Security, Privacy, Legal & Safety Governance
 
-**Product:** `APPNAME` · **Status:** specification, not built yet · **Written:** 2026-11-02 against
+**Product:** Carefity · **Status:** specification, not built yet · **Written:** 2026-11-02 against
 `146cf80` · **Read first:** `00 §14`, `01 §11, §16`, `02 §4, §12`, `05 §8`, `07`.
 
 > **This is an engineering and compliance plan, not legal advice.** Every item marked ⚖️
@@ -11,7 +11,7 @@
 
 ## WHY THIS FILE EXISTS
 
-`APPNAME` handles the categories of personal data that regulators protect most: health
+Carefity handles the categories of personal data that regulators protect most: health
 data, body composition, photos of bodies, eating behaviour, and conversations about all of
 them. It's run by a company in Jordan, for users worldwide. This file collects in one place:
 - what could go wrong (the threat model);
@@ -201,7 +201,7 @@ The home jurisdiction of the company.
 | "InBody" | That mentioning it to describe compatibility ("reads your InBody results") is allowed without implying endorsement. No InBody logos. |
 | The app name | A trademark clearance search before the name is chosen (`00 §17` Q1) |
 | Food-101 | The risk position on the model trained on it, until it's retired (`03 §10.4`) |
-| **Code from the graduation project** | Two points. (1) The GP2 partner wrote parts of the mobile app (9 commits: login/register, home, history, profile, insights, hooks, the API layer), and probably holds copyright in them. Our position: those files aren't carried over (`15` S1b), unless she gives a written assignment or licence. (2) **Check the university's intellectual-property rules for graduation projects** before commercialising. Some universities claim rights or require approval. |
+| **Code from the graduation project** | Two points. (1) The GP2 partner wrote parts of the mobile app (9 commits: login/register, home, history, profile, insights, hooks, the API layer), and probably holds copyright in them. Our position (changed 2026-11-02, `15` S1b): the owner carries those files over, and M4 redesigns the mobile UI/UX from `08`. **The copyright question stays open** until she signs a written assignment or licence, or her code has been replaced. The lawyer reviews it before launch (M9). (2) **Check the university's intellectual-property rules for graduation projects** before commercialising. Some universities claim rights or require approval. |
 
 ---
 

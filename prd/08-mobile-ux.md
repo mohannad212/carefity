@@ -1,6 +1,6 @@
 # 08 — Mobile App: Structure, Screens, Flows, Offline, Upgrade Surfaces
 
-**Product:** `APPNAME` · **Status:** specification, not built yet · **Written:** 2026-11-02 against
+**Product:** Carefity · **Status:** specification, not built yet · **Written:** 2026-11-02 against
 `146cf80` · **Read first:** `00` (§5, §6, D2), `02` (every endpoint used here), `07-mobile-app.md`
 and `HANDOFF.md` (the GP2 app this builds on).
 
@@ -22,7 +22,7 @@ time works inside clear limits.
 ## WHAT PROBLEM IT SOLVES
 
 The GP2 app had nine screens, axios calls, types copied by hand, a "log out on any 401"
-rule and no offline support (`HANDOFF.md` §5). `APPNAME` needs about 35 screens, streaming,
+rule and no offline support (`HANDOFF.md` §5). Carefity needs about 35 screens, streaming,
 in-app purchases, ads, native depth and pose modules, and an offline queue, without
 losing GP2's good rules: theme tokens only, no direct API calls from screens, shared
 types, and reused components (`HANDOFF.md` §3).
@@ -65,18 +65,18 @@ Root
 
 - **The `+ Log` button in the middle** opens the Log sheet: Photo · Barcode · Search ·
   Quick add · Weight · Start workout.
-- **Deep links** with `appname://` (the domain-based universal and app links come once the
+- **Deep links** with `carefity://` (the domain-based universal and app links come once the
   name is chosen):
 
   | Link | Opens |
   |---|---|
-  | `appname://today` | Today |
-  | `appname://coach` | Coach chat |
-  | `appname://train/session/{id}` | A planned session |
-  | `appname://progress/checkin/new` | A new check-in |
-  | `appname://review/{week_start}` | A weekly review |
-  | `appname://paywall?trigger=` | The paywall |
-  | `appname://settings/subscription` | Subscription settings |
+  | `carefity://today` | Today |
+  | `carefity://coach` | Coach chat |
+  | `carefity://train/session/{id}` | A planned session |
+  | `carefity://progress/checkin/new` | A new check-in |
+  | `carefity://review/{week_start}` | A weekly review |
+  | `carefity://paywall?trigger=` | The paywall |
+  | `carefity://settings/subscription` | Subscription settings |
 
   Notifications use these links (`10 §6`).
 

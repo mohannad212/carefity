@@ -1,6 +1,6 @@
 # 01 — Database Design
 
-**Product:** `APPNAME` · **Status:** specification, not built yet · **Written:** 2026-11-02 against
+**Product:** Carefity · **Status:** specification, not built yet · **Written:** 2026-11-02 against
 `146cf80` · **Read first:** `00-overview.md` (this file refers to its decisions as D#,
 its defects as F#, and its requirements as FR-#).
 
@@ -34,7 +34,7 @@ them recorded as F4–F9 in `00 §9`:
 - Postgres ENUM types that can't be changed safely.
 
 It also has no place for the plans, workouts, body data, chat, billing, quotas, jobs or
-consents that `APPNAME` needs. This design replaces it.
+consents that Carefity needs. This design replaces it.
 
 ---
 
@@ -2197,7 +2197,7 @@ start showing up in the API's latency. The trigger is defined in `11`.
 
 ## 18. Migrations: changing the schema without downtime
 
-- **A fresh Alembic history for `APPNAME`** (subject to `00` Q2). Migration `0001_baseline`
+- **A fresh Alembic history for Carefity** (subject to `00` Q2). Migration `0001_baseline`
   creates the extensions, schemas, helper functions, tables, indexes, roles, policies and
   seed rows from this file. The GP2 migrations stay with GP2.
 - **Every migration starts with** `SET lock_timeout = '3s'`. It retries up to 5 times

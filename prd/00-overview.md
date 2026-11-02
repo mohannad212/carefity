@@ -1,6 +1,6 @@
 # 00 — Product Overview, Scope & Locked Decisions
 
-**Product:** `APPNAME` (a placeholder; replace it everywhere once the name is chosen).
+**Product:** Carefity (name chosen by the owner on 2026-11-02; trademark search and domain are still open, O12).
 **Status:** this is a specification; nothing in it is built yet.
 **Written:** 2026-11-02, against commit `146cf80` on `develop` (the NutriLens GP2 codebase).
 **Spec set:** `prd/00` – `prd/15` (index in §16). Start here. Every other file assumes you
@@ -11,7 +11,7 @@ have read this one.
 ## WHY THIS FILE EXISTS
 
 NutriLens was built as a graduation project. Its job was to prove that one photo can be
-turned into a nutrition log. `APPNAME` is the commercial product built on top of it: an AI
+turned into a nutrition log. Carefity is the commercial product built on top of it: an AI
 personal trainer that takes a user from a goal ("lose 6 kg", "build muscle") to a plan, and
 coaches them through it every day.
 
@@ -32,7 +32,7 @@ People who want to change their body run into three problems:
 3. **Nobody adjusts the plan.** A plan that doesn't react to their real progress becomes
    useless within a month.
 
-A human personal trainer fixes all three, but costs $150–400 a month. `APPNAME` aims to do
+A human personal trainer fixes all three, but costs $150–400 a month. Carefity aims to do
 most of what a trainer does for $12.99 a month. Its free plan is good enough that people
 download it, stay, and see why Pro is worth paying for.
 
@@ -514,8 +514,8 @@ a decision, with the same weight as §4.
 
 | # | Question | Decision |
 |---|---|---|
-| Q1 | The product name | **`APPNAME` stays a placeholder.** Bundle IDs, domains and store listings are created only once the real name is chosen, because bundle IDs can't be changed after release. |
-| Q2 | Is GP2 still being assessed? | **Treat it as still assessed.** `APPNAME` lives in a **new private repository** (`15` S1). The GP2 repo (made private on 2026-11-02, with the partner's access removed) stays untouched as the graded record. Code containing the GP2 partner's work isn't carried over without a written agreement (`15` S1b). `01` starts a **fresh** migration history. |
+| Q1 | The product name | **Carefity** (owner's choice, 2026-11-02). Before bundle IDs, the domain and store listings are created (M8), the trademark search and domain purchase (`15` O12) must clear, because bundle IDs can't be changed after release. The GitHub repo keeps the slug `appname` until the owner renames it. |
+| Q2 | Is GP2 still being assessed? | **Treat it as still assessed.** Carefity lives in a **new private repository** (`15` S1). The GP2 repo (made private on 2026-11-02, with the partner's access removed) stays untouched as the graded record. All GP2 code is carried over, including the partner's files. M4 redesigns the mobile UI/UX, and the lawyer reviews the partner's code before launch (`15` S1b). `01` starts a **fresh** migration history. |
 | Q3 | Rewarded bonus | **+3 per day at most**, and an ad can unlock **either** one coach message **or** one AI food scan (the user picks on the limit-reached sheet). |
 | Q4 | Free AI food scans | **5 per day.** |
 | Q5 | Test devices | **The depth work (`04`) is scheduled after the owner has a LiDAR iPhone (a used 12 Pro is enough) and an ARCore-Depth Android.** Until then the monocular tier ships alone. |

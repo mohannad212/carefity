@@ -1,6 +1,6 @@
 # 15 — Build Phases, Milestones & Launch Plan
 
-**Product:** `APPNAME` · **Status:** the execution plan · **Written:** 2026-11-02 against `146cf80`
+**Product:** Carefity · **Status:** the execution plan · **Written:** 2026-11-02 against `146cf80`
 **Read first:** `00` (everything), then each spec as its milestone begins.
 
 ---
@@ -34,7 +34,7 @@ everything that depends on data behind its data.
 | # | Decision |
 |---|---|
 | S1 | **The product lives in a NEW PRIVATE repository** owned by the owner, transferred to the company's GitHub organisation once it exists. **Not** a branch of the GP2 repo: `mohannad212/nutrilens` was public until 2026-11-02 (made private that day, with the partner's access removed). It contains the GP2 partner's work and is the graded record. The GP2 repo stays as the graded record, untouched. Feature branches are `feat/<milestone>-<topic>`, merged into `main` by PR. |
-| S1b | **The new repo starts from the GP2 code with no git history, and only from code the owner wrote alone.** Files that contain the GP2 partner's work (see §2) aren't copied. M4 rebuilds that layer from `08`, unless a written agreement from the partner covers them (`12 §5.6`). |
+| S1b | **The new repo starts from the GP2 code with no git history** (changed 2026-11-02, see Resolved questions). The owner chose to carry over **all** of it, including the files that contain the GP2 partner's work (see §2), on the condition that **M4 redesigns the mobile UI/UX** from `08`, so the shipped screens aren't the GP2 screens. The partner's copyright in the carried-over files stays open until she signs a written assignment or licence, or until the code she wrote has been replaced. The lawyer checks this before launch (`12 §5.6`, M9). |
 | S2 | **The first commit of the new repo adds `prd/`.** **Never push `prd/` or any commercial code to the public GP2 repo.** Every spec change after that is a PR, with its decision recorded in the spec's "Resolved questions". |
 | S3 | **Milestones run in order (M0 → M9).** The data track (O11) and the owner's tasks (§3) run alongside from day one. A milestone is finished when its definition of done passes, not when its calendar time runs out. |
 | S4 | **Each milestone is split into PR-sized steps** (at most about 400 changed lines each). For every step: explain the design, implement it, test it, the owner runs it and reviews it, then merge (§9). |
@@ -65,18 +65,17 @@ is pushed until the owner says so**):
 1. **Create the empty private repository:**
 
    ```bash
-   gh repo create mohannad212/appname --private --description "APPNAME (private)"
+   gh repo create mohannad212/appname --private --description "Carefity (private)"
    ```
 
-2. **List the files that contain the partner's work, so they aren't copied (S1b):**
+2. **List the files that contain the partner's work** (they're carried over, but tracked until M4 replaces them or she signs an agreement, S1b):
 
    ```bash
    git log --all --author="Shatha" --name-only --format="" | sort -u
    ```
 
-3. **Copy into the new repository with no git history:** `prd/`, `backend/` and
-   `training/` (the owner's own work), and from `mobile/` only the files **not** on that
-   list. Then make the first commit (S2).
+3. **Copy into the new repository with no git history:** `prd/`, `backend/`, `training/`
+   and `mobile/`, without weights, data or build output. Then make the first commit (S2).
 4. **When the company exists,** transfer the repository to its GitHub organisation
    (Settings → Transfer).
 
@@ -111,20 +110,20 @@ planning figures, not promises.
 
 ### P0: foundations and fixes
 
-#### M0. Branch, tooling, environments (≈ 1 week)
+#### M0. Repository and CI (≈ 2–3 days)
 
-- **Specs:** `11 §2–§5`, `01 §2`
+- **Specs:** `11 §5.1` (the backend part), §2 S1/S1b
 - **Work:**
-  - the new private repository and its layout (§2, S1, S1b);
-  - CI workflow skeleton (lint, types, tests, squawk, oasdiff placeholders);
-  - `render.yaml` with staging `api` + Postgres;
-  - Cloudflare DNS;
-  - Sentry;
-  - settings, the UUIDv7 utility, `structlog`, and the SQLAlchemy naming convention;
-  - `docker-compose.yml` for development. **Documented, and never started without the
-    owner's say-so.**
-- **Done when:** CI is green; staging `/health` returns 200; `render.yaml` recreates
-  staging.
+  - the new private repository, seeded from the GP2 code (§2, S1, S1b);
+  - CI on pull requests into `main`: backend `ruff`, `black --check`, `mypy`, `pytest`.
+    Every other CI check is added in the milestone that first has something for it to
+    check (see the moved items below).
+- **Done when:** CI is green on a pull request into `main`.
+- **Moved out of M0 (2026-11-02, owner: "anything that can wait goes to its phase"):**
+  settings, UUIDv7, `structlog`, naming convention, Postgres CI service, `squawk`,
+  migrations up/down/up and `docker-compose.yml` → **M1**; staging (`render.yaml`, deploy
+  workflow, staging `/health`) and backend Sentry → **M3**; Cloudflare DNS → **M8**;
+  `pip-audit`, `npm audit` and Trivy → **M9**.
 
 #### M1. Database baseline (≈ 2 weeks)
 
@@ -136,7 +135,12 @@ planning figures, not promises.
     (`plan_limit`, Food-101 labels);
   - named queries Q1–Q35 in `app/db/queries/`;
   - the volume seed;
-  - the EXPLAIN harness.
+  - the EXPLAIN harness;
+  - **from M0:** settings, the UUIDv7 utility, `structlog`, and the SQLAlchemy naming
+    convention (`01 §2`); a Postgres 17 service container in CI, plus `squawk` on new
+    migrations, migrations up/down/up and the EXPLAIN plan tests (`11 §5.1`);
+    `docker-compose.yml` for development (`11 §3`). **Documented, and never started
+    without the owner's say-so.**
 - **Done when:** DB-1 to DB-3, DB-6 to DB-13, DB-14, DB-16 are green (`14 §3`). DB-4, DB-5
   and DB-15 complete in M2/M3, when their code exists.
 
@@ -164,7 +168,10 @@ planning figures, not promises.
   - food regions, the decision rules, the Haiku fallback and resolution;
   - recognition events;
   - meals, days, preview, search, custom foods and recipes, sync, the day summary;
-  - the card reference detector and removing the dead references.
+  - the card reference detector and removing the dead references;
+  - **from M0:** staging on Render (`render.yaml` with `api`, `inference` and Postgres,
+    `deploy.yml`, the staging smoke test, `11 §5.2`) and backend Sentry. **Needs O6
+    (Render, Sentry).**
 - **Done when:**
   - DB-7, DB-15, DB-12 (Q1–Q5, Q20–Q23, Q30–Q32), PR-1;
   - the `03 §13` FR-N1, N2, N6, N7, N8, X3 and F12 rows;
@@ -188,7 +195,12 @@ planning figures, not promises.
   - the offline outbox and sync;
   - i18n, units, theme tokens, dark mode;
   - Sentry and PostHog, with the allowlist and the EEA consent;
-  - Jest and Maestro.
+  - Jest and Maestro;
+  - the mobile CI job: `tsc --noEmit`, `eslint`, `jest`, generated-types freshness
+    (`11 §5.1`). It waits until M4 because M4 replaces most of the carried-over mobile code;
+  - **the UI/UX redesign (S1b):** every carried-over screen and component is redesigned from
+    `08`, not restyled. When M4 closes, the M4 report lists which partner-touched files
+    (§2 step 2) are still in the tree.
 - **Done when:** E2E-2, E2E-3, E2E-9 and E2E-10 pass on the phones available; the core
   loop takes 3 taps; PR-5 and PR-8 pass.
 
@@ -221,7 +233,7 @@ planning figures, not promises.
   - batch weekly and block reviews;
   - the coach screens;
   - message feedback;
-  - the evaluation suite in CI.
+  - the evaluation suite in CI (the coach-evaluation CI job, `11 §5.1`).
 - **Done when:** AI-1, AI-2, AI-3, AI-4, AI-9, AI-10, AI-11, `05 §17`, and E2E-1 all pass.
 
 #### M7. Body (≈ 3 weeks)
@@ -248,7 +260,9 @@ planning figures, not promises.
   - the quota time-zone rule;
   - the notification planner, sender and receipts, templates and settings, the
     permission prompt;
-  - Resend email.
+  - Resend email;
+  - **from M0:** Cloudflare DNS for the Carefity domain (needs O6 and O12), which the
+    universal links and Resend's domain records also need.
 - **Done when:** `09 §13`, `10 §12`, E2E-4 and E2E-5 pass.
 
 #### M9. Hardening, compliance, beta, launch (≈ 4 weeks plus the 4-week beta)
@@ -259,7 +273,10 @@ planning figures, not promises.
   - the failover test and the first restore drill;
   - the ZAP scan, the external penetration test and its fixes;
   - the privacy suites;
-  - the legal documents and the lawyer's sign-off (O7);
+  - **from M0:** the CI security job: `pip-audit`, `npm audit --omit=dev` and the Trivy
+    image scan (`11 §5.1`);
+  - the legal documents and the lawyer's sign-off (O7), including the GP2 partner's code
+    (S1b, `12 §5.6`);
   - the clinician review (O9);
   - the EU and UK representatives (O13);
   - store readiness;
@@ -393,6 +410,12 @@ M0 ─► M1 ─► M2 ─► M3 ─► M4 ─► M5 ─► M6 ─► M7 ─► 
 
 None open. Every decision this plan depends on is resolved in `00 §4`, `00 §17` and the
 other specs.
+
+| Date | Question | Decision |
+|---|---|---|
+| 2026-11-02 | How much belongs in M0? | **Only the repository and the backend CI.** The owner asked that anything able to wait goes to the phase that first needs it. Each moved item is listed under M0 and added to M1, M3, M4, M8 or M9. Staging moves to M3 because M3 adds the second service (`inference`) and the first AI key, so that's when a deployed environment starts to matter. |
+| 2026-11-02 | Do the GP2 partner's files come across? | **Yes, all of the GP2 code is carried over** (owner's decision). The condition is that M4 redesigns the mobile UI/UX, and the lawyer reviews the partner's code before launch. This replaces the earlier "owner's code only" rule in S1b. |
+| 2026-11-02 | Product name | **Carefity** (`00` Q1). The trademark search and domain (O12) still have to clear before M8 creates bundle IDs. |
 
 ## DISCUSSION / DEFENSE QUESTIONS
 

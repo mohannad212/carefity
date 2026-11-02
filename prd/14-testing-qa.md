@@ -1,6 +1,6 @@
 # 14 — Testing, Quality Gates & Acceptance
 
-**Product:** `APPNAME` · **Status:** specification, not built yet · **Written:** 2026-11-02 against
+**Product:** Carefity · **Status:** specification, not built yet · **Written:** 2026-11-02 against
 `146cf80` · **Read first:** `00 §7–§8` (requirements and targets). Each spec's "Acceptance
 criteria" section is collected here.
 
@@ -11,7 +11,7 @@ criteria" section is collected here.
 Each spec defines *what* must be true. This file defines *how we prove it*: which tests
 exist, where they run, which ones block a merge, a release or the launch, and how every
 functional requirement maps to a test. GP2 had 513 backend tests and no mobile test runner
-(F17). `APPNAME` keeps the backend discipline and adds:
+(F17). Carefity keeps the backend discipline and adds:
 - concurrency tests;
 - database plan tests;
 - contract tests;
