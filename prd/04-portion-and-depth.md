@@ -1,6 +1,6 @@
 # 04 — Portion Estimation & Depth Tiers
 
-**Product:** `APPNAME` · **Status:** specification, not built yet · **Written:** 2026-11-02 against
+**Product:** Carefity · **Status:** specification, not built yet · **Written:** 2026-11-02 against
 `146cf80` · **Read first:** `00` (D10, F13, F14, §11, §17 Q5), `03 §3`,
 `05-portion-estimation.md` (GP2 pipeline), `13-portion-accuracy-backlog.md` (measured
 baseline).

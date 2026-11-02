@@ -1,6 +1,6 @@
 # 03 — Food Recognition, Nutrition Sources & Datasets
 
-**Product:** `APPNAME` · **Status:** specification, not built yet · **Written:** 2026-11-02 against
+**Product:** Carefity · **Status:** specification, not built yet · **Written:** 2026-11-02 against
 `146cf80` · **Read first:** `00` (D17, D19, F10–F12, F16, §10), `01 §5–§6`, `02 §5.5–§5.6`.
 **Supersedes:** `12-llm-fallback-recognition.md` D7 (the model pin) and its single-item
 design. Spec 12's D1–D5 and D8 still apply and are restated in R1–R6 below.

@@ -1,6 +1,6 @@
 # 06 — Plan Engine: Energy, Macros, Templates, Validation, Progression
 
-**Product:** `APPNAME` · **Status:** specification, not built yet · **Written:** 2026-11-02 against
+**Product:** Carefity · **Status:** specification, not built yet · **Written:** 2026-11-02 against
 `146cf80` · **Read first:** `00` (D15, F15, §5), `01 §4, §5.6, §7`, `05 §6` (the tools that call
 this engine).
 

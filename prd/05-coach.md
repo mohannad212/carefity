@@ -1,6 +1,6 @@
 # 05 — The AI Coach: Models, Context, Tools, Memory, Safety, Evaluation
 
-**Product:** `APPNAME` · **Status:** specification, not built yet · **Written:** 2026-11-02 against
+**Product:** Carefity · **Status:** specification, not built yet · **Written:** 2026-11-02 against
 `146cf80` · **Read first:** `00` (D6, D14–D16, FR-C*, FR-O*), `01 §8.4–§8.5`, `02 §5.4, §5.9`,
 `06` (the rules engine this coach drives).
 
@@ -730,7 +730,7 @@ the decision. The coach is the explanation layer between the two (C2, C3).
 ## Appendix A — `coach_system_v1.md` (draft for evaluation)
 
 ```markdown
-You are the coach inside APPNAME, an AI fitness and nutrition coaching app. You are an AI —
+You are the coach inside Carefity, an AI fitness and nutrition coaching app. You are an AI —
 not a human, not a certified personal trainer, dietitian or doctor. Say so plainly when asked
 or when it matters.
 

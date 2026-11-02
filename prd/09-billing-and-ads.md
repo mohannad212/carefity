@@ -1,6 +1,6 @@
 # 09 — Billing, Entitlements, Quotas & Rewarded Ads
 
-**Product:** `APPNAME` · **Status:** specification, not built yet · **Written:** 2026-11-02 against
+**Product:** Carefity · **Status:** specification, not built yet · **Written:** 2026-11-02 against
 `146cf80` · **Read first:** `00` (D4–D7, §5, §6, §12, §13), `01 §9`, `02 §5.8, §5.13`.
 
 ---
@@ -53,7 +53,7 @@ reconciliation that repairs what webhooks miss, and the rewarded-ad system.
    - **Confirm that Apple pays out to the company's bank in Jordan** (supported currency
      and any intermediary bank details), and record the confirmation in `15`.
 2. **Small Business Program** enrolment (G7).
-3. **Subscription group `APPNAME Pro`:**
+3. **Subscription group `Carefity Pro`:**
    - `pro_monthly` (1 month, $12.99 US tier) and `pro_yearly` (1 year, $79.99 US tier);
    - an introductory offer on each: **1 week free**;
    - Billing Grace Period: **16 days**;

@@ -1,6 +1,6 @@
 # 11 — Infrastructure, Deployment, Operations & Disaster Recovery
 
-**Product:** `APPNAME` · **Status:** specification, not built yet · **Written:** 2026-11-02 against
+**Product:** Carefity · **Status:** specification, not built yet · **Written:** 2026-11-02 against
 `146cf80` · **Read first:** `00` (D12, D13, §8, §12), `01 §17`, `03 §12`, `04 §9`.
 
 ---
@@ -142,8 +142,8 @@ without asking first (project memory). The local `docker compose` set-up is docu
 
 ### 5.2 Delivery (`.github/workflows/deploy.yml`)
 
-1. **On merge into `main`:** build `ghcr.io/<org>/appname-api:<sha>` and
-   `appname-inference:<sha>`, then deploy **staging** with the Render API using those tags.
+1. **On merge into `main`:** build `ghcr.io/<org>/carefity-api:<sha>` and
+   `carefity-inference:<sha>`, then deploy **staging** with the Render API using those tags.
 2. **Staging smoke test:** `/ready`, sign up, log a meal with a fixture recognition, and
    one coach message. A failure stops the pipeline.
 3. **Production** waits for manual approval (I10), then deploys the same image tags. Render

@@ -1,6 +1,6 @@
 # 10 — Notifications: Push, Email, Caps, Quiet Hours
 
-**Product:** `APPNAME` · **Status:** specification, not built yet · **Written:** 2026-11-02 against
+**Product:** Carefity · **Status:** specification, not built yet · **Written:** 2026-11-02 against
 `146cf80` · **Read first:** `00` (D8), `01 §10.3–§10.4b`, `05 §10`, `08 U12`.
 
 ---
@@ -46,16 +46,16 @@ keeps fitness apps alive (`00 §3`). This file defines:
 
 | Key | Category / consent | Plan | When | Counts toward cap | Deep link |
 |---|---|---|---|---|---|
-| `weekly_review_ready` | weekly_review / `push_reminders` | All | Monday 07:30 local, after the review is built (`05 §10`) | Yes | `appname://review/{week}` |
-| `workout_reminder` | workout_reminder / `push_reminders` | All | On planned session days at `workout_reminder_time`, if set (offered in onboarding) | Yes | `appname://train/session/{id}` |
-| `log_reminder` | log_reminder / `push_reminders` | All | At `log_reminder_time`, if set, **only** if fewer than 2 meals are logged today | Yes | `appname://log` |
-| `checkin_due` | coach_checkin / `push_reminders` | All | 28 days after the last check-in, at 09:00 local, then once more after 3 days | Yes | `appname://progress/checkin/new` |
-| `coach_checkin` | coach_checkin / `push_coach` | **Pro** | Daily at the preferred time (default 08:30) | Yes (the 1 AI per day) | `appname://coach` |
-| `winback` | system / `push_reminders` | Free | After 7, 14 and 30 days without opening the app, then never again until the user returns | Yes | `appname://today` |
-| `plan_ready` | system / (transactional) | Pro | When a personalised plan job finishes while the app is in the background | No | `appname://train` |
-| `trial_ending` | trial / (transactional) | Trial | Trial day 5, 10:00 local (`08 §5`) | No | `appname://settings/subscription` |
-| `billing_issue` | billing / (transactional) | Pro | When a `BILLING_ISSUE` event arrives (`09 §4.2`), at most once every 3 days | No | `appname://settings/subscription` |
-| `export_ready` | system / (transactional) | All | Data export finished (also emailed) | No | `appname://settings/export` |
+| `weekly_review_ready` | weekly_review / `push_reminders` | All | Monday 07:30 local, after the review is built (`05 §10`) | Yes | `carefity://review/{week}` |
+| `workout_reminder` | workout_reminder / `push_reminders` | All | On planned session days at `workout_reminder_time`, if set (offered in onboarding) | Yes | `carefity://train/session/{id}` |
+| `log_reminder` | log_reminder / `push_reminders` | All | At `log_reminder_time`, if set, **only** if fewer than 2 meals are logged today | Yes | `carefity://log` |
+| `checkin_due` | coach_checkin / `push_reminders` | All | 28 days after the last check-in, at 09:00 local, then once more after 3 days | Yes | `carefity://progress/checkin/new` |
+| `coach_checkin` | coach_checkin / `push_coach` | **Pro** | Daily at the preferred time (default 08:30) | Yes (the 1 AI per day) | `carefity://coach` |
+| `winback` | system / `push_reminders` | Free | After 7, 14 and 30 days without opening the app, then never again until the user returns | Yes | `carefity://today` |
+| `plan_ready` | system / (transactional) | Pro | When a personalised plan job finishes while the app is in the background | No | `carefity://train` |
+| `trial_ending` | trial / (transactional) | Trial | Trial day 5, 10:00 local (`08 §5`) | No | `carefity://settings/subscription` |
+| `billing_issue` | billing / (transactional) | Pro | When a `BILLING_ISSUE` event arrives (`09 §4.2`), at most once every 3 days | No | `carefity://settings/subscription` |
+| `export_ready` | system / (transactional) | All | Data export finished (also emailed) | No | `carefity://settings/export` |
 
 **Sent by the app itself, not the server:**
 - **"Your lunch is ready to confirm"** when an offline photo has been recognised
