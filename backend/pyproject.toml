@@ -23,6 +23,8 @@ dependencies = [
   "pillow>=10",
   "uuid-utils>=0.11",                  # UUIDv7 primary keys (prd/01 §2.2) until Python 3.14's uuid.uuid7()
   "structlog>=25.1",                   # JSON logs with a request id (prd/11 §7)
+  "argon2-cffi>=23.1",                 # Argon2id passwords (prd/02 §4.2; replaces passlib, F21)
+  "pyjwt[crypto]>=2.9",                # access tokens with kid, Apple/Google ID tokens (F22)
 ]
 
 [project.optional-dependencies]

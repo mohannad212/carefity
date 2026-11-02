@@ -1,0 +1,63 @@
+"""
+app/api/v1/app.py
+=================
+
+WHY THIS FILE EXISTS
+--------------------
+The `/v1` API is assembled in one place, so the production app and the API tests get exactly
+the same routes, middleware and error handling.
+
+HOW IT WORKS
+------------
+- `install_v1(app, database)` adds the `/v1` routers, the error envelope, and the middleware in
+  prd/02 §4.8's order. Starlette runs the last-added middleware first, so it's added in
+  reverse: the request id is outermost, then the security headers, then the version check,
+  then the catch-all that turns a crash into an envelope still carrying the request id.
+- `create_v1_app(database)` builds a FastAPI app with only `/v1`, without GP2's routes or
+  the ML models, which keeps the API tests fast. `app.main.create_app` calls `install_v1`
+  on the full app.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from fastapi import FastAPI
+
+from app.api.v1 import system
+from app.api.v1.middleware import (
+    AppVersionMiddleware,
+    SecurityHeadersMiddleware,
+    UnhandledErrorMiddleware,
+)
+from app.config import settings
+from app.core.logging import RequestIdMiddleware
+from app.core.problems import install_problem_handlers
+from app.db.session import Database
+
+ROUTERS = (system.router,)
+
+
+def install_v1(
+    app: FastAPI,
+    database: Database,
+    fallback: dict[type, Any] | None = None,
+    add_request_id: bool = True,
+) -> None:
+    app.state.database = database
+    for router in ROUTERS:
+        app.include_router(router)
+    install_problem_handlers(app, fallback)
+    app.add_middleware(UnhandledErrorMiddleware)
+    app.add_middleware(
+        AppVersionMiddleware, minimums=settings.min_versions, store_urls=settings.store_urls
+    )
+    app.add_middleware(SecurityHeadersMiddleware)
+    if add_request_id:
+        app.add_middleware(RequestIdMiddleware)
+
+
+def create_v1_app(database: Database) -> FastAPI:
+    app = FastAPI(title="Carefity API", version="1.0.0")
+    install_v1(app, database)
+    return app
