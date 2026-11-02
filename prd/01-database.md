@@ -2253,6 +2253,15 @@ with measured numbers after launch.
 
 ## Resolved questions (owner accepted the defaults, 2026-11-02)
 
+- **Pre-sign-in lookups under row-level security (decided while building M1, 2026-11-02).**
+  §16.2 puts an owner policy on every user-owned table, but login, refresh, the emailed links
+  and Apple/Google sign-in must find a user before `app.user_id` can be set. Four
+  `SECURITY DEFINER` functions owned by `app_owner` answer only that question. Each returns
+  just a user id: `identity.user_id_for_email`, `user_id_for_refresh_token`,
+  `user_id_for_one_time_token` and `user_id_for_provider`. The API then sets `app.user_id`,
+  and every other read runs under the policies, so `app_user` keeps its policy too
+  (`id = app.user_id`).
+
 | # | Question | Decision |
 |---|---|---|
 | Q-DB1 | Where does the code live? | **In a new private repository, with a fresh Alembic history** (`00` §17 Q2, `15` S1). |
