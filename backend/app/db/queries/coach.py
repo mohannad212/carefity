@@ -14,6 +14,9 @@ HOW IT WORKS
   messages" index. The query **always carries a time bound** (30 days by default), so
   Postgres prunes to the recent monthly partitions instead of touching every month since
   sign-up (prd/01 §8.4). The rows come back oldest first, ready for the prompt.
+- **Q35, the current epoch's transcript:** `ix_api_turn__epoch` in `seq` order, with
+  `created_at >= epoch_started_at` so only the partitions since the epoch began are read.
+  `content` is returned exactly as stored and must be sent to the model unchanged.
 - **Q11, active memory facts:** `ix_memory_fact__active` is partial (`superseded_at IS
   NULL`), so a superseded fact costs nothing to skip.
 """
@@ -59,3 +62,19 @@ def recent_messages(
 def active_facts(conn: Connection, user_id: uuid.UUID) -> list[Row[Any]]:
     """Q11: the memory facts not yet superseded, grouped by kind."""
     return list(conn.execute(Q11_ACTIVE_FACTS, {"user_id": user_id}))
+
+
+# Q35 (prd/01 §8.5, §12.2).
+Q35_EPOCH_TRANSCRIPT = text("""
+    SELECT t.seq, t.role, t.content
+      FROM coach.api_turn t
+      JOIN coach.context_state s ON s.user_id = t.user_id
+     WHERE t.user_id = :user_id AND t.epoch_no = s.epoch_no
+       AND t.created_at >= s.epoch_started_at
+     ORDER BY t.seq
+    """)
+
+
+def epoch_transcript(conn: Connection, user_id: uuid.UUID) -> list[Row[Any]]:
+    """Q35: the current epoch's model transcript in order, byte for byte as stored."""
+    return list(conn.execute(Q35_EPOCH_TRANSCRIPT, {"user_id": user_id}))

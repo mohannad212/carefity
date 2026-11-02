@@ -240,7 +240,7 @@ FORBIDDEN_FOR_API = {
     "the API can't create a Pro entitlement": """INSERT INTO billing.entitlement (user_id,
         tier, status) VALUES (:a, 'pro', 'active')""",
     "subscriptions are written by the worker": "UPDATE billing.subscription SET status = 'x'",
-    "the webhook inbox is write-only for the API": "SELECT count(*) FROM billing.provider_event",
+    "the webhook inbox is write-only for the API": "SELECT payload FROM billing.provider_event",
     "limits are changed by the worker": "UPDATE billing.plan_limit SET limit_value = 999",
     "the audit log is insert-only": "SELECT count(*) FROM ops.audit_log",
     "AI usage is insert-only": "SELECT count(*) FROM ops.ai_usage_event",

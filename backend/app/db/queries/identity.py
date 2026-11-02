@@ -17,6 +17,9 @@ HOW IT WORKS
   token used, and only a live token (unused, unrevoked, unexpired) matches (prd/01 §3.5).
   If nothing matches but the hash exists and was already used, an old token has come back.
   That's the sign of a stolen token, so the whole family is revoked.
+- **Q24, current consent state** (`ix_consent_event__user_purpose_time`): the latest event
+  per purpose, via `DISTINCT ON`. Consent history is append-only, so withdrawing inserts a
+  `granted = false` row. A purpose with no event is "not granted".
 """
 
 from __future__ import annotations
@@ -105,3 +108,17 @@ def rotate_refresh_token(conn: Connection, token_hash: bytes) -> Rotation:
         conn.execute(REVOKE_FAMILY, {"user_id": user_id, "family_id": family_id})
         return Rotation(RotationOutcome.REUSED, user_id, family_id)
     return Rotation(RotationOutcome.INVALID, user_id, family_id)
+
+
+# Q24 (prd/01 §3.7, §12.2).
+Q24_CONSENTS = text("""
+    SELECT DISTINCT ON (purpose) purpose, granted, document_version, created_at
+      FROM identity.consent_event
+     WHERE user_id = :user_id
+     ORDER BY purpose, created_at DESC
+    """)
+
+
+def consents(conn: Connection, user_id: uuid.UUID) -> dict[str, bool]:
+    """Q24: purpose -> whether the latest decision grants it."""
+    return {row.purpose: row.granted for row in conn.execute(Q24_CONSENTS, {"user_id": user_id})}
