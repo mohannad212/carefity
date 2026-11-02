@@ -24,7 +24,7 @@ from typing import Any
 
 from fastapi import FastAPI
 
-from app.api.v1 import system
+from app.api.v1 import auth, system
 from app.api.v1.middleware import (
     AppVersionMiddleware,
     SecurityHeadersMiddleware,
@@ -35,7 +35,7 @@ from app.core.logging import RequestIdMiddleware
 from app.core.problems import install_problem_handlers
 from app.db.session import Database
 
-ROUTERS = (system.router,)
+ROUTERS = (system.router, auth.router)
 
 
 def install_v1(
