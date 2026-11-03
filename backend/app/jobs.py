@@ -17,6 +17,7 @@ import time
 import httpx
 
 from app.config import settings
+from app.core import sentry
 from app.db.queries.jobs import requeue_stale_jobs
 from app.db.session import WORKER_ROLE, Database
 from app.identity import deletion
@@ -36,6 +37,7 @@ REAP_EVERY_SECONDS = 60.0
 
 
 def main() -> None:  # pragma: no cover - the long-running process
+    sentry.init("worker")
     ctx = WorkerContext(
         Database.from_url(settings.database_url, role=WORKER_ROLE),
         clients={"oauth": OAuthClient(httpx.Client()), "off": OffClient(httpx.Client())},

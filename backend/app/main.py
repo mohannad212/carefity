@@ -73,6 +73,7 @@ from app.api import recommendations as recommendations_router
 from app.api import users as users_router
 from app.api.v1.app import install_v1
 from app.config import settings
+from app.core import sentry
 from app.core.errors import (
     AppError,
     app_error_handler,
@@ -90,6 +91,7 @@ API_V1_PREFIX = "/api/v1"
 
 def create_app() -> FastAPI:
     configure_logging(json_logs=settings.log_json, level=settings.log_level)
+    sentry.init("api")
     app = FastAPI(
         title="NutriLens API",
         version="0.1.0",

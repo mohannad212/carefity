@@ -109,6 +109,10 @@ class Settings(BaseSettings):
     # CI always sets it; the tests create and drop their own scratch database.
     test_database_url: str = ""
 
+    # ---- Sentry (app/core/sentry.py); off without a DSN (O6) ----
+    sentry_dsn: str = ""
+    sentry_traces_sample_rate: float = 0.0
+
     # ---- Recognition and the Claude fallback (prd/03 §3.5, §5, §12) ----
     feature_recognition_fallback: bool = True
     llm_fallback_enabled: bool = True

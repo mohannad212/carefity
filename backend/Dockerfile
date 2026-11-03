@@ -1,17 +1,22 @@
+# The API, the worker and the cron jobs (prd/11 §2). No PyTorch and no OpenCV: models run in
+# the inference image (Dockerfile.inference, F18). A test checks the API never imports them.
 FROM python:3.11-slim
 
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1
 WORKDIR /app
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    libgl1 \
-    libglib2.0-0 \
-    && rm -rf /var/lib/apt/lists/*
-
 COPY pyproject.toml ./
-RUN pip install --no-cache-dir -e ".[dev]"
+COPY app ./app
+COPY inference ./inference
+RUN pip install .
 
-COPY . .
+COPY alembic.ini ./
+COPY alembic ./alembic
+COPY scripts ./scripts
+COPY models/labels_food101.json models/labels_container.json ./models/
+COPY openapi ./openapi
 
+RUN useradd --create-home --uid 10001 carefity
+USER carefity
 EXPOSE 8000
-
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers"]
