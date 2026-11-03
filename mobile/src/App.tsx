@@ -1,12 +1,14 @@
-// The app root: i18n, the theme, safe areas and navigation. The data layer (S2) and the offline
-// outbox (S3) join here.
+// The app root: i18n, the query cache (persisted), the theme, safe areas and navigation. The
+// offline outbox (S3) joins here.
 import './i18n';
 
 import React from 'react';
 import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
+import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { connectQueryLifecycle, createQueryClient, persistOptions } from '@/api/queryClient';
 import { RootNavigator } from '@/navigation/RootNavigator';
 import { ThemeProvider, useTheme } from '@/theme';
 
@@ -28,12 +30,17 @@ function Themed() {
   );
 }
 
+const queryClient = createQueryClient();
+connectQueryLifecycle();
+
 export default function App() {
   return (
-    <SafeAreaProvider>
-      <ThemeProvider>
-        <Themed />
-      </ThemeProvider>
-    </SafeAreaProvider>
+    <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
+      <SafeAreaProvider>
+        <ThemeProvider>
+          <Themed />
+        </ThemeProvider>
+      </SafeAreaProvider>
+    </PersistQueryClientProvider>
   );
 }
