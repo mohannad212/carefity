@@ -160,7 +160,7 @@ def samples(volume_engine: Engine) -> dict[str, dict[str, Any]]:
         "Q22": {"label_key": label, "cooking_method": "grilled"},
         "Q23": {**user, "limit": 20},
         "Q24": user,
-        "Q25": {"worker": "explain", "batch": 25},
+        "Q25": {"worker": "explain", "batch": 25, "kinds": ["seed"]},
         "Q26": {"batch": 50},
         "Q27": {**user, "today": today},
         "Q28": {**user, "since": now - timedelta(days=7)},
@@ -251,6 +251,43 @@ def test_db12_control_a_missing_index_is_caught(volume_engine, samples):
 
 def test_db12_every_catalogue_number_has_a_sample(samples):
     assert set(samples) == set(CATALOGUE)
+
+
+def test_db4_deleting_the_heavy_target_user_takes_under_five_seconds(volume_engine):
+    """prd/14 DB-4: two years of history (meals, sets, messages, recognitions) gone in < 5 s."""
+    import time
+
+    from app.db.queries.jobs import ClaimedJob
+    from app.db.session import Database
+    from app.identity.deletion import delete_account
+    from app.worker import WorkerContext
+
+    with volume_engine.connect() as conn:
+        before = conn.execute(
+            text("SELECT count(*) FROM nutrition.meal WHERE user_id = :u"), {"u": TARGET_USER}
+        ).scalar()
+    assert before > 2000
+    job = ClaimedJob(uuid.uuid4(), "delete_account", {"user_id": str(TARGET_USER)}, None, 1)
+    started = time.perf_counter()
+    delete_account(WorkerContext(Database(volume_engine)), job)
+    elapsed = time.perf_counter() - started
+    with volume_engine.connect() as conn:
+        tables = conn.execute(text("""SELECT table_schema || '.' || table_name
+            FROM information_schema.columns WHERE column_name = 'user_id'
+             AND table_schema IN ('identity','coach','nutrition','training','body','billing',
+                                  'ml','ops')""")).scalars().all()
+        left = {
+            t: n
+            for t in tables
+            if (
+                n := conn.execute(
+                    text(f"SELECT count(*) FROM {t} WHERE user_id = :u"), {"u": TARGET_USER}
+                ).scalar()
+            )
+        }
+    print(f"DB-4: deleted the target user in {elapsed:.2f} s")
+    assert left == {}
+    assert elapsed < 5.0
 
 
 def test_db14_migrations_go_down_and_up_on_the_seeded_database(volume_engine):

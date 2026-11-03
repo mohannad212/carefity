@@ -37,6 +37,7 @@ TAKE_READY_JOBS = text("""
        SET status = 'running', locked_by = :worker, locked_at = now(), attempts = attempts + 1
      WHERE id IN (SELECT id FROM ops.job
                    WHERE status = 'queued' AND run_at <= now()
+                     AND (CAST(:kinds AS text[]) IS NULL OR kind = ANY(CAST(:kinds AS text[])))
                    ORDER BY run_at
                    LIMIT :batch
                    FOR UPDATE SKIP LOCKED)
@@ -60,9 +61,17 @@ class ClaimedJob:
     attempts: int
 
 
-def take_ready_jobs(conn: Connection, worker: str, batch: int) -> list[ClaimedJob]:
-    """Claim up to `batch` due jobs for `worker`. Commit to release the row locks."""
-    rows = conn.execute(TAKE_READY_JOBS, {"worker": worker, "batch": batch}).all()
+def take_ready_jobs(
+    conn: Connection, worker: str, batch: int, kinds: list[str] | None = None
+) -> list[ClaimedJob]:
+    """Claim up to `batch` due jobs for `worker`, only of `kinds` when given.
+
+    A worker passes the kinds it has handlers for, so a job queued before its handler ships
+    (an email kind, say) waits instead of failing until it's buried. Commit to release the
+    row locks.
+    """
+    params = {"worker": worker, "batch": batch, "kinds": kinds}
+    rows = conn.execute(TAKE_READY_JOBS, params).all()
     return [ClaimedJob(*row) for row in rows]
 
 
