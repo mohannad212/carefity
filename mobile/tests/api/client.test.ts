@@ -200,3 +200,19 @@ it('a timeout is a network error, so it is retried', async () => {
   await expect(h.client.get('/v1/me', { timeoutMs: 5, maxAttempts: 2 })).rejects.toBeInstanceOf(NetworkError);
   expect(h.sleeps).toHaveLength(1);
 });
+
+it('a cold start with only the keychain refresh token restores the session on the first 401', async () => {
+  const h = harness({}, [null, 'refresh-1']);
+  h.server.handler = (call) => (h.server.authorized(call) ? json(200, { ok: true }) : problem(401, 'UNAUTHORIZED'));
+  await expect(h.client.get('/v1/me')).resolves.toEqual({ ok: true });
+  expect(h.server.refreshCalls).toBe(1);
+  expect(h.server.calls[0]?.headers.authorization).toBeUndefined();
+});
+
+it('signed out entirely: a 401 is thrown without a refresh call', async () => {
+  const h = harness({}, [null, null]);
+  h.server.handler = () => problem(401, 'UNAUTHORIZED');
+  await expect(h.client.get('/v1/me')).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+  expect(h.server.refreshCalls).toBe(0);
+  expect(h.events.signedOut).not.toHaveBeenCalled();
+});

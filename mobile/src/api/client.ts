@@ -186,7 +186,9 @@ export function createApiClient(deps: ClientDeps): ApiClient {
           deps.events.upgradeRequired(failure.details);
           throw failure;
         }
-        if (failure.status === 401 && REFRESH_CODES.has(failure.code) && token && !refreshed) {
+        // No token at all is the cold start: the access token lives in memory only, so the
+        // refresh token in the keychain restores the session.
+        if (failure.status === 401 && REFRESH_CODES.has(failure.code) && !refreshed) {
           refreshed = true;
           // Only refresh if nobody has since: a request sent with an already-replaced token
           // just retries with the new one.
