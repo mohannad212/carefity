@@ -1,11 +1,12 @@
 // Food search (prd/08 §3): recent foods first, then results as the user types (2+ letters).
 // It serves two paths: picking the food for one item of a draft ("Something else" on the
 // review), or starting a new meal from a food, which opens the same review with that food.
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { type RecentItem, type SearchItem, useFoodSearch, useRecentFoods } from '@/api/endpoints';
+import { track } from '@/analytics/posthog';
 import { newId } from '@/api/ids';
 import { AppText, Screen, SkeletonList, TextField } from '@/components';
 import { formatInt } from '@/format/numbers';
@@ -43,6 +44,11 @@ export function FoodSearchScreen({ navigation, route }: AppScreenProps<'FoodSear
   };
 
   const searching = settled.length >= 2;
+  const count = search.data?.items.length;
+  useEffect(() => {
+    if (count == null) return;
+    track('food_search_performed', { results_bucket: count === 0 ? '0' : count < 5 ? '1-4' : count < 25 ? '5-24' : '25+' });
+  }, [count, settled]);
   const items: Food[] = searching ? (search.data?.items ?? []) : (recent.data?.items ?? []);
   const loading = searching ? search.isPending : recent.isPending;
   const heading = searching ? t('log.find.results') : recent.data?.items.length ? t('log.find.recent') : null;

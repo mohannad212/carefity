@@ -1,12 +1,13 @@
 // Today (prd/08 §3): the calorie ring, the macros and today's meals, plus meal photos waiting
-// for a connection or for confirmation. Meals saved on this phone show at once, before the
-// server has them (an optimistic insert), marked "Not synced yet" until it does. The day's
-// session and the coach card arrive with their milestones.
-import React, { useMemo, useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+// for a connection or for confirmation. Changes saved on this phone show at once, before the
+// server has them (`merge.ts`), marked "Not synced yet" until it does. A meal opens the meal
+// editor. The header leads to History and Settings. The day's session and the coach card
+// arrive with their milestones.
+import React, { useMemo } from 'react';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { type Meal, useDay } from '@/api/endpoints';
+import { useDay } from '@/api/endpoints';
 import { AppText, Button, CalorieRing, MacroBar, Screen, SkeletonList } from '@/components';
 import { MEAL_TYPES, type MealType } from '@/features/log/draft';
 import { usePendingMeals, usePhotos } from '@/features/log/hooks';
@@ -14,26 +15,11 @@ import { discardPhoto, retryPhoto } from '@/features/log/service';
 import { useLog } from '@/features/log/store';
 import { localDate } from '@/format/dates';
 import { formatInt } from '@/format/numbers';
-import type { SyncState } from '@/offline/meals';
 import type { QueuedPhoto } from '@/offline/photos';
 import type { TabScreenProps } from '@/navigation/types';
 import { useTheme } from '@/theme';
 
-import { AccountSheet } from './AccountSheet';
-
-interface Row {
-  id: string;
-  mealType: string;
-  occurredAt: string;
-  names: string[];
-  kcal: number | null;
-  sync: SyncState;
-}
-
-const fromServer = (m: Meal): Row => ({
-  id: m.id, mealType: m.meal_type, occurredAt: m.occurred_at, names: m.items.map((i) => i.display_name),
-  kcal: m.totals.kcal, sync: 'synced',
-});
+import { type DayRow, mergeDay } from './merge';
 
 export function TodayScreen({ navigation }: TabScreenProps<'Today'>) {
   const { t } = useTranslation();
@@ -43,29 +29,7 @@ export function TodayScreen({ navigation }: TabScreenProps<'Today'>) {
   const pending = usePendingMeals(date);
   const photos = usePhotos();
   const openLog = useLog((s) => s.setSheetOpen);
-  const [account, setAccount] = useState(false);
-
-  const view = useMemo(() => {
-    const server = day.data?.meals ?? [];
-    const known = new Set(server.map((m) => m.id));
-    const extra = (pending.data ?? []).filter((p) => !known.has(p.id));
-    const add = (pick: (x: NonNullable<(typeof extra)[number]['totals']>) => number) =>
-      extra.reduce((sum, p) => sum + (p.totals ? pick(p.totals) : 0), 0);
-    const s = day.data?.summary;
-    const rows: Row[] = [
-      ...server.map(fromServer),
-      ...extra.map((p) => ({ id: p.id, mealType: p.meal_type, occurredAt: p.occurred_at, names: p.names,
-                             kcal: p.totals?.kcal ?? null, sync: p.sync })),
-    ].sort((a, b) => Date.parse(a.occurredAt) - Date.parse(b.occurredAt));
-    return {
-      rows,
-      kcal: (s?.kcal ?? 0) + add((x) => x.kcal),
-      protein: (s?.protein_g ?? 0) + add((x) => x.protein_g),
-      carbs: (s?.carbs_g ?? 0) + add((x) => x.carbs_g),
-      fat: (s?.fat_g ?? 0) + add((x) => x.fat_g),
-      targets: s?.targets ?? null,
-    };
-  }, [day.data, pending.data]);
+  const view = useMemo(() => mergeDay(day.data, pending.data ?? []), [day.data, pending.data]);
 
   const loading = day.isPending && !day.isError && view.rows.length === 0;
   const queued = photos.data ?? [];
@@ -76,7 +40,8 @@ export function TodayScreen({ navigation }: TabScreenProps<'Today'>) {
         <AppText variant="title" accessibilityRole="header" style={styles.flex}>
           {t('today.title')}
         </AppText>
-        <Button variant="ghost" label={t('account.open')} onPress={() => setAccount(true)} />
+        <Button variant="ghost" label={t('today.history')} onPress={() => navigation.navigate('History')} />
+        <Button variant="ghost" label={t('settings.title')} onPress={() => navigation.navigate('Settings')} />
       </View>
       <ScrollView
         contentContainerStyle={{ gap: spacing.xl, paddingBottom: spacing.xxl }}
@@ -121,17 +86,16 @@ export function TodayScreen({ navigation }: TabScreenProps<'Today'>) {
                 </View>
               </View>
             ) : (
-              <Meals rows={view.rows} />
+              <Meals rows={view.rows} onOpen={(id) => navigation.navigate('MealEditor', { mealId: id })} />
             )}
           </>
         )}
       </ScrollView>
-      <AccountSheet visible={account} onClose={() => setAccount(false)} />
     </Screen>
   );
 }
 
-function Meals({ rows }: { rows: Row[] }) {
+function Meals({ rows, onOpen }: { rows: DayRow[]; onOpen: (id: string) => void }) {
   const { t } = useTranslation();
   const { spacing } = useTheme();
   const groups = MEAL_TYPES.map((type) => ({ type, rows: rows.filter((r) => r.mealType === type) }))
@@ -143,24 +107,29 @@ function Meals({ rows }: { rows: Row[] }) {
           <AppText variant="label" color="onSurfaceMuted" accessibilityRole="header">
             {t(`meal.${g.type as MealType}`)}
           </AppText>
-          {g.rows.map((r) => <MealRow key={r.id} row={r} />)}
+          {g.rows.map((r) => <MealRow key={r.id} row={r} onOpen={onOpen} />)}
         </View>
       ))}
     </View>
   );
 }
 
-function MealRow({ row }: { row: Row }) {
+function MealRow({ row, onOpen }: { row: DayRow; onOpen: (id: string) => void }) {
   const { t } = useTranslation();
-  const { colors, spacing } = useTheme();
+  const { colors, spacing, minTouchTarget } = useTheme();
   const items = t('today.items', { first: row.names[0] ?? '', more: row.names.length - 1, count: row.names.length });
   const kcal = row.kcal == null ? null : formatInt(row.kcal);
   return (
-    <View
+    <Pressable
+      accessibilityRole={row.editable ? 'button' : undefined}
       accessible
       accessibilityLabel={[t('today.a11yMeal', { type: t(`meal.${row.mealType as MealType}`), items, kcal: kcal ?? '–' }),
                            row.sync === 'synced' ? null : t(`today.sync.${row.sync}`)].filter(Boolean).join('. ')}
-      style={[styles.row, { paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.border }]}
+      accessibilityHint={row.editable ? t('today.editHint') : undefined}
+      disabled={!row.editable}
+      onPress={() => onOpen(row.id)}
+      style={({ pressed }) => [styles.row, { minHeight: minTouchTarget, paddingVertical: spacing.sm, opacity: pressed ? 0.7 : 1,
+                                             borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.border }]}
     >
       <View style={styles.flex}>
         <AppText variant="body">{items}</AppText>
@@ -171,7 +140,7 @@ function MealRow({ row }: { row: Row }) {
         ) : null}
       </View>
       {kcal != null ? <AppText variant="label" numeric>{t('today.kcal', { kcal })}</AppText> : null}
-    </View>
+    </Pressable>
   );
 }
 
@@ -196,7 +165,7 @@ function PhotoCard({ photo, onReview }: { photo: QueuedPhoto; onReview: () => vo
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center' },
+  header: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' },
   flex: { flex: 1 },
   row: { flexDirection: 'row', alignItems: 'center' },
 });

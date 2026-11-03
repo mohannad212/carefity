@@ -34,7 +34,12 @@ export function applyToCache(queryClient: QueryClient, response: unknown, delete
       day ? { ...day, summary: day_summary, meals: [...day.meals.filter((m) => m.id !== meal.id), meal] } : day,
     );
   }
-  if (deletedId) void queryClient.invalidateQueries({ queryKey: ['day'] });
+  if (deletedId) {
+    queryClient.setQueriesData<Day>({ queryKey: ['day'] }, (day) =>
+      day ? { ...day, meals: day.meals.filter((m) => m.id !== deletedId) } : day,
+    );
+    void queryClient.invalidateQueries({ queryKey: ['day'] }); // the summary comes from the server
+  }
   void queryClient.invalidateQueries({ queryKey: keys.meals });
 }
 

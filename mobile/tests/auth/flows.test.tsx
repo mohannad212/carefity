@@ -126,8 +126,8 @@ it('signs up in three steps with one register call, then lands signed in', async
   expect(registers()).toHaveLength(1);
   expect(registers()[0]?.body).toMatchObject({ email: 'lina@example.com', display_name: 'Lina', birth_date: '1994-03-14', consents: LEGAL });
   expect(await screen.findByRole('header', { name: 'Today' })).toBeTruthy();
-  await press('Account');
-  expect(screen.getByText('Signed in as Lina')).toBeTruthy();
+  await press('Settings');
+  expect(await screen.findByDisplayValue('Lina')).toBeTruthy();
   expect(mockOffline.start).toHaveBeenCalled();
   expect(useAuth.getState().draft.password).toBe(''); // the password doesn't linger in memory
 });
@@ -232,14 +232,13 @@ it('warns before signing out when changes have not synced, and signs out on requ
   await press('Log in');
   await settle();
   mockOffline.unsynced = 2;
-  await press('Account');
+  await press('Settings');
   await press('Sign out');
   await settle();
   expect(screen.getByText("2 changes on this phone haven't reached Carefity yet. Signing out deletes them.")).toBeTruthy();
   await press('Stay signed in');
   expect(useAuth.getState().status).toBe('signedIn');
-  await press('Account');
-  await press('Sign out');
+  await press('Sign out'); // still on Settings
   await settle();
   await press('Sign out anyway');
   await settle();

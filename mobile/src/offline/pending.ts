@@ -1,7 +1,8 @@
 // What a saved meal adds to Today before the server has it (prd/08 §4.1: "an optimistic
 // insert, and the Today ring updates straight away"). The meal itself is queued in the outbox;
 // this table keeps its names and numbers so Today can show it, offline and across restarts,
-// until the server's copy arrives with the real day summary.
+// until the server's copy arrives with the real day summary. An edit or a delete of a meal the
+// server already has is a preview too: it replaces (or hides) the server's copy on Today.
 import type { SyncState } from './meals';
 import type { SqlDb } from './db';
 
@@ -20,6 +21,8 @@ export interface PendingMeal {
   names: string[];
   /** From `/nutrition/preview` when the meal was saved; null if that couldn't be read. */
   totals: PendingTotals | null;
+  /** Deleted on this phone; the server still has it until the DELETE is sent. */
+  deleted?: boolean;
 }
 
 export interface PendingMealView extends PendingMeal {

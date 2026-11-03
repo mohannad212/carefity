@@ -26,6 +26,12 @@ export type RecentItem = Schemas['RecentItem'];
 export type PreviewIn = Schemas['PreviewIn'];
 export type PreviewOut = Schemas['PreviewOut'];
 export type Recognition = Schemas['RecognitionOut'];
+export type Food = Schemas['FoodOut'];
+export type ConsentState = Schemas['ConsentStateOut'];
+export type Consents = Record<string, ConsentState>;
+export type PatchMe = Schemas['PatchMeIn'];
+export type Deletion = Schemas['DeletionOut'];
+export type Reauth = Schemas['ReauthOut'];
 export type RecognitionItem = Schemas['RecognitionItem'];
 
 export const keys = {
@@ -33,6 +39,8 @@ export const keys = {
   config: ['config'] as const,
   day: (date: string) => ['day', date] as const,
   meals: ['meals'] as const,
+  meal: (id: string) => ['meal', id] as const,
+  consents: ['consents'] as const,
   foodSearch: (q: string, branded: boolean) => ['foods', 'search', q, branded] as const,
   recentFoods: ['foods', 'recent'] as const,
   foodLabels: ['food-labels'] as const,
@@ -61,6 +69,10 @@ export const fetchers = {
     client.get<SearchResult>('/v1/foods/search', { query: { q, branded: branded || undefined } }),
   recentFoods: (client: ApiClient = api) => client.get<RecentFoods>('/v1/foods/recent'),
   foodLabels: (client: ApiClient = api) => client.get<FoodLabels>('/v1/meta/food-labels'),
+  meal: (id: string, client: ApiClient = api) => client.get<Meal>(`/v1/meals/${id}`),
+  /** A product by its barcode; `404 FOOD_NOT_FOUND` when we don't have it (prd/02 §5.6). */
+  barcode: (gtin: string, client: ApiClient = api) => client.get<Food>(`/v1/foods/barcode/${encodeURIComponent(gtin)}`),
+  consents: (client: ApiClient = api) => client.get<Consents>('/v1/me/consents'),
   /** A read sent as POST (prd/02 §5.6); safe to retry. */
   preview: (items: PreviewIn['items'], client: ApiClient = api) =>
     client.request<PreviewOut>('POST', '/v1/nutrition/preview', { body: { items }, maxAttempts: 3 }),
@@ -70,6 +82,10 @@ export const fetchers = {
 export function useMe(enabled = true) {
   return useQuery({ queryKey: keys.me, queryFn: () => fetchers.me(), staleTime: MINUTE,
                     refetchOnWindowFocus: 'always', enabled });
+}
+
+export function useConsents() {
+  return useQuery({ queryKey: keys.consents, queryFn: () => fetchers.consents(), staleTime: MINUTE });
 }
 
 /** Feature switches and the minimum version; re-read on every return to the foreground. */

@@ -1,10 +1,12 @@
-// The `+ Log` sheet (prd/08 §2). Photo comes first: it is the core loop's first tap. Barcode,
-// Quick add, Weight and Start workout join it with their own steps.
+// The `+ Log` sheet (prd/08 §2). Photo comes first: it is the core loop's first tap. Barcode
+// shows while the server's `barcode` switch is on. Quick add waits for a backend decision (a
+// meal item needs a food), Weight and Start workout for their milestones.
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 
+import { useConfig } from '@/api/endpoints';
 import { AppText, Sheet } from '@/components';
 import { useTheme } from '@/theme';
 
@@ -15,7 +17,9 @@ export function LogSheet() {
   const navigation = useNavigation();
   const open = useLog((s) => s.sheetOpen);
   const setOpen = useLog((s) => s.setSheetOpen);
-  const go = (route: 'Camera' | 'FoodSearch') => {
+  const config = useConfig();
+  const barcode = config.data?.features.barcode !== false;
+  const go = (route: 'Camera' | 'Barcode' | 'FoodSearch') => {
     setOpen(false);
     navigation.navigate(route);
   };
@@ -23,6 +27,7 @@ export function LogSheet() {
     <Sheet visible={open} title={t('log.sheetTitle')} onClose={() => setOpen(false)}>
       <View>
         <Option label={t('log.photo')} detail={t('log.photoDetail')} onPress={() => go('Camera')} first />
+        {barcode ? <Option label={t('log.barcodeOption')} detail={t('log.barcodeDetail')} onPress={() => go('Barcode')} /> : null}
         <Option label={t('log.search')} detail={t('log.searchDetail')} onPress={() => go('FoodSearch')} />
       </View>
     </Sheet>

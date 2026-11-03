@@ -31,6 +31,12 @@ export type AppStackParamList = {
   Review: { draftId: string; photoId?: string };
   /** Pick a food: for one item of a draft (`draftId` + `itemKey`), or to start a new meal. */
   FoodSearch: { draftId?: string; itemKey?: string; query?: string } | undefined;
+  Barcode: undefined;
+  MealEditor: { mealId: string };
+  History: undefined;
+  Settings: undefined;
+  Privacy: undefined;
+  DeleteAccount: undefined;
   Gallery: undefined;
 };
 

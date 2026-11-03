@@ -12,20 +12,22 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
 import { newId } from '@/api/ids';
-import { useFoodLabels, useNutritionPreview } from '@/api/endpoints';
+import { type Meal, useFoodLabels, useNutritionPreview } from '@/api/endpoints';
 import {
-  AppText, Button, Chips, CookingMethodPicker, FoodClassPicker, MacroBar, RangeSlider, Screen, SkeletonList,
-  type Candidate,
+  AppText, Button, Chips, CookingMethodPicker, ErrorState, FoodClassPicker, MacroBar, RangeSlider, Screen, Sheet,
+  SkeletonList, type Candidate,
 } from '@/components';
+import { track } from '@/analytics/posthog';
 import { formatInt } from '@/format/numbers';
 import type { AppScreenProps } from '@/navigation/types';
 import { useTheme } from '@/theme';
 
 import {
-  type Draft, type DraftItem, MEAL_TYPES, blockReason, draftFromRecognition, previewItems, sliderBounds, withFood,
+  type Draft, type DraftItem, MEAL_TYPES, blockReason, draftFromMeal, draftFromRecognition, previewItems, sliderBounds,
+  withFood,
 } from './draft';
 import { useDebounced, usePhoto } from './hooks';
-import { discardPhoto, foodForCandidate, retryPhoto, saveDraft } from './service';
+import { deleteLoggedMeal, discardPhoto, foodForCandidate, loadMeal, retryPhoto, saveDraft, saveEdit } from './service';
 import { useLog } from './store';
 
 export function ReviewScreen({ navigation, route }: AppScreenProps<'Review'>) {
@@ -86,8 +88,49 @@ function PhotoStatus({ photoId, state, navigation }: {
   );
 }
 
-function DraftView({ draft, onDone, navigation }: {
-  draft: Draft; onDone: () => void; navigation: AppScreenProps<'Review'>['navigation'];
+type Nav = AppScreenProps<'Review'>['navigation'] | AppScreenProps<'MealEditor'>['navigation'];
+
+/**
+ * The meal editor (prd/08 §3): the same review, for a meal already logged. Save replaces it
+ * (`PUT` with its `row_version`); Delete asks once, then removes it. Both work offline.
+ */
+export function MealEditorScreen({ navigation, route }: AppScreenProps<'MealEditor'>) {
+  const { mealId } = route.params;
+  const queryClient = useQueryClient();
+  const draft = useLog((s) => s.drafts[mealId]);
+  const put = useLog((s) => s.put);
+  const [meal, setMeal] = useState<Meal | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let live = true;
+    loadMeal(queryClient, mealId).then((m) => {
+      if (!live) return;
+      setMeal(m);
+      put(draftFromMeal(m));
+    }, (e: unknown) => live && setError(e));
+    return () => {
+      live = false;
+    };
+  }, [queryClient, mealId, put, attempt]);
+
+  if (draft && meal) return <DraftView draft={draft} meal={meal} onDone={() => navigation.goBack()} navigation={navigation} />;
+  if (error) {
+    return (
+      <Screen>
+        <ErrorState error={error} onRetry={() => {
+          setError(null);
+          setAttempt((n) => n + 1);
+        }} />
+      </Screen>
+    );
+  }
+  return <Screen><SkeletonList rows={3} /></Screen>;
+}
+
+function DraftView({ draft, meal, onDone, navigation }: {
+  draft: Draft; meal?: Meal; onDone: () => void; navigation: Nav;
 }) {
   const { t } = useTranslation();
   const { spacing } = useTheme();
@@ -96,6 +139,7 @@ function DraftView({ draft, onDone, navigation }: {
   const drop = useLog((s) => s.drop);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const itemsKey = useDebounced(JSON.stringify(previewItems(draft)));
   const preview = useNutritionPreview(JSON.parse(itemsKey) as ReturnType<typeof previewItems>);
@@ -113,8 +157,24 @@ function DraftView({ draft, onDone, navigation }: {
     setSaveError(false);
     try {
       const fresh = preview.data && itemsKey === JSON.stringify(previewItems(draft)) ? preview.data.totals : null;
-      await saveDraft(queryClient, draft,
-                      fresh ? { kcal: fresh.kcal, protein_g: fresh.protein_g, carbs_g: fresh.carbs_g, fat_g: fresh.fat_g } : null);
+      const totalsNow = fresh ? { kcal: fresh.kcal, protein_g: fresh.protein_g, carbs_g: fresh.carbs_g, fat_g: fresh.fat_g } : null;
+      if (meal) await saveEdit(queryClient, meal, draft, totalsNow);
+      else await saveDraft(queryClient, draft, totalsNow);
+      drop(draft.id);
+      onDone();
+    } catch {
+      track('meal_log_failed', { reason_code: 'local_save' });
+      setSaveError(true);
+      setSaving(false);
+    }
+  };
+
+  const remove = async () => {
+    if (!meal) return;
+    setConfirmDelete(false);
+    setSaving(true);
+    try {
+      await deleteLoggedMeal(queryClient, meal);
       drop(draft.id);
       onDone();
     } catch {
@@ -146,7 +206,7 @@ function DraftView({ draft, onDone, navigation }: {
     <Screen>
       <ScrollView contentContainerStyle={{ gap: spacing.xl, paddingVertical: spacing.lg }}>
         <View style={{ gap: spacing.xs }}>
-          <AppText variant="title" accessibilityRole="header">{t('log.review.title')}</AppText>
+          <AppText variant="title" accessibilityRole="header">{meal ? t('log.edit.title') : t('log.review.title')}</AppText>
           {draft.aiScansLeft != null ? (
             <AppText variant="caption" color="onSurfaceMuted">
               {draft.aiScansLeft > 0 ? t('log.review.aiScans', { count: draft.aiScansLeft }) : t('log.review.aiScansNone')}
@@ -193,8 +253,18 @@ function DraftView({ draft, onDone, navigation }: {
           ) : null}
           {saveError ? <AppText variant="caption" color="danger">{t('log.review.saveError')}</AppText> : null}
           <Button block label={t('log.review.save')} busy={saving} disabled={blocked != null} onPress={() => void save()} />
+          {meal ? (
+            <Button block variant="ghost" label={t('log.edit.delete')} disabled={saving} onPress={() => setConfirmDelete(true)} />
+          ) : null}
         </View>
       </ScrollView>
+      <Sheet visible={confirmDelete} title={t('log.edit.deleteTitle')} onClose={() => setConfirmDelete(false)}>
+        <View style={{ gap: spacing.md, paddingBottom: spacing.lg }}>
+          <AppText variant="body">{t('log.edit.deleteBody')}</AppText>
+          <Button block label={t('log.edit.deleteConfirm')} onPress={() => void remove()} />
+          <Button block variant="ghost" label={t('log.edit.keep')} onPress={() => setConfirmDelete(false)} />
+        </View>
+      </Sheet>
     </Screen>
   );
 }
@@ -268,6 +338,7 @@ function ItemEditor({ draft, item, kcal, onSearch }: {
         <Button variant="secondary" label={t('log.review.chooseFood')} onPress={() => onSearch()} />
       ) : null}
       {resolveFailed ? <AppText variant="caption" color="warning">{t('log.review.resolveFailed')}</AppText> : null}
+      {item.attribution ? <AppText variant="caption" color="onSurfaceMuted">{item.attribution}</AppText> : null}
 
       <RangeSlider
         label={t('log.review.portion')}

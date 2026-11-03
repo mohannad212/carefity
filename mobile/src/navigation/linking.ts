@@ -9,6 +9,9 @@ export const linking: LinkingOptions<ReactNavigation.RootParamList> = {
     screens: {
       Welcome: '',
       Tabs: { screens: { Today: 'today' } },
+      History: 'history',
+      Settings: 'settings',
+      Privacy: 'settings/privacy',
       ...(__DEV__ ? { Gallery: 'gallery' } : {}),
     },
   },

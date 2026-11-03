@@ -25,7 +25,8 @@ HOW IT WORKS
 5. **Recompute** the meal's totals and each locked day from the source rows, never by adding
    deltas, so a total can't drift.
 6. **Side records:** the user's recent foods, and any recognition the meal confirms
-   (`chosen_label`, `confirmed_g` on `ml.recognition_event`, prd/03 §9.3).
+   (`chosen_label`, `confirmed_g` on `ml.recognition_event`, prd/03 §9.3). An edit that names
+   no label keeps the one confirmed before.
 """
 
 from __future__ import annotations
@@ -135,7 +136,8 @@ TOUCH_RECENT = text("""
 # The event's partition is found from its id's time (a server-made UUIDv7, prd/01 §6.3).
 CONFIRM_RECOGNITION = text("""
     UPDATE ml.recognition_event
-       SET chosen_label = coalesce(:chosen_label, predicted_label), confirmed_g = :quantity_g
+       SET chosen_label = coalesce(:chosen_label, chosen_label, predicted_label),
+           confirmed_g = :quantity_g
      WHERE user_id = :u AND id = :id AND created_at BETWEEN :since AND :until
     """)
 FORGET_TOMBSTONE = text("""

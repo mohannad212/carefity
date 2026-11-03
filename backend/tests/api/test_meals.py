@@ -189,6 +189,19 @@ def test_saving_a_meal_updates_recent_foods_and_confirms_its_recognition(setup):
     recent = client.get("/v1/foods/recent", headers=headers).json()["items"]
     assert [(r["name"], r["last_quantity_g"]) for r in recent] == [("Rice, white, cooked", 180.0)]
 
+    # An edit that doesn't name a label (the app's meal editor) keeps the user's correction.
+    meal_id = new_id()
+    first = _item(rice, 180, recognition_id=str(recognition), chosen_label="food101/risotto")
+    assert _put(client, headers, meal_id, _meal([first], source="photo")).status_code == 201
+    edited = {k: v for k, v in first.items() if k != "chosen_label"} | {"quantity_g": 200}
+    again = _put(client, headers, meal_id, _meal([edited], source="photo", row_version=1))
+    assert again.status_code == 200
+    with db.engine.connect() as conn:
+        event = conn.execute(text("""SELECT chosen_label, confirmed_g
+                                      FROM ml.recognition_event WHERE id = :id"""),
+                             {"id": recognition}).one()  # fmt: skip
+    assert (event.chosen_label, float(event.confirmed_g)) == ("food101/risotto", 200.0)
+
 
 # ---- reads and deletes ----
 
