@@ -66,6 +66,27 @@ jobs:
       # Includes DB-14, migrations up/down/up, on a scratch database.
       - run: pytest -q
 
+  # The app (prd/11 §5.1, prd/08 §14): types, lint rules (no literal strings, no colours outside
+  # the theme), unit tests, and the generated API types match backend/openapi/v1.json (F23).
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npx tsc --noEmit
+      - run: npx eslint .
+      - run: npx jest --ci
+      - run: npm run types:check
+
   # No breaking change inside /v1 (prd/02 §9.1): compare the contract with main's.
   api-contract:
     runs-on: ubuntu-latest

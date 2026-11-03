@@ -2,10 +2,22 @@
   "extends": "expo/tsconfig.base",
   "compilerOptions": {
     "strict": true,
-    "baseUrl": ".",
+    "noUncheckedIndexedAccess": true,
+    "resolveJsonModule": true,
     "paths": {
-      "@/*": ["src/*"]
-    }
+      "@/*": [
+        "./src/*"
+      ]
+    },
+    "types": [
+      "jest",
+      "node"
+    ]
   },
-  "include": ["src", "index.ts"]
+  "include": [
+    "src",
+    "tests",
+    "index.ts",
+    "app.config.ts"
+  ]
 }

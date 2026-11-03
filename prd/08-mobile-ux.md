@@ -33,7 +33,7 @@ types, and reused components (`HANDOFF.md` §3).
 
 | # | Decision | Reason |
 |---|---|---|
-| U1 | **Expo (currently SDK 54, React Native 0.81, React 19) with development builds through EAS.** Expo Go is no longer used (D2). Upgrade to each new Expo SDK within 8 weeks of its release. | Native modules (depth, pose, purchases, ads) need custom builds. Staying current avoids forced, painful upgrades later. |
+| U1 | **Expo (currently SDK 58, React Native 0.88, React 19.3; SDK 54 until M4) with development builds through EAS.** Expo Go is no longer used (D2). Upgrade to each new Expo SDK within 8 weeks of its release. | Native modules (depth, pose, purchases, ads) need custom builds. Staying current avoids forced, painful upgrades later. |
 | U2 | **React Navigation 7** (upgraded from 6 in milestone M4), with native-stack and bottom tabs. | It's current, and the new screen tree is the right moment to upgrade. |
 | U3 | **One fetch-based API client** (`src/api/client.ts`) using `expo/fetch`, which supports streaming. **It replaces axios.** | Chat needs streaming, so one client instead of two. |
 | U4 | **Types are generated from OpenAPI** (`src/types/api.gen.ts`, `02 §10`). Screens use hooks; hooks use `endpoints.ts`. | Fixes F23, and keeps `HANDOFF.md` rules 2 and 3. |
@@ -558,6 +558,16 @@ mobile/
 | Store | The §15 checklist is complete, with evidence links in `15` M9 |
 
 ---
+
+## Resolved questions
+
+- **Expo SDK 58 in M4 (2026-11-03).** The spec said SDK 54, which was four releases behind when
+  M4 started; U1's 8-week rule and M4's rewrite made this the cheapest moment to catch up.
+  SDK 58 also brings TypeScript 6 (whose `types` must now be listed for tests) and ESLint's flat
+  config; `openapi-typescript`'s peer range is overridden until it lists TypeScript 6.
+- **The literal-string lint rule** (U8) is `eslint-plugin-i18next`'s `no-literal-string` in
+  `jsx-text-only` mode. It exempts constants with all-capital names, so a component must not be
+  named in capitals (the rule's tests use real component names).
 
 ## DISCUSSION / DEFENSE QUESTIONS
 

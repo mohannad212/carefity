@@ -1,0 +1,11 @@
+{
+  "app": {
+    "name": "Carefity"
+  },
+  "welcome": {
+    "title": "Eat, train and recover with a coach that knows you",
+    "subtitle": "Photograph a meal and it's logged. Your plan adapts every week.",
+    "getStarted": "Get started",
+    "logIn": "I already have an account"
+  }
+}
