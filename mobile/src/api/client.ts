@@ -17,6 +17,7 @@
 //
 // Everything with a side effect (fetch, the session, the clock) is injected, so the tests run
 // the real logic against a fake server.
+import Constants from 'expo-constants';
 import { fetch as expoFetch } from 'expo/fetch';
 
 import { ApiError, NetworkError, REFRESH_CODES, SIGN_OUT_CODES, backoffMs, isRetryable, toApiError } from './errors';
@@ -223,8 +224,19 @@ export function createApiClient(deps: ClientDeps): ApiClient {
   };
 }
 
+/**
+ * The local backend in development, on the computer running Metro: a phone on Expo Go can't
+ * reach `localhost`, so this uses the address the phone loaded the bundle from (port 8000).
+ * Under `expo start --tunnel` that address is the tunnel's; set `EXPO_PUBLIC_API_URL` then.
+ */
+export function devApiUrl(hostUri: string | null | undefined): string | null {
+  const host = hostUri?.split(':')[0];
+  return host ? `http://${host}:8000` : null;
+}
+
 /** The base URL: `EXPO_PUBLIC_API_URL`, or the local backend in development. */
-export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8000';
+export const API_URL =
+  process.env.EXPO_PUBLIC_API_URL ?? (__DEV__ ? devApiUrl(Constants.expoConfig?.hostUri) : null) ?? 'http://localhost:8000';
 
 /** The app's client: expo/fetch, the keychain session, and the global status store. */
 export const api = createApiClient({

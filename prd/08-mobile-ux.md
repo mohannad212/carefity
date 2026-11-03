@@ -569,6 +569,23 @@ mobile/
   `jsx-text-only` mode. It exempts constants with all-capital names, so a component must not be
   named in capitals (the rule's tests use real component names).
 
+- **The core loop as built (M4 S6, 2026-11-03).**
+  - "3 interactions" counts from the Log sheet: **Photo**, the shutter, **Save** (§4.1's
+    numbering). The `+ Log` button opens the sheet.
+  - Picking a candidate other than the suggestion needs a food id, which `RecognitionItem` has
+    only for the suggestion: the app takes the best `GET /foods/search` match for the
+    candidate's name, and opens search when there is none.
+  - A recognition is not retried under the same `Idempotency-Key`: a multipart body's boundary
+    differs on every attempt, so the server would see a reused key with another body. Each
+    attempt is its own request.
+  - Offline photos live in their own SQLite table (`photo_queue`), not the outbox, because the
+    result has to wait for the user's confirmation. "Your lunch is ready to confirm" is a card on
+    Today until `expo-notifications` arrives (with workouts' rest timer, §4.3).
+  - The optimistic insert is a `meal_preview` row (names and the `/nutrition/preview` totals) that
+    Today adds to the server's day until the meal's `PUT` succeeds. It survives restarts.
+  - In development on a phone (Expo Go or a dev build), the API is the computer running Metro,
+    port 8000; `EXPO_PUBLIC_API_URL` overrides it.
+
 ## DISCUSSION / DEFENSE QUESTIONS
 
 **Q: "Why replace axios?"**

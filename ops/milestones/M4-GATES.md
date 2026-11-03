@@ -33,6 +33,11 @@ Scope: everything in prd/15 M4 and `M4-plan.md` S1-S8 is built, tested, and eith
   EXPECT: GATE_G6_OK
   CWD: mobile
 
+- [ ] G7: S6 part 1, prd/08 §3, §4.1, §7 - Today and photo logging: the tabs with `+ Log` in the middle; Today's ring, macros and meals from `/days/{today}` plus meals saved on the phone and not yet synced (shown at once, marked "Not synced yet"); `+ Log` → Photo → shutter → Save is three taps on a confident item, with one `PUT /meals` carrying `recognition_id` and `chosen_label`; an uncertain item blocks Save until its food is chosen (a candidate, or search); offline, the photo waits on the phone, is recognised when the network returns and waits for the user's confirmation; a meal saved offline syncs once with no duplicate; food search starts a meal; 44 pt targets. Barcode, the meal editor and day history are S6 part 2
+  CHECK: npx jest --ci tests/log tests/offline/photos.test.ts && echo GATE_G7_OK
+  EXPECT: GATE_G7_OK
+  CWD: mobile
+
 ## Evidence (2026-11-03, owner-approved CHECKs, run on `feat/m4-s3-outbox`)
 
 - G1: GATE_G1_OK (4 suites, 62 tests)

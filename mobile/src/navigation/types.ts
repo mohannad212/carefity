@@ -1,4 +1,6 @@
 // Route names and their params, so navigation is typed (prd/08 §2).
+import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
+import type { CompositeScreenProps, NavigatorScreenParams } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 export type AuthStackParamList = {
@@ -13,9 +15,35 @@ export type AuthStackParamList = {
   Gallery: undefined;
 };
 
+/** The bottom tabs; the middle `+ Log` is a button that opens the Log sheet, not a screen. */
+export type TabParamList = {
+  Today: undefined;
+  Train: undefined;
+  Log: undefined;
+  Coach: undefined;
+  Progress: undefined;
+};
+
 export type AppStackParamList = {
-  Home: undefined;
+  Tabs: NavigatorScreenParams<TabParamList> | undefined;
+  Camera: undefined;
+  /** A meal draft before Save: from a photo (`photoId`) or from a food picked in search. */
+  Review: { draftId: string; photoId?: string };
+  /** Pick a food: for one item of a draft (`draftId` + `itemKey`), or to start a new meal. */
+  FoodSearch: { draftId?: string; itemKey?: string; query?: string } | undefined;
   Gallery: undefined;
 };
 
 export type AuthScreenProps<Name extends keyof AuthStackParamList> = NativeStackScreenProps<AuthStackParamList, Name>;
+export type AppScreenProps<Name extends keyof AppStackParamList> = NativeStackScreenProps<AppStackParamList, Name>;
+export type TabScreenProps<Name extends keyof TabParamList> = CompositeScreenProps<
+  BottomTabScreenProps<TabParamList, Name>,
+  NativeStackScreenProps<AppStackParamList>
+>;
+
+declare global {
+  // eslint-disable-next-line @typescript-eslint/no-namespace
+  namespace ReactNavigation {
+    interface RootParamList extends AuthStackParamList, AppStackParamList {}
+  }
+}

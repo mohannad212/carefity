@@ -54,6 +54,22 @@ const MIGRATIONS: string[] = [
    );
    CREATE INDEX entity_cache_day ON entity_cache(entity, local_date);
    CREATE TABLE kv (key TEXT PRIMARY KEY, value TEXT NOT NULL);`,
+  // v2 (M4 S6). `photo_queue`: meal photos waiting for recognition, and the result until the
+  // user confirms it (prd/08 §4.1, offline). `meal_preview`: what a saved meal adds to Today
+  // while its PUT is still queued, so the ring moves at once and stays right offline.
+  `CREATE TABLE photo_queue (
+     photo_id TEXT PRIMARY KEY,
+     file_uri TEXT NOT NULL,
+     captured_at TEXT NOT NULL,
+     width INTEGER NOT NULL,
+     height INTEGER NOT NULL,
+     state TEXT NOT NULL DEFAULT 'waiting',
+     attempts INTEGER NOT NULL DEFAULT 0,
+     result TEXT,
+     last_error TEXT
+   );
+   CREATE TABLE meal_preview (id TEXT PRIMARY KEY, local_date TEXT NOT NULL, data TEXT NOT NULL);
+   CREATE INDEX meal_preview_day ON meal_preview(local_date);`,
 ];
 
 /** Bring the schema up to date, one `user_version` at a time. */

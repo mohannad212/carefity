@@ -3,6 +3,7 @@ export { AppText } from './AppText';
 export { Button } from './Button';
 export { CalorieRing } from './CalorieRing';
 export { Checkbox } from './Checkbox';
+export { Chips } from './Chips';
 export { CookingMethodPicker, isCookingMethod, type CookingMethod } from './CookingMethodPicker';
 export { FoodClassPicker, type Candidate } from './FoodClassPicker';
 export { MacroBar, type Macro } from './MacroBar';

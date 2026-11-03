@@ -21,6 +21,12 @@ export type SearchResult = Schemas['SearchOut'];
 export type RecentFoods = Schemas['RecentOut'];
 export type FoodLabels = Schemas['FoodLabelsOut'];
 export type SyncChanges = Schemas['Changes'];
+export type SearchItem = Schemas['SearchItem'];
+export type RecentItem = Schemas['RecentItem'];
+export type PreviewIn = Schemas['PreviewIn'];
+export type PreviewOut = Schemas['PreviewOut'];
+export type Recognition = Schemas['RecognitionOut'];
+export type RecognitionItem = Schemas['RecognitionItem'];
 
 export const keys = {
   me: ['me'] as const,
@@ -30,6 +36,11 @@ export const keys = {
   foodSearch: (q: string, branded: boolean) => ['foods', 'search', q, branded] as const,
   recentFoods: ['foods', 'recent'] as const,
   foodLabels: ['food-labels'] as const,
+  preview: (items: PreviewIn['items']) => ['nutrition-preview', items] as const,
+  /** Local only: meals saved on this phone that the server hasn't confirmed yet. */
+  pendingMeals: ['pending-meals'] as const,
+  /** Local only: meal photos waiting for recognition or confirmation. */
+  photos: ['photos'] as const,
 };
 
 const SECOND = 1000;
@@ -50,6 +61,9 @@ export const fetchers = {
     client.get<SearchResult>('/v1/foods/search', { query: { q, branded: branded || undefined } }),
   recentFoods: (client: ApiClient = api) => client.get<RecentFoods>('/v1/foods/recent'),
   foodLabels: (client: ApiClient = api) => client.get<FoodLabels>('/v1/meta/food-labels'),
+  /** A read sent as POST (prd/02 §5.6); safe to retry. */
+  preview: (items: PreviewIn['items'], client: ApiClient = api) =>
+    client.request<PreviewOut>('POST', '/v1/nutrition/preview', { body: { items }, maxAttempts: 3 }),
 };
 
 /** The bootstrap call: at launch, on every return to the foreground, and after purchases. */
@@ -88,6 +102,12 @@ export function useFoodSearch(q: string, branded = false) {
 
 export function useRecentFoods() {
   return useQuery({ queryKey: keys.recentFoods, queryFn: () => fetchers.recentFoods(), staleTime: MINUTE });
+}
+
+/** Live numbers under the portion slider; the caller debounces (≤ 1 call per 250 ms). */
+export function useNutritionPreview(items: PreviewIn['items']) {
+  return useQuery({ queryKey: keys.preview(items), queryFn: () => fetchers.preview(items), enabled: items.length > 0,
+                    staleTime: 5 * MINUTE, placeholderData: (previous) => previous });
 }
 
 /** The label vocabulary for the manual correction picker; it changes with model releases. */

@@ -5,5 +5,11 @@ import type { LinkingOptions } from '@react-navigation/native';
 
 export const linking: LinkingOptions<ReactNavigation.RootParamList> = {
   prefixes: ['carefity://'],
-  config: { screens: { Welcome: '', Home: 'today', ...(__DEV__ ? { Gallery: 'gallery' } : {}) } },
+  config: {
+    screens: {
+      Welcome: '',
+      Tabs: { screens: { Today: 'today' } },
+      ...(__DEV__ ? { Gallery: 'gallery' } : {}),
+    },
+  },
 };

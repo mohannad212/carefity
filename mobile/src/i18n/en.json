@@ -148,15 +148,132 @@
       }
     }
   },
-  "home": {
-    "hello": "Hi, {{name}}",
+  "account": {
+    "title": "Account",
+    "open": "Account",
+    "hello": "Signed in as {{name}}",
     "helloAnon": "You're signed in",
-    "soon": "Today, logging and your plan arrive in the next steps of this build.",
     "signOut": "Sign out",
     "unsyncedTitle": "Changes not synced yet",
     "unsyncedBody_one": "{{count}} change on this phone hasn't reached Carefity yet. Signing out deletes it.",
     "unsyncedBody_other": "{{count}} changes on this phone haven't reached Carefity yet. Signing out deletes them.",
     "stay": "Stay signed in",
     "signOutAnyway": "Sign out anyway"
+  },
+  "tabs": {
+    "today": "Today",
+    "train": "Train",
+    "log": "Log",
+    "logA11y": "Log food",
+    "coach": "Coach",
+    "progress": "Progress"
+  },
+  "soon": {
+    "train": {
+      "title": "Training",
+      "body": "Your plan and workouts arrive with the training update."
+    },
+    "coach": {
+      "title": "Coach",
+      "body": "Chat with your coach arrives with the coach update."
+    },
+    "progress": {
+      "title": "Progress",
+      "body": "Weight, check-ins and InBody arrive with the progress update."
+    }
+  },
+  "meal": {
+    "breakfast": "Breakfast",
+    "lunch": "Lunch",
+    "dinner": "Dinner",
+    "snack": "Snack",
+    "type": "Which meal?"
+  },
+  "today": {
+    "title": "Today",
+    "kcal": "{{kcal}} kcal",
+    "eaten": "{{kcal}} kcal eaten",
+    "noTarget": "Your calorie target appears once your plan is set.",
+    "items_one": "{{first}}",
+    "items_other": "{{first}} + {{more}} more",
+    "emptyTitle": "Nothing logged yet today",
+    "emptyBody": "Photograph your next meal and it's logged in three taps.",
+    "logMeal": "Log a meal",
+    "loadError": "Today's numbers didn't load. What you log here is still saved.",
+    "a11yMeal": "{{type}}: {{items}}, {{kcal}} kilocalories",
+    "sync": {
+      "pending": "Not synced yet",
+      "conflict": "Changed on another device",
+      "failed": "Couldn't sync"
+    },
+    "photo": {
+      "waiting": "A photo is waiting for a connection. It's recognised when you're back online.",
+      "recognising": "Recognising your photo…",
+      "ready": "Your meal photo is ready to confirm.",
+      "failed": "We couldn't read this photo.",
+      "review": "Review",
+      "retry": "Try again",
+      "discard": "Discard"
+    }
+  },
+  "log": {
+    "sheetTitle": "Log",
+    "photo": "Photo",
+    "photoDetail": "Photograph your meal",
+    "searchDetail": "Find a food by name",
+    "camera": {
+      "shutter": "Take photo",
+      "close": "Close camera",
+      "permissionTitle": "Camera access",
+      "permissionBody": "Carefity uses the camera to photograph your meals, recognise the food and estimate the portion. Photos are used only for that.",
+      "allow": "Allow camera",
+      "openSettings": "Open Settings",
+      "denied": "Camera access is off for Carefity. Turn it on in Settings to log by photo.",
+      "hint": "Fit the whole plate in the frame, from slightly above.",
+      "error": "The photo couldn't be taken. Try again."
+    },
+    "review": {
+      "title": "Your meal",
+      "recognising": "Recognising your food…",
+      "waitingTitle": "Saved on this phone",
+      "waitingBody": "You're offline, so we'll recognise this photo when you're back online. It appears on Today, ready to confirm.",
+      "failedTitle": "We couldn't read this photo",
+      "failedBody": "Try again, or find the food by name.",
+      "noFoodTitle": "No food found in this photo",
+      "noFoodBody": "Try another photo from slightly above, or find the food by name.",
+      "done": "Done",
+      "retake": "Take another",
+      "searchInstead": "Search instead",
+      "retry": "Try again",
+      "isIt": "Is this {{name}}?",
+      "yes": "Yes",
+      "change": "Change",
+      "remove": "Remove",
+      "portion": "Portion",
+      "grams": "{{grams}} g",
+      "itemKcal": "{{kcal}} kcal",
+      "total": "Total",
+      "totalKcal": "{{kcal}} kcal",
+      "macros": "Protein {{protein}} g · Carbs {{carbs}} g · Fat {{fat}} g",
+      "save": "Save",
+      "confirmFirst": "Choose the food for each item to save.",
+      "aiScans_one": "{{count}} AI scan left today",
+      "aiScans_other": "{{count}} AI scans left today",
+      "aiScansNone": "No AI scans left today: pick from the list or search.",
+      "chooseFood": "Choose the food",
+      "resolveFailed": "We couldn't match that. Pick it from search.",
+      "saveError": "This meal couldn't be saved. Try again."
+    },
+    "find": {
+      "title": "Find a food",
+      "field": "Food name",
+      "recent": "Recent",
+      "results": "Results",
+      "tooShort": "Type at least 2 letters.",
+      "none": "No foods match “{{q}}”.",
+      "per100": "{{kcal}} kcal per 100 g",
+      "brand": "{{brand}}"
+    },
+    "search": "Search"
   }
 }
