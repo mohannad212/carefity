@@ -42,6 +42,8 @@ class PatchMeIn(Strict):
     unit_system: Literal["metric", "imperial"] | None = None
     locale: str | None = Field(default=None, min_length=2, max_length=35)
     timezone: str | None = Field(default=None, min_length=1, max_length=64)
+    # "Use AI to identify unusual foods" (prd/03 §5.6), on by default.
+    ai_food_fallback: bool | None = None
 
     @field_validator("timezone")
     @classmethod
@@ -75,6 +77,7 @@ class UserOut(BaseModel):
     timezone: str
     locale: str
     unit_system: Literal["metric", "imperial"]
+    ai_food_fallback: bool
     created_at: str
     row_version: int
 

@@ -715,6 +715,18 @@ training/taxonomy/world_v1.yaml · training/manifests/ · training/reports/
   - The current model is registered with `temperature = 1.0` and `calibrated: false`:
     `inference/calibration.py` and `training/calibrate.py` are ready, but fitting T needs the
     Food-101 validation split (a Colab run).
+- **`POST /recognitions` as built (M3 S6, 2026-11-03).**
+  - A photo with a person in it, or one the person check couldn't run on, is never sent to the
+    fallback: `skipped_reason: "person_in_photo"`, added to §5.5's list.
+  - No Anthropic key configured is `skipped_reason: "unavailable"`, with no unit used.
+  - A fallback item's portion is its `area_share` of its region's portion (or of the whole
+    plate's), at the scale the inference service measured. Whole-plate mode replaces every
+    region with Claude's items, so nothing is counted twice.
+  - The system prompt is about 900 tokens. Whether it clears Haiku 5.5's minimum cacheable
+    prefix is checked on the first live calls (`cache_read_input_tokens` in
+    `ops.ai_usage_event`).
+  - AI-5 (`scripts/eval_fallback.py`) is ready; it needs O11's 300 photos and an Anthropic key,
+    so the fallback ships behind `LLM_FALLBACK_ENABLED` and AI-5 moves to M6 (prd/15 S5).
 - **FNDDS uses nutrient numbers, not ids.** Its `food_nutrient.csv` writes 208 for energy where
   the other datasets write 1008; the importer translates through `nutrient.csv`, using whole
   numbers only (205.2, carbohydrate by summation, isn't 205).

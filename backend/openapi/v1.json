@@ -1,6 +1,77 @@
 {
   "components": {
     "schemas": {
+      "Body_create_recognition_v1_recognitions_post": {
+        "properties": {
+          "capture": {
+            "title": "Capture",
+            "type": "string"
+          },
+          "depth": {
+            "anyOf": [
+              {
+                "contentMediaType": "application/octet-stream",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Depth"
+          },
+          "depth_confidence": {
+            "anyOf": [
+              {
+                "contentMediaType": "application/octet-stream",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Depth Confidence"
+          },
+          "image": {
+            "contentMediaType": "application/octet-stream",
+            "title": "Image",
+            "type": "string"
+          }
+        },
+        "required": [
+          "image",
+          "capture"
+        ],
+        "title": "Body_create_recognition_v1_recognitions_post",
+        "type": "object"
+      },
+      "Candidate": {
+        "properties": {
+          "confidence": {
+            "title": "Confidence",
+            "type": "number"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "display_name",
+          "confidence",
+          "source"
+        ],
+        "title": "Candidate",
+        "type": "object"
+      },
       "Changes": {
         "properties": {
           "deleted": {
@@ -315,6 +386,31 @@
           "will_renew"
         ],
         "title": "EntitlementOut",
+        "type": "object"
+      },
+      "Fallback": {
+        "properties": {
+          "skipped_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skipped Reason"
+          },
+          "used": {
+            "title": "Used",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "used",
+          "skipped_reason"
+        ],
+        "title": "Fallback",
         "type": "object"
       },
       "FoodDetailOut": {
@@ -813,6 +909,49 @@
           "poll_after_ms"
         ],
         "title": "JobOut",
+        "type": "object"
+      },
+      "LlmSuggestion": {
+        "properties": {
+          "certainty": {
+            "title": "Certainty",
+            "type": "string"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "food_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Food Id"
+          },
+          "search_terms": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Search Terms",
+            "type": "array"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "display_name",
+          "food_id",
+          "source",
+          "certainty",
+          "search_terms"
+        ],
+        "title": "LlmSuggestion",
         "type": "object"
       },
       "LoginIn": {
@@ -1435,6 +1574,17 @@
       "PatchMeIn": {
         "additionalProperties": false,
         "properties": {
+          "ai_food_fallback": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Food Fallback"
+          },
           "display_name": {
             "anyOf": [
               {
@@ -1674,6 +1824,34 @@
           "android"
         ],
         "title": "PlatformVersions",
+        "type": "object"
+      },
+      "Portion": {
+        "properties": {
+          "max_g": {
+            "title": "Max G",
+            "type": "number"
+          },
+          "method": {
+            "title": "Method",
+            "type": "string"
+          },
+          "min_g": {
+            "title": "Min G",
+            "type": "number"
+          },
+          "point_g": {
+            "title": "Point G",
+            "type": "number"
+          }
+        },
+        "required": [
+          "point_g",
+          "min_g",
+          "max_g",
+          "method"
+        ],
+        "title": "Portion",
         "type": "object"
       },
       "PreviewIn": {
@@ -1967,6 +2145,121 @@
         "title": "RecentOut",
         "type": "object"
       },
+      "RecognitionItem": {
+        "properties": {
+          "bbox": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Bbox",
+            "type": "array"
+          },
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/Candidate"
+            },
+            "title": "Candidates",
+            "type": "array"
+          },
+          "cooking_methods": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Cooking Methods",
+            "type": "array"
+          },
+          "llm_suggestion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LlmSuggestion"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "needs_confirmation": {
+            "title": "Needs Confirmation",
+            "type": "boolean"
+          },
+          "portion": {
+            "$ref": "#/components/schemas/Portion"
+          },
+          "recognition_id": {
+            "title": "Recognition Id",
+            "type": "string"
+          },
+          "segment_no": {
+            "title": "Segment No",
+            "type": "integer"
+          },
+          "suggested": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Suggested"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "recognition_id",
+          "segment_no",
+          "bbox",
+          "candidates",
+          "llm_suggestion",
+          "suggested",
+          "needs_confirmation",
+          "portion",
+          "cooking_methods"
+        ],
+        "title": "RecognitionItem",
+        "type": "object"
+      },
+      "RecognitionOut": {
+        "properties": {
+          "depth_source": {
+            "title": "Depth Source",
+            "type": "string"
+          },
+          "fallback": {
+            "$ref": "#/components/schemas/Fallback"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RecognitionItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "photo_id": {
+            "title": "Photo Id",
+            "type": "string"
+          },
+          "usage": {
+            "$ref": "#/components/schemas/Usage"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "photo_id",
+          "depth_source",
+          "warnings",
+          "items",
+          "fallback",
+          "usage"
+        ],
+        "title": "RecognitionOut",
+        "type": "object"
+      },
       "RefreshIn": {
         "additionalProperties": false,
         "properties": {
@@ -2219,6 +2512,29 @@
         "title": "SessionOut",
         "type": "object"
       },
+      "Suggested": {
+        "properties": {
+          "cooking_method": {
+            "title": "Cooking Method",
+            "type": "string"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "food_id": {
+            "title": "Food Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "food_id",
+          "display_name",
+          "cooking_method"
+        ],
+        "title": "Suggested",
+        "type": "object"
+      },
       "Targets": {
         "properties": {
           "carbs_g": {
@@ -2324,6 +2640,41 @@
         "title": "Totals",
         "type": "object"
       },
+      "Usage": {
+        "properties": {
+          "bonus": {
+            "title": "Bonus",
+            "type": "integer"
+          },
+          "feature": {
+            "title": "Feature",
+            "type": "string"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit"
+          },
+          "used": {
+            "title": "Used",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "feature",
+          "used",
+          "limit",
+          "bonus"
+        ],
+        "title": "Usage",
+        "type": "object"
+      },
       "UsageOut": {
         "properties": {
           "bonus": {
@@ -2383,6 +2734,10 @@
       },
       "UserOut": {
         "properties": {
+          "ai_food_fallback": {
+            "title": "Ai Food Fallback",
+            "type": "boolean"
+          },
           "birth_date": {
             "title": "Birth Date",
             "type": "string"
@@ -2466,6 +2821,7 @@
           "timezone",
           "locale",
           "unit_system",
+          "ai_food_fallback",
           "created_at",
           "row_version"
         ],
@@ -4819,6 +5175,75 @@
         "summary": "Preview",
         "tags": [
           "foods"
+        ]
+      }
+    },
+    "/v1/recognitions": {
+      "post": {
+        "operationId": "create_recognition_v1_recognitions_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_create_recognition_v1_recognitions_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecognitionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "An error with a stable code (prd/02 \u00a73.2)"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A server or dependency error"
+          }
+        },
+        "summary": "Create Recognition",
+        "tags": [
+          "recognition"
         ]
       }
     },

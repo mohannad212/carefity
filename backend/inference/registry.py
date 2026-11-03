@@ -62,6 +62,7 @@ class Version:
     task: str
     version: str
     metrics: dict[str, Any]
+    taxonomy: str | None = None
 
 
 @dataclass
@@ -173,7 +174,7 @@ class Registry:
 
         path = self._artifact(row)
         metrics = dict(row.metrics or {})
-        version = Version(row.id, task, row.version, metrics)
+        version = Version(row.id, task, row.version, metrics, row.taxonomy)
         fmt = metrics.get("format", "torchscript")
         if fmt == "torchvision_detector":
             models.detect_fn = builders.coco_detect_fn(path, self.device)
