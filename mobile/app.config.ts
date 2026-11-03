@@ -5,7 +5,9 @@ import type { ExpoConfig } from 'expo/config';
 const config: ExpoConfig = {
   name: 'Carefity',
   slug: 'carefity',
-  version: '0.1.0',
+  // E2E-10 builds report an old version on purpose (CAREFITY_REPORTED_VERSION), so staging's
+  // real version check answers 426; every other build is the release version.
+  version: process.env.CAREFITY_REPORTED_VERSION ?? '0.1.0',
   orientation: 'portrait',
   userInterfaceStyle: 'automatic', // dark mode from day one (prd/08 §9)
   scheme: 'carefity', // carefity://today, carefity://coach, ... (prd/08 §2)

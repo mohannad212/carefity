@@ -75,6 +75,7 @@ export function CameraScreen({ navigation }: AppScreenProps<'Camera'>) {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('log.camera.shutter')}
+          testID="log-shutter"
           accessibilityState={{ busy, disabled: busy }}
           disabled={busy}
           onPress={() => void shoot()}

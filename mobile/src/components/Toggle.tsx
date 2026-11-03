@@ -41,6 +41,7 @@ export function Toggle({ label, detail, value, onChange, disabled = false }: Tog
         thumbColor={colors.surface}
         importantForAccessibility="no-hide-descendants"
         accessibilityElementsHidden
+        pointerEvents="none" // the row is the target; the switch only shows the state
       />
     </Pressable>
   );

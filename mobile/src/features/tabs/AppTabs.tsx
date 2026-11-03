@@ -51,6 +51,7 @@ function LogButton({ style }: BottomTabBarButtonProps) {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t('tabs.logA11y')}
+        testID="tab-log"
         onPress={() => open(true)}
         style={({ pressed }) => [styles.center, {
           minHeight: minTouchTarget, minWidth: minTouchTarget + spacing.xl, paddingHorizontal: spacing.lg,

@@ -86,9 +86,9 @@ export function BarcodeScreen({ navigation }: AppScreenProps<'Barcode'>) {
         </View>
       ) : null}
 
-      <TextField label={t('log.barcode.type')} value={typed} onChangeText={setTyped} keyboardType="number-pad"
+      <TextField testID="barcode-input" label={t('log.barcode.type')} value={typed} onChangeText={setTyped} keyboardType="number-pad"
                  returnKeyType="search" onSubmitEditing={() => void look(typed)} />
-      <Button block label={t('log.barcode.lookUp')} busy={busy} disabled={typed.trim().length === 0}
+      <Button block testID="barcode-lookup" label={t('log.barcode.lookUp')} busy={busy} disabled={typed.trim().length === 0}
               onPress={() => {
                 looking.current = false;
                 void look(typed);

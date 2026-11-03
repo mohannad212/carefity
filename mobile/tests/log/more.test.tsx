@@ -16,6 +16,7 @@ import { currentOffline, startOffline, stopOffline } from '@/offline';
 import type { SqlDb } from '@/offline/db';
 import { ThemeProvider } from '@/theme';
 
+import { textScaling, touchTargets } from '../components/helpers';
 import { memoryDb } from '../offline/mealServer';
 import { LogServer, RICE } from './logServer';
 
@@ -204,4 +205,29 @@ it('history lists meals by day, newest first, and opens the editor', async () =>
   await fireEvent.press(screen.getAllByRole('button', { name: /Lunch: White rice, cooked/ })[0]!);
   await settle();
   expect(await screen.findByRole('header', { name: 'Edit meal' })).toBeTruthy();
+});
+
+const small = () => touchTargets(screen).filter((t) => !String(t.label).includes(', tab, ') && (t.height < 44 || (t.width > 0 && t.width < 44)));
+const unscalable = () => textScaling(screen).filter((x) => x.allow === false || (typeof x.max === 'number' && x.max < 2));
+
+it('Barcode, the editor and History: 44 pt targets, text that scales to 200%', async () => {
+  await launch();
+  await logChickenByPhoto();
+  await fireEvent.press(screen.getByRole('button', { name: 'Log food' }));
+  await press('Barcode');
+  await settle();
+  expect(small()).toEqual([]);
+  expect(unscalable()).toEqual([]);
+  await press('Close');
+  await settle();
+  await press(/Lunch|Breakfast|Dinner|Snack/);
+  await settle();
+  await screen.findByRole('header', { name: 'Edit meal' });
+  expect(small()).toEqual([]);
+  expect(unscalable()).toEqual([]);
+  await press('Close');
+  await press('History');
+  await settle();
+  expect(small()).toEqual([]);
+  expect(unscalable()).toEqual([]);
 });

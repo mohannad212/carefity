@@ -1,0 +1,12 @@
+# Shared: start clean and log in with the staging test account.
+appId: com.carefity.app
+---
+- launchApp:
+    clearState: true
+- tapOn: "I already have an account"
+- tapOn: "Email"
+- inputText: ${EMAIL}
+- tapOn: "Password"
+- inputText: ${PASSWORD}
+- tapOn: "Log in"
+- assertVisible: "Today"

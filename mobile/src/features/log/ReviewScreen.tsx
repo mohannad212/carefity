@@ -252,7 +252,7 @@ function DraftView({ draft, meal, onDone, navigation }: {
             <AppText variant="caption" color="onSurfaceMuted">{t('log.review.confirmFirst')}</AppText>
           ) : null}
           {saveError ? <AppText variant="caption" color="danger">{t('log.review.saveError')}</AppText> : null}
-          <Button block label={t('log.review.save')} busy={saving} disabled={blocked != null} onPress={() => void save()} />
+          <Button block testID="review-save" label={t('log.review.save')} busy={saving} disabled={blocked != null} onPress={() => void save()} />
           {meal ? (
             <Button block variant="ghost" label={t('log.edit.delete')} disabled={saving} onPress={() => setConfirmDelete(true)} />
           ) : null}

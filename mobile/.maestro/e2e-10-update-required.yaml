@@ -1,0 +1,18 @@
+# E2E-10 (prd/14 §7.2): a 426 shows the blocking Update required screen. Uses a build that
+# reports an old version: CAREFITY_REPORTED_VERSION=0.0.1 eas build --profile e2e-old-version.
+# Staging's real version check (min_supported_version) answers 426; nothing is stubbed.
+appId: com.carefity.app
+---
+- launchApp:
+    clearState: true
+- tapOn: "I already have an account"
+- tapOn: "Email"
+- inputText: ${EMAIL}
+- tapOn: "Password"
+- inputText: ${PASSWORD}
+- tapOn: "Log in"
+- extendedWaitUntil:
+    visible: "Update Carefity"
+    timeout: 10000
+- assertVisible: "Open the store"
+- assertNotVisible: "Today"

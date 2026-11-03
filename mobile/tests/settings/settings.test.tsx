@@ -16,6 +16,7 @@ import { currentOffline, startOffline, stopOffline } from '@/offline';
 import type { SqlDb } from '@/offline/db';
 import { ThemeProvider } from '@/theme';
 
+import { textScaling, touchTargets } from '../components/helpers';
 import { memoryDb } from '../offline/mealServer';
 import { useApiStatus } from '@/api/status';
 import { LogServer } from '../log/logServer';
@@ -95,6 +96,7 @@ beforeEach(() => {
   mockDb.current = memoryDb();
   mockShots.count = 0;
   useLog.setState({ drafts: {}, sheetOpen: false });
+  useApiStatus.setState({ upgradeRequired: null });
 });
 
 afterEach(async () => {
@@ -189,5 +191,27 @@ it('E2E-10: a 426 from any call replaces the app with Update required and the st
   expect(screen.getByText(/Update to version 1.4.0 or later/)).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Open the store' })).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Log food' })).toBeNull();
-  act(() => useApiStatus.setState({ upgradeRequired: null }));
+});
+
+// A style check can't see sizes set by layout (flex-filled tab items, label-wide chips); heights it
+// sees. The unlabelled switches are the visual part of each Toggle row, hidden from screen readers
+// and taking no touches; the row around them is the target.
+const small = () => touchTargets(screen).filter((t) => t.label !== undefined && !String(t.label).includes(', tab, ')
+                                                       && (t.height < 44 || (t.width > 0 && t.width < 44)));
+const unscalable = () => textScaling(screen).filter((x) => x.allow === false || (typeof x.max === 'number' && x.max < 2));
+
+it('Settings, Privacy and Delete account: 44 pt targets, text that scales to 200%', async () => {
+  await launch();
+  await openSettings();
+  expect(small()).toEqual([]);
+  expect(unscalable()).toEqual([]);
+  await press('Privacy & consents');
+  await settle();
+  expect(small()).toEqual([]);
+  expect(unscalable()).toEqual([]);
+  expect(screen.getAllByRole('switch')).toHaveLength(3);
+  await press('Delete account');
+  await settle();
+  expect(small()).toEqual([]);
+  expect(unscalable()).toEqual([]);
 });

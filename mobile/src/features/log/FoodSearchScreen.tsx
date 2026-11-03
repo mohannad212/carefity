@@ -56,7 +56,7 @@ export function FoodSearchScreen({ navigation, route }: AppScreenProps<'FoodSear
   return (
     <Screen style={{ paddingTop: spacing.lg, gap: spacing.md }}>
       <AppText variant="title" accessibilityRole="header">{t('log.find.title')}</AppText>
-      <TextField label={t('log.find.field')} value={query} onChangeText={setQuery} autoFocus autoCorrect={false}
+      <TextField testID="search-input" label={t('log.find.field')} value={query} onChangeText={setQuery} autoFocus autoCorrect={false}
                  returnKeyType="search" />
       {query.trim().length === 1 ? <AppText variant="caption" color="onSurfaceMuted">{t('log.find.tooShort')}</AppText> : null}
       {heading ? <AppText variant="label" color="onSurfaceMuted" accessibilityRole="header">{heading}</AppText> : null}

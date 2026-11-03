@@ -26,21 +26,24 @@ export function LogSheet() {
   return (
     <Sheet visible={open} title={t('log.sheetTitle')} onClose={() => setOpen(false)}>
       <View>
-        <Option label={t('log.photo')} detail={t('log.photoDetail')} onPress={() => go('Camera')} first />
-        {barcode ? <Option label={t('log.barcodeOption')} detail={t('log.barcodeDetail')} onPress={() => go('Barcode')} /> : null}
-        <Option label={t('log.search')} detail={t('log.searchDetail')} onPress={() => go('FoodSearch')} />
+        <Option label={t('log.photo')} detail={t('log.photoDetail')} onPress={() => go('Camera')} testID="log-photo" first />
+        {barcode ? <Option label={t('log.barcodeOption')} detail={t('log.barcodeDetail')} onPress={() => go('Barcode')} testID="log-barcode" /> : null}
+        <Option label={t('log.search')} detail={t('log.searchDetail')} onPress={() => go('FoodSearch')} testID="log-search" />
       </View>
     </Sheet>
   );
 }
 
-function Option({ label, detail, onPress, first = false }: { label: string; detail: string; onPress: () => void; first?: boolean }) {
+function Option({ label, detail, onPress, testID, first = false }: {
+  label: string; detail: string; onPress: () => void; testID: string; first?: boolean;
+}) {
   const { colors, spacing, minTouchTarget } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint={detail}
+      testID={testID}
       onPress={onPress}
       style={({ pressed }) => [styles.option, {
         minHeight: minTouchTarget + spacing.lg, paddingVertical: spacing.md, borderColor: colors.border,
