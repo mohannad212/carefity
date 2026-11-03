@@ -1,0 +1,108 @@
+# Delivery (prd/11 §5.2): every merge into main builds the API and inference images, deploys
+# staging, smoke-tests it, then waits for a person to approve production (I10), which gets the
+# same image tags. Render runs `alembic upgrade head` before new API instances start (I8).
+#
+# Needs O6: repository secrets RENDER_API_KEY, RENDER_STAGING_{API,INFERENCE,WORKER}_ID,
+# RENDER_PRODUCTION_{API,INFERENCE,WORKER}_ID, STAGING_URL, and a `production` environment with
+# required reviewers. Until they exist, the deploy jobs stop after building the images.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: backend
+          file: backend/Dockerfile
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/carefity-api:${{ github.sha }}
+            ghcr.io/${{ github.repository_owner }}/carefity-api:latest
+      - uses: docker/build-push-action@v6
+        with:
+          context: backend
+          file: backend/Dockerfile.inference
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/carefity-inference:${{ github.sha }}
+            ghcr.io/${{ github.repository_owner }}/carefity-inference:latest
+
+  staging:
+    needs: images
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stop here until Render is set up (O6)
+        id: ready
+        run: |
+          if [ -z "$RENDER_API_KEY" ]; then
+            echo "No RENDER_API_KEY yet: images are built, nothing is deployed."
+            echo "go=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Deploy staging
+        if: steps.ready.outputs.go == 'true'
+        run: |
+          owner="${{ github.repository_owner }}"
+          for pair in "${{ secrets.RENDER_STAGING_API_ID }}:carefity-api" \
+                      "${{ secrets.RENDER_STAGING_WORKER_ID }}:carefity-api" \
+                      "${{ secrets.RENDER_STAGING_INFERENCE_ID }}:carefity-inference"; do
+            service="${pair%%:*}"; image="${pair##*:}"
+            curl -fsS -X POST "https://api.render.com/v1/services/$service/deploys" \
+              -H "Authorization: Bearer $RENDER_API_KEY" -H "Content-Type: application/json" \
+              -d "{\"imageUrl\": \"ghcr.io/$owner/$image:${{ github.sha }}\"}"
+          done
+      - uses: actions/setup-python@v5
+        if: steps.ready.outputs.go == 'true'
+        with:
+          python-version: "3.11"
+      - name: Smoke test staging
+        if: steps.ready.outputs.go == 'true'
+        run: |
+          pip install httpx
+          python backend/scripts/smoke_staging.py "${{ secrets.STAGING_URL }}" --wait 600
+
+  production:
+    needs: staging
+    runs-on: ubuntu-latest
+    environment: production  # required reviewers: the manual approval (I10)
+    timeout-minutes: 20
+    env:
+      RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+    steps:
+      - name: Deploy production with the same image tags
+        if: env.RENDER_API_KEY != ''
+        run: |
+          owner="${{ github.repository_owner }}"
+          for pair in "${{ secrets.RENDER_PRODUCTION_API_ID }}:carefity-api" \
+                      "${{ secrets.RENDER_PRODUCTION_WORKER_ID }}:carefity-api" \
+                      "${{ secrets.RENDER_PRODUCTION_INFERENCE_ID }}:carefity-inference"; do
+            service="${pair%%:*}"; image="${pair##*:}"
+            curl -fsS -X POST "https://api.render.com/v1/services/$service/deploys" \
+              -H "Authorization: Bearer $RENDER_API_KEY" -H "Content-Type: application/json" \
+              -d "{\"imageUrl\": \"ghcr.io/$owner/$image:${{ github.sha }}\"}"
+          done

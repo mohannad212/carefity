@@ -283,10 +283,9 @@ def test_card_detector_finds_no_card_in_the_weighed_photos():
     from app.config import settings
     from inference.ml.portion.reference_detector import CardReferenceDetector
 
-    images = Path(__file__).resolve().parents[1] / "data" / "weighed" / "images"
+    images = Path(__file__).resolve().parents[2] / "data" / "weighed" / "images"
     photos = sorted(images.glob("*.jpg"))
-    if not photos:
-        pytest.skip("weighed image set not present")
+    assert photos, f"the weighed photos are committed under {images}"
     det = CardReferenceDetector(
         ratio_tol=settings.card_ratio_tol, min_long_px=settings.card_min_long_px
     )

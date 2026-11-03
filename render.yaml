@@ -1,0 +1,151 @@
+# Carefity on Render (prd/11 §2-§6): staging first, production the same blueprint with its own
+# environment group. Needs O6 (a Render account). Images are built by deploy.yml and pulled
+# from GHCR by tag; Render runs `alembic upgrade head` before starting new API instances (I8),
+# and nothing deploys if it fails.
+envVarGroups:
+  - name: carefity-staging
+    envVars:
+      - key: APP_ENV
+        value: staging
+      - key: LOG_JSON
+        value: "true"
+      - key: STORAGE_BACKEND
+        value: r2
+      - key: R2_ENDPOINT
+        sync: false
+      - key: R2_BUCKET
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: SECRET_KEY
+        generateValue: true
+      - key: INFERENCE_SECRET
+        generateValue: true
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: SENTRY_DSN
+        sync: false
+      - key: OFF_USER_AGENT
+        sync: false
+
+databases:
+  - name: carefity-staging-db
+    plan: basic-1gb
+    postgresMajorVersion: "17"
+    databaseName: carefity
+    user: carefity
+
+services:
+  - type: web
+    name: carefity-api
+    runtime: image
+    image:
+      url: ghcr.io/mohannad212/carefity-api:latest
+      creds:
+        fromRegistryCreds:
+          name: ghcr
+    plan: standard
+    healthCheckPath: /ready
+    preDeployCommand: alembic upgrade head
+    envVars:
+      - fromGroup: carefity-staging
+      - key: DATABASE_URL
+        fromDatabase:
+          name: carefity-staging-db
+          property: connectionString
+      - key: INFERENCE_URL
+        fromService:
+          type: pserv
+          name: carefity-inference
+          property: hostport
+
+  # Private: reachable only on Render's private network (prd/11 §4).
+  - type: pserv
+    name: carefity-inference
+    runtime: image
+    image:
+      url: ghcr.io/mohannad212/carefity-inference:latest
+      creds:
+        fromRegistryCreds:
+          name: ghcr
+    plan: pro  # 2 CPU / 4 GB
+    envVars:
+      - fromGroup: carefity-staging
+      - key: DATABASE_URL
+        fromDatabase:
+          name: carefity-staging-db
+          property: connectionString
+
+  - type: worker
+    name: carefity-worker
+    runtime: image
+    image:
+      url: ghcr.io/mohannad212/carefity-api:latest
+      creds:
+        fromRegistryCreds:
+          name: ghcr
+    plan: starter
+    dockerCommand: python -m app.worker
+    envVars:
+      - fromGroup: carefity-staging
+      - key: DATABASE_URL
+        fromDatabase:
+          name: carefity-staging-db
+          property: connectionString
+
+  # Cron jobs (prd/11 §6). Each records a `cron:<name>` row in ops.job.
+  - type: cron
+    name: off-import
+    runtime: image
+    image:
+      url: ghcr.io/mohannad212/carefity-api:latest
+      creds:
+        fromRegistryCreds:
+          name: ghcr
+    plan: pro  # 2 CPU / 4 GB, prd/03 §7.1
+    schedule: "0 3 * * 0"
+    dockerCommand: python -m scripts.import_off https://static.openfoodfacts.org/data/openfoodfacts-products.jsonl.gz
+    envVars:
+      - fromGroup: carefity-staging
+      - key: DATABASE_URL
+        fromDatabase:
+          name: carefity-staging-db
+          property: connectionString
+
+  - type: cron
+    name: usda-release-check
+    runtime: image
+    image:
+      url: ghcr.io/mohannad212/carefity-api:latest
+      creds:
+        fromRegistryCreds:
+          name: ghcr
+    plan: standard
+    schedule: "0 4 1 * *"
+    dockerCommand: python -m scripts.usda_release_check
+    envVars:
+      - fromGroup: carefity-staging
+      - key: DATABASE_URL
+        fromDatabase:
+          name: carefity-staging-db
+          property: connectionString
+
+  - type: cron
+    name: recognition-weekly-report
+    runtime: image
+    image:
+      url: ghcr.io/mohannad212/carefity-api:latest
+      creds:
+        fromRegistryCreds:
+          name: ghcr
+    plan: starter
+    schedule: "0 6 * * 1"
+    dockerCommand: python -m scripts.recognition_weekly_report
+    envVars:
+      - fromGroup: carefity-staging
+      - key: DATABASE_URL
+        fromDatabase:
+          name: carefity-staging-db
+          property: connectionString

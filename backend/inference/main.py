@@ -37,6 +37,7 @@ from PIL import Image, UnidentifiedImageError
 from starlette.concurrency import run_in_threadpool
 
 from app.config import settings
+from app.core import sentry
 from app.db.session import Database
 from app.storage import from_settings
 from inference import pipeline
@@ -70,6 +71,8 @@ class Gate:
 
 
 def create_app(registry: Registry | None = None, poll: bool = True) -> FastAPI:
+    sentry.init("inference")
+
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         import torch
