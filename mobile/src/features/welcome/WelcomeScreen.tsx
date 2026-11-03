@@ -1,40 +1,54 @@
-// The first screen (prd/08 §2): what Carefity does, then sign up or log in. S5 wires the
-// buttons to the auth flows; S4's redesign replaces this layout.
+// The first screen (prd/08 §2): what Carefity does, then sign up or log in. The visual is the
+// real CalorieRing, not a picture of one. If the server ended the last session, the reason is
+// said here in plain words.
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AppText, Button, CalorieRing, Screen } from '@/components';
+import { useAuth } from '@/features/auth/store';
+import type { AuthScreenProps } from '@/navigation/types';
 import { useTheme } from '@/theme';
 
-export function WelcomeScreen() {
+const NOTICES: Record<string, string> = {
+  REFRESH_TOKEN_REUSED: 'auth.notice.reused',
+  REFRESH_TOKEN_INVALID: 'auth.notice.ended',
+  ACCOUNT_DELETION_PENDING: 'auth.notice.deleting',
+};
+
+export function WelcomeScreen({ navigation }: AuthScreenProps<'Welcome'>) {
   const { t } = useTranslation();
-  const theme = useTheme();
-  const { colors, spacing, type, radii, minTouchTarget } = theme;
+  const { spacing } = useTheme();
+  const notice = useAuth((s) => s.notice);
   return (
-    <SafeAreaView style={[styles.fill, { backgroundColor: colors.background }]}>
-      <View style={[styles.fill, { padding: spacing.xl, justifyContent: 'flex-end', gap: spacing.md }]}>
-        <Text accessibilityRole="header" style={[type.display, { color: colors.onSurface }]}>
-          {t('welcome.title')}
-        </Text>
-        <Text style={[type.body, { color: colors.onSurfaceMuted, marginBottom: spacing.xl }]}>
-          {t('welcome.subtitle')}
-        </Text>
-        <Pressable
-          accessibilityRole="button"
-          style={[styles.button, { minHeight: minTouchTarget, borderRadius: radii.md, backgroundColor: colors.accent }]}
-        >
-          <Text style={[type.label, { color: colors.onAccent }]}>{t('welcome.getStarted')}</Text>
-        </Pressable>
-        <Pressable accessibilityRole="button" style={[styles.button, { minHeight: minTouchTarget }]}>
-          <Text style={[type.label, { color: colors.onSurface }]}>{t('welcome.logIn')}</Text>
-        </Pressable>
+    <Screen>
+      <View style={[styles.fill, { paddingVertical: spacing.xl, gap: spacing.xl }]}>
+        <View style={styles.visual} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+          <CalorieRing eaten={1240} target={2150} size={200} />
+        </View>
+        <View style={{ gap: spacing.md }}>
+          <AppText variant="display" accessibilityRole="header">
+            {t('welcome.title')}
+          </AppText>
+          <AppText variant="body" color="onSurfaceMuted">
+            {t('welcome.subtitle')}
+          </AppText>
+        </View>
+        {notice ? (
+          <AppText variant="body" color="warning" accessibilityRole="alert">
+            {t(NOTICES[notice] ?? 'auth.notice.ended')}
+          </AppText>
+        ) : null}
+        <View style={{ gap: spacing.sm }}>
+          <Button block label={t('welcome.getStarted')} onPress={() => navigation.navigate('SignUp')} />
+          <Button block variant="ghost" label={t('welcome.logIn')} onPress={() => navigation.navigate('LogIn')} />
+        </View>
       </View>
-    </SafeAreaView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1 },
-  button: { alignItems: 'center', justifyContent: 'center' },
+  fill: { flex: 1, justifyContent: 'flex-end' },
+  visual: { flex: 1, alignItems: 'flex-start', justifyContent: 'center' },
 });

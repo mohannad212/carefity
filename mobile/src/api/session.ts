@@ -26,6 +26,17 @@ export interface DeviceInfo {
   appVersion: string;
 }
 
+// The keychain on phones. The web target exists only for development (no keychain there), so
+// it keeps the session in memory: closing the tab signs out, and no token reaches localStorage.
+const memory = new Map<string, string>();
+const keychain = Platform.OS === 'web'
+  ? {
+      getItemAsync: async (key: string) => memory.get(key) ?? null,
+      setItemAsync: async (key: string, value: string) => { memory.set(key, value); },
+      deleteItemAsync: async (key: string) => { memory.delete(key); },
+    }
+  : SecureStore;
+
 const REFRESH_KEY = 'carefity.refresh_token';
 const DEVICE_KEY = 'carefity.device_id';
 
@@ -33,14 +44,14 @@ export function createSecureSession(): SessionStore {
   let access: string | null = null;
   return {
     accessToken: () => access,
-    refreshToken: () => SecureStore.getItemAsync(REFRESH_KEY),
+    refreshToken: () => keychain.getItemAsync(REFRESH_KEY),
     async save(tokens) {
-      await SecureStore.setItemAsync(REFRESH_KEY, tokens.refresh_token);
+      await keychain.setItemAsync(REFRESH_KEY, tokens.refresh_token);
       access = tokens.access_token;
     },
     async clear() {
       access = null;
-      await SecureStore.deleteItemAsync(REFRESH_KEY);
+      await keychain.deleteItemAsync(REFRESH_KEY);
     },
   };
 }
@@ -50,10 +61,10 @@ let device: Promise<DeviceInfo> | null = null;
 /** This install's device id, platform and app version; the id is created on first use. */
 export function deviceInfo(): Promise<DeviceInfo> {
   device ??= (async () => {
-    let id = await SecureStore.getItemAsync(DEVICE_KEY);
+    let id = await keychain.getItemAsync(DEVICE_KEY);
     if (!id) {
       id = newId();
-      await SecureStore.setItemAsync(DEVICE_KEY, id);
+      await keychain.setItemAsync(DEVICE_KEY, id);
     }
     return {
       id,
