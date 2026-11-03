@@ -1,24 +1,20 @@
-import { NavigationContainer } from '@react-navigation/native';
+// The navigation tree (prd/08 §2) on React Navigation 7 (U2). S1 has the Welcome screen only;
+// the auth, onboarding and tab stacks arrive with their steps.
+import React from 'react';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
-import { LoadingState, Screen } from '@/components/states';
-import { useAuth } from '@/store/AuthContext';
-import AppTabs from './AppTabs';
-import AuthStack from './AuthStack';
+import { WelcomeScreen } from '@/features/welcome/WelcomeScreen';
 
-// Auth gate: valid JWT in secure storage -> AppTabs/Home, else AuthStack/Login (07 §1).
-export default function RootNavigator() {
-  const { isAuthenticated, isRestoring } = useAuth();
+export type RootStackParamList = {
+  Welcome: undefined;
+};
 
-  // Secure store is read asynchronously, so on the first frame the session is
-  // unknown rather than absent. Rendering AuthStack here would flash the Login
-  // screen at a user who is already signed in.
-  if (isRestoring) {
-    return (
-      <Screen>
-        <LoadingState label="" />
-      </Screen>
-    );
-  }
+const Stack = createNativeStackNavigator<RootStackParamList>();
 
-  return <NavigationContainer>{isAuthenticated ? <AppTabs /> : <AuthStack />}</NavigationContainer>;
+export function RootNavigator() {
+  return (
+    <Stack.Navigator screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="Welcome" component={WelcomeScreen} />
+    </Stack.Navigator>
+  );
 }

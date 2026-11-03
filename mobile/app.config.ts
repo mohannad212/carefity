@@ -1,0 +1,29 @@
+// The app's native configuration (prd/08 §16). The bundle ids wait for the name's trademark
+// and domain checks (O12) before M8 registers them in the stores.
+import type { ExpoConfig } from 'expo/config';
+
+const config: ExpoConfig = {
+  name: 'Carefity',
+  slug: 'carefity',
+  version: '0.1.0',
+  orientation: 'portrait',
+  userInterfaceStyle: 'automatic', // dark mode from day one (prd/08 §9)
+  scheme: 'carefity', // carefity://today, carefity://coach, ... (prd/08 §2)
+  runtimeVersion: { policy: 'appVersion' }, // EAS Update compatibility (U14)
+  assetBundlePatterns: ['**/*'],
+  ios: {
+    supportsTablet: false,
+    bundleIdentifier: 'com.carefity.app',
+    infoPlist: {
+      NSCameraUsageDescription:
+        'Carefity uses the camera to photograph your meals so it can recognise the food and estimate the portion.',
+    },
+  },
+  android: {
+    package: 'com.carefity.app',
+    permissions: ['CAMERA'],
+  },
+  plugins: ['expo-secure-store', 'expo-sqlite', 'expo-localization'],
+};
+
+export default config;
