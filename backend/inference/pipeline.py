@@ -58,7 +58,8 @@ def analyze(
     started = time.perf_counter()
     rng = rng or random.Random()
     versions = {
-        task: {"id": str(v.id), "version": v.version} for task, v in models.versions.items()
+        task: {"id": str(v.id), "version": v.version, "taxonomy": v.taxonomy}
+        for task, v in models.versions.items()
     }
     out: dict[str, Any] = {
         "models": versions,

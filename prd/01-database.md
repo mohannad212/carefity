@@ -2255,6 +2255,13 @@ with measured numbers after launch.
 
 ## Resolved questions (owner accepted the defaults, 2026-11-02)
 
+- **`ml.recognition_event.top_k` is an object (M3, 2026-11-03):**
+  `{"model": [{label, p}] × 5, "shadow": {version_id, top_k} | null}`, so a shadow-tested
+  candidate's answer (prd/03 §10.3) sits next to the serving model's. Labels are the
+  classifier's own names; `predicted_label` holds the full key.
+- **`identity.app_user.ai_food_fallback` (M3, 2026-11-03):** the "Use AI to identify unusual
+  foods" setting, default on (migration 0006). `nutrition.cache_llm_label` is the owner function
+  that saves `llm/*` labels and their foods for the API.
 - **`ops.job.result` (M3, 2026-11-03).** §10.1 had nowhere to put what a job produced. The
   nullable `result jsonb` (migration 0003) holds a cron run's counts (prd/11 §6) and a job's
   `{resource, id}` for `GET /jobs/{id}` (prd/02 §5.14). The same migration gives `app_worker`

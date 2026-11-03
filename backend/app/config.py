@@ -109,6 +109,20 @@ class Settings(BaseSettings):
     # CI always sets it; the tests create and drop their own scratch database.
     test_database_url: str = ""
 
+    # ---- Recognition and the Claude fallback (prd/03 §3.5, §5, §12) ----
+    feature_recognition_fallback: bool = True
+    llm_fallback_enabled: bool = True
+    recog_llm_model: str = "claude-haiku-5-5"
+    recog_llm_timeout_s: float = 6.0
+    anthropic_api_key: str = ""
+    mixed_plate_min_regions: int = 3
+    llm_resolve_min_similarity: float = 0.45
+    # USD per million tokens, for ops.ai_usage_event (prd/13): Haiku 5.5 list prices.
+    llm_price_input: float = 0.10
+    llm_price_output: float = 0.50
+    llm_price_cache_read: float = 0.01
+    llm_price_cache_write: float = 0.125
+
     # ---- Object storage (app/storage.py): a folder in development, R2 on staging (O6) ----
     storage_backend: str = "local"
     storage_root: str = "./.data/storage"

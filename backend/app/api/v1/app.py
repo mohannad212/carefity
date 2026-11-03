@@ -26,7 +26,7 @@ from typing import Any
 import httpx
 from fastapi import FastAPI
 
-from app.api.v1 import auth, foods, me, meals, sync, system
+from app.api.v1 import auth, foods, me, meals, recognitions, sync, system
 from app.api.v1.idempotency import IdempotencyMiddleware
 from app.api.v1.middleware import (
     AppVersionMiddleware,
@@ -41,6 +41,10 @@ from app.core.problems import install_problem_handlers
 from app.db.session import Database
 from app.identity.oauth import OAuthClient
 from app.nutrition.off_live import OffClient
+from app.recognition.fallback_llm import FallbackClient
+from app.recognition.inference_client import InferenceClient
+from app.storage import Storage
+from app.storage import from_settings as storage_from_settings
 
 ROUTERS = (
     system.router,
@@ -51,6 +55,7 @@ ROUTERS = (
     foods.meta_router,
     meals.router,
     sync.router,
+    recognitions.router,
 )
 
 
@@ -61,8 +66,17 @@ def install_v1(
     add_request_id: bool = True,
     oauth: OAuthClient | None = None,
     off_client: OffClient | None = None,
+    inference: InferenceClient | None = None,
+    llm_fallback: FallbackClient | None = None,
+    storage: Storage | None = None,
 ) -> None:
     app.state.database = database
+    app.state.inference = inference or InferenceClient(httpx.Client())
+    # None when no Anthropic key is configured: the fallback reports "unavailable".
+    app.state.fallback = (
+        llm_fallback if llm_fallback is not None else FallbackClient.from_settings()
+    )
+    app.state.storage = storage or storage_from_settings()
     app.state.oauth = oauth or OAuthClient(httpx.Client())
     app.state.off_client = off_client or OffClient(httpx.Client())
     for router in ROUTERS:
@@ -86,8 +100,14 @@ def install_v1(
 
 
 def create_v1_app(
-    database: Database, oauth: OAuthClient | None = None, off_client: OffClient | None = None
+    database: Database,
+    oauth: OAuthClient | None = None,
+    off_client: OffClient | None = None,
+    inference: InferenceClient | None = None,
+    llm_fallback: FallbackClient | None = None,
+    storage: Storage | None = None,
 ) -> FastAPI:
     app = FastAPI(title="Carefity API", version="1.0.0")
-    install_v1(app, database, oauth=oauth, off_client=off_client)
+    install_v1(app, database, oauth=oauth, off_client=off_client, inference=inference,
+               llm_fallback=llm_fallback, storage=storage)  # fmt: skip
     return app

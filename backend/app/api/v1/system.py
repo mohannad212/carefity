@@ -96,6 +96,7 @@ def meta_config(request: Request, response: Response) -> Any:
             "depth_arcore": settings.feature_depth_arcore,
             "rewarded_ads": settings.feature_rewarded_ads,
             "barcode": settings.feature_barcode,
+            "recognition_fallback": settings.feature_recognition_fallback,
         },
         plan_limits=_plan_limits(database(request)),
         support_email=settings.support_email,

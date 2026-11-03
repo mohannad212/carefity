@@ -54,7 +54,8 @@ QUOTA_ZONE_HOLD = timedelta(hours=24)
 
 USER_ROW = text("""
     SELECT id, email, email_verified_at, display_name, birth_date, sex, height_cm, timezone,
-           quota_timezone, quota_tz_changed_at, locale, unit_system, created_at, row_version
+           quota_timezone, quota_tz_changed_at, locale, unit_system, ai_food_fallback,
+           created_at, row_version
       FROM identity.app_user WHERE id = :u
     """)
 
@@ -80,6 +81,7 @@ def _user_json(row: Any) -> dict[str, Any]:
         "timezone": row.timezone,
         "locale": row.locale,
         "unit_system": row.unit_system,
+        "ai_food_fallback": row.ai_food_fallback,
         "created_at": row.created_at.astimezone(UTC).isoformat().replace("+00:00", "Z"),
         "row_version": row.row_version,
     }
