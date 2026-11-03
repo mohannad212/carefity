@@ -407,7 +407,7 @@ def _summary(engine: Engine, user_id: uuid.UUID, day: date) -> tuple:
 
 def test_db7_ten_parallel_meal_saves_add_up_exactly(engine: Engine, committed_user):
     user_id, food_id = committed_user
-    start = threading.Barrier(10)
+    start = threading.Barrier(10, timeout=15)
 
     def save(kcal: int) -> Callable[[], None]:
         def job() -> None:
