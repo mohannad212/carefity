@@ -5,6 +5,7 @@ FR-N6. Open Food Facts is a fake behind httpx's MockTransport that counts every 
 
 import json
 import time
+from datetime import UTC, datetime
 
 import httpx
 import pytest
@@ -14,6 +15,7 @@ from app.api.v1.app import create_v1_app
 from app.config import settings
 from app.core.uuid7 import new_id
 from app.jobs import HANDLERS
+from app.nutrition import off_live
 from app.nutrition.off_live import OffClient
 from app.worker import WorkerContext, run_once
 from tests.api.conftest import app_client, wipe_users
@@ -145,9 +147,13 @@ def test_open_food_facts_being_down_is_a_404_not_an_error(setup):
     assert len(_retry_jobs(db)) == 1
 
 
-def test_fr_n6_the_live_budget_holds_under_100_unknown_barcodes_a_minute(setup):
+def test_fr_n6_the_live_budget_holds_under_100_unknown_barcodes_a_minute(setup, monkeypatch):
     """100 unknown barcodes inside one minute: never more than 10 live calls (prd/03 §13)."""
     client, headers, fake, _ = setup
+    # The budget counts per clock minute; on the real clock a run that crosses a minute boundary
+    # rightly gets 10 + 10. Pin every lookup to one minute so the test is about the budget.
+    take_budget, minute = off_live.take_budget, datetime(2026, 11, 3, 12, 0, 30, tzinfo=UTC)
+    monkeypatch.setattr(off_live, "take_budget", lambda conn, now=None: take_budget(conn, minute))
     codes = [_ean13(f"400000000{i:03d}") for i in range(100)]
     statuses = {client.get(f"/v1/foods/barcode/{c}", headers=headers).status_code for c in codes}
     assert statuses == {404}
