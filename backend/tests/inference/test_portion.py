@@ -494,6 +494,9 @@ def test_no_class_gives_an_absurd_mass_for_a_normal_footprint():
         assert 20.0 <= grams <= 900.0, f"{cls}: {grams:.0f} g for a 150 cm2 footprint"
 
 
+PORTION = Path(__file__).resolve().parents[2] / "inference" / "ml" / "portion"
+
+
 def test_no_duplicate_keys_in_the_lookup_tables():
     """A repeated key silently keeps the last value and drops the earlier one.
 
@@ -503,11 +506,9 @@ def test_no_duplicate_keys_in_the_lookup_tables():
     duplicate is already gone and unobservable.
     """
     for module_path in (
-        Path("app/ml/portion/densities.py"),
-        Path("app/ml/portion/shape_priors.py"),
+        PORTION / "densities.py",
+        PORTION / "shape_priors.py",
     ):
-        if not module_path.exists():  # pragma: no cover - layout guard
-            pytest.skip(f"{module_path} not found from the test's cwd")
         for node in ast.walk(ast.parse(module_path.read_text())):
             if not isinstance(node, ast.Dict):
                 continue

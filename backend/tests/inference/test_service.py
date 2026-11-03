@@ -271,3 +271,16 @@ def test_the_api_process_never_imports_torch():
     out = subprocess.run([sys.executable, "-c", code], cwd=BACKEND, capture_output=True, text=True,
                          check=True)  # fmt: skip
     assert out.stdout.split() == ["False", "False"]
+
+
+def test_r10_no_model_registers_without_a_dataset_manifest(models_db):
+    from scripts.register_model import register
+
+    db, storage = models_db
+    with pytest.raises(SystemExit, match="R10"):
+        register(
+            db, storage, "food_classifier", "no-manifest", b"x", {}, "training/manifests/none.json"
+        )
+    with db.engine.connect() as conn:
+        assert conn.execute(text("SELECT count(*) FROM ml.model_version "
+                                 "WHERE version = 'no-manifest'")).scalar() == 0  # fmt: skip
