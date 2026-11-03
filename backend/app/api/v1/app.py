@@ -26,7 +26,7 @@ from typing import Any
 import httpx
 from fastapi import FastAPI
 
-from app.api.v1 import auth, foods, me, system
+from app.api.v1 import auth, foods, me, meals, sync, system
 from app.api.v1.idempotency import IdempotencyMiddleware
 from app.api.v1.middleware import (
     AppVersionMiddleware,
@@ -49,6 +49,8 @@ ROUTERS = (
     foods.router,
     foods.nutrition_router,
     foods.meta_router,
+    meals.router,
+    sync.router,
 )
 
 
