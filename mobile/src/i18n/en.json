@@ -5,7 +5,7 @@
   "welcome": {
     "title": "Eat, train and recover with a coach that knows you",
     "subtitle": "Photograph a meal and it's logged. Your plan adapts every week.",
-    "getStarted": "Get started",
+    "getStarted": "Create an account",
     "logIn": "I already have an account"
   },
   "ring": {
@@ -62,5 +62,101 @@
   },
   "sheet": {
     "close": "Close"
+  },
+  "field": {
+    "show": "Show",
+    "hide": "Hide",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password"
+  },
+  "auth": {
+    "back": "Back",
+    "continue": "Continue",
+    "field": {
+      "name": "Your first name",
+      "email": "Email",
+      "password": "Password",
+      "passwordHelp": "At least {{min}} characters. A short phrase works well."
+    },
+    "signUp": {
+      "title": "Create your account",
+      "subtitle": "Three short steps. You can change everything later in Settings."
+    },
+    "age": {
+      "title": "When were you born?",
+      "subtitle": "Carefity is for adults 18 and over. We use your age to set safe targets.",
+      "day": "Day",
+      "month": "Month",
+      "year": "Year"
+    },
+    "refused": {
+      "title": "Carefity is for adults",
+      "body": "You need to be 18 or older to use Carefity. Nothing you entered was saved or sent.",
+      "back": "Back to the start"
+    },
+    "consents": {
+      "title": "Before we start",
+      "subtitle": "Carefity needs these three to work. Each one is separate, and you can read the documents in Settings.",
+      "terms": {
+        "label": "I agree to the Terms of Service",
+        "detail": "Version {{version}}"
+      },
+      "privacy": {
+        "label": "I've read the Privacy Policy",
+        "detail": "Version {{version}}"
+      },
+      "health_data": {
+        "label": "Process my health data",
+        "detail": "Food, body and training data is health data. Carefity uses it only to coach you. Version {{version}}"
+      },
+      "allRequired": "Tick all three to create your account.",
+      "create": "Create account"
+    },
+    "logIn": {
+      "title": "Welcome back",
+      "submit": "Log in",
+      "forgot": "Forgot password?"
+    },
+    "forgot": {
+      "title": "Reset your password",
+      "subtitle": "We'll email you a link to choose a new one.",
+      "send": "Send link",
+      "sentTitle": "Check your email",
+      "sentBody": "If there's an account for {{email}}, a reset link is on its way. It works for one hour."
+    },
+    "notice": {
+      "reused": "For your security, you were signed out. Log in again.",
+      "ended": "Your session ended. Log in again.",
+      "deleting": "This account is being deleted. Contact support if that's a mistake."
+    },
+    "error": {
+      "network": "Can't reach Carefity. Check your connection and try again.",
+      "generic": "Something went wrong. Try again in a moment.",
+      "invalidCredentials": "That email and password don't match an account.",
+      "emailTaken": "There's already an account with this email. Log in instead.",
+      "passwordShort": "Use at least {{min}} characters.",
+      "passwordCommon": "That password is too common. Try a short phrase instead.",
+      "ageRestricted": "Carefity is for adults 18 and over.",
+      "rateLimited": "Too many tries. Wait {{minutes}} min and try again.",
+      "deletionPending": "This account is being deleted. Contact support if that's a mistake.",
+      "consentsOutdated": "Our documents were just updated. Tick the boxes again to agree to the new versions.",
+      "invalid": {
+        "displayName": "Enter your first name.",
+        "email": "Enter an email address like name@example.com.",
+        "password": "Check your password.",
+        "birthDate": "Enter a real date, like 14 / 03 / 1994."
+      }
+    }
+  },
+  "home": {
+    "hello": "Hi, {{name}}",
+    "helloAnon": "You're signed in",
+    "soon": "Today, logging and your plan arrive in the next steps of this build.",
+    "signOut": "Sign out",
+    "unsyncedTitle": "Changes not synced yet",
+    "unsyncedBody_one": "{{count}} change on this phone hasn't reached Carefity yet. Signing out deletes it.",
+    "unsyncedBody_other": "{{count}} changes on this phone haven't reached Carefity yet. Signing out deletes them.",
+    "stay": "Stay signed in",
+    "signOutAnyway": "Sign out anyway"
   }
 }

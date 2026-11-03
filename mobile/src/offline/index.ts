@@ -59,3 +59,20 @@ export function startOffline(queryClient: QueryClient): Promise<Offline> {
   })();
   return runtime;
 }
+
+/** Unsynced changes on this phone, for the sign-out warning. */
+export async function unsyncedChanges(): Promise<number> {
+  if (!runtime) return 0;
+  const { outbox } = await runtime;
+  const health = await outbox.health();
+  return health.pending + health.conflicts + health.failed;
+}
+
+/** Sign-out: stop syncing and delete everything of this account on the phone (prd/08 §4.6). */
+export async function stopOffline(): Promise<void> {
+  if (!runtime) return;
+  const { outbox, engine } = await runtime;
+  runtime = null;
+  engine.stop();
+  await outbox.clear();
+}

@@ -8,18 +8,13 @@ import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { api } from '@/api/client';
 import { connectQueryLifecycle, createQueryClient, persistOptions } from '@/api/queryClient';
+import { linking } from '@/navigation/linking';
 import { RootNavigator } from '@/navigation/RootNavigator';
-import { startOffline } from '@/offline';
+import { followServerSignOut, restoreSession } from '@/features/auth/store';
 import { ThemeProvider, useTheme } from '@/theme';
 import { useAppFonts } from '@/theme/fonts';
 
-// The full map arrives with the screens (prd/08 §2); the gallery exists in development only.
-const linking = {
-  prefixes: ['carefity://'],
-  config: { screens: { Welcome: '', ...(__DEV__ ? { Gallery: 'gallery' } : {}) } },
-};
 
 function Themed() {
   const theme = useTheme();
@@ -43,8 +38,10 @@ connectQueryLifecycle();
 export default function App() {
   const fontsReady = useAppFonts();
   useEffect(() => {
-    // A returning user syncs from the start; sign-in (S5) starts it for a new session.
-    void api.session.refreshToken().then((token) => (token ? startOffline(queryClient) : null));
+    // A returning user is signed in from the keychain (and syncs); a session the server ends
+    // returns them to Welcome.
+    void restoreSession(queryClient);
+    return followServerSignOut(queryClient);
   }, []);
   if (!fontsReady) return null; // the native splash stays up meanwhile
   return (

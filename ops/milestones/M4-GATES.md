@@ -19,7 +19,7 @@ Scope: everything in prd/15 M4 and `M4-plan.md` S1-S8 is built, tested, and eith
   EXPECT: GATE_G3_OK
   CWD: mobile
 
-- [ ] G4: CI (mobile, backend, api-contract) is green on every M4 pull request so far, #24 to #26
+- [x] G4: CI (mobile, backend, api-contract) is green on every M4 pull request so far, #24 to #26
   CHECK: for pr in 24 25 26; do out=$(gh pr checks $pr --repo mohannad212/carefity 2>&1); echo "$out" | grep -qE "pass" || exit 1; echo "$out" | grep -qE "fail|pending" && exit 1; done; echo GATE_G4_OK
   EXPECT: GATE_G4_OK
 
@@ -28,9 +28,14 @@ Scope: everything in prd/15 M4 and `M4-plan.md` S1-S8 is built, tested, and eith
   EXPECT: GATE_G5_OK
   CWD: mobile
 
+- [ ] G6: S5, prd/08 §2-§3, prd/02 §4.4 - sign up and log in: the sign-up flow (name, email, password; birth date; the three required consents at the versions `/meta/config` names) sends one `POST /auth/register`; under 18 is refused on the phone with nothing sent; a retried register that gets `EMAIL_TAKEN` logs in with the same credentials; each server error lands on its field or as a plain message; log in, forgot password; a returning user is signed in from the keychain with no network; signing out (or a sign-out code from S2) clears the session, the cache and the outbox, after a warning when changes are unsynced; every auth screen has 44 pt targets and no literal strings
+  CHECK: npx jest --ci tests/auth && echo GATE_G6_OK
+  EXPECT: GATE_G6_OK
+  CWD: mobile
+
 ## Evidence (2026-11-03, owner-approved CHECKs, run on `feat/m4-s3-outbox`)
 
 - G1: GATE_G1_OK (4 suites, 62 tests)
 - G2: GATE_G2_OK (2 suites, 30 tests)
 - G3: GATE_G3_OK (tsc, eslint, 101 Jest tests, types current, iOS Metro export)
-- G4: open. It passed on #24, #25 and #26 with #26 at 40680d8; pushing this ledger to #26 started a new run, so G4 is re-run once that CI finishes.
+- G4: GATE_G4_OK (re-run 2026-11-03 after the #26 run finished; #24-#27 then merged into main)
