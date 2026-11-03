@@ -42,7 +42,14 @@ from app.db.session import Database
 from app.identity.oauth import OAuthClient
 from app.nutrition.off_live import OffClient
 
-ROUTERS = (system.router, auth.router, me.router, foods.router)
+ROUTERS = (
+    system.router,
+    auth.router,
+    me.router,
+    foods.router,
+    foods.nutrition_router,
+    foods.meta_router,
+)
 
 
 def install_v1(

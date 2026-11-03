@@ -688,6 +688,16 @@ training/taxonomy/world_v1.yaml · training/manifests/ · training/reports/
     itself still can't create shared foods (row-level security).
   - The first full run of the ~8 GB export is the staging cron (the owner approved the USDA
     downloads only); M3 proves the importer on fixtures.
+- **What §8's ranking means in code (M3, 2026-11-03).**
+  - "FNDDS when an equivalent lab food exists" is an FNDDS row whose head (the name before
+    the first comma) matches a lab row in the same results.
+  - A query "contains a brand" when one of its 1–3 word runs equals an imported brand,
+    compared without case, accents or punctuation ("uncle bens" names "Uncle Ben's").
+  - `word_similarity` scores every name containing the query at 1.0, so ties were decided by
+    id. A name whose head is the query or its plural now comes first ("Apples, raw" for
+    "apple"), then the score, then names starting with the query, generic rows before baby
+    food and restaurant items, and shorter names (migration 0004). Measured on the real USDA
+    import: p95 18 ms.
 - **FNDDS uses nutrient numbers, not ids.** Its `food_nutrient.csv` writes 208 for energy where
   the other datasets write 1008; the importer translates through `nutrient.csv`, using whole
   numbers only (205.2, carbohydrate by summation, isn't 205).
