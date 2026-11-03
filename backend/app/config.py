@@ -259,6 +259,11 @@ class Settings(BaseSettings):
     recommendation_cache_hours: int = 6
 
     # ---- Carefity /v1 API (prd/02) ----
+    # Access-token keys (prd/02 §4.1): JSON {kid: secret}. New tokens are signed with
+    # jwt_signing_kid; every listed key verifies, so a key can be rotated without signing
+    # anyone out. The default is for local development only; production sets both.
+    jwt_keys: str = '{"dev-1": "dev-only-signing-key-change-me-32-bytes!!"}'
+    jwt_signing_kid: str = "dev-1"
     # Minimum and latest app versions per platform (prd/02 §9.2): a request below the
     # minimum gets 426. Raised only for a security fix or an API version removal.
     min_version_ios: str = "1.0.0"

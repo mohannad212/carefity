@@ -1188,6 +1188,11 @@ small by design (no masks, only bounding boxes).
 
 ## Resolved questions
 
+- **A password reset also clears that email's login rate-limit bucket (found by the M2 tests,
+  2026-11-02).** §4.3 says a reset clears the account lock, but the per-email bucket (5 per
+  15 minutes) kept the user out for up to 15 more minutes after proving they own the
+  mailbox. A successful reset now sets that bucket's count to 0. The per-IP bucket stays.
+
 None were open when this file was written. Every choice above follows from `00` §4/§17 and
 `01`. New questions found while building go here first, before any code.
 
