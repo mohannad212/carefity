@@ -49,6 +49,8 @@ def empty_catalogue(db: Database) -> None:
         conn.execute(text("DELETE FROM identity.app_user"))
         conn.execute(text("DELETE FROM nutrition.food"))
         conn.execute(text("DELETE FROM ml.label WHERE taxonomy <> 'food101'"))
+        conn.execute(text("DELETE FROM ops.job"))
+        conn.execute(text("DELETE FROM ops.rate_limit"))
 
 
 @pytest.fixture

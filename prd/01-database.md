@@ -2255,6 +2255,11 @@ with measured numbers after launch.
 
 ## Resolved questions (owner accepted the defaults, 2026-11-02)
 
+- **`ops.job.result` (M3, 2026-11-03).** §10.1 had nowhere to put what a job produced. The
+  nullable `result jsonb` (migration 0003) holds a cron run's counts (prd/11 §6) and a job's
+  `{resource, id}` for `GET /jobs/{id}` (prd/02 §5.14). The same migration gives `app_worker`
+  Postgres 17's `MAINTAIN` on `nutrition.food` and `food_barcode`, so the import can run
+  `ANALYZE` without owning the tables.
 - **A food may hold up to 910 kcal per 100 g (M3, 2026-11-03).** USDA lists pure fats at
   902 kcal per 100 g (9.02 kcal per gram of fat), so §5.1's `kcal BETWEEN 0 AND 900` rejected
   real lab values. Migration `0002_food_kcal_limit` sets 910, which still catches a value typed

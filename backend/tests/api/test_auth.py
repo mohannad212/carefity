@@ -3,7 +3,6 @@ Email and password authentication (M2 S2): API-2 (the session lifecycle), API-3 
 and equal timing) and API-14 (rate limits shared across instances). prd/02 §4, §8; prd/14 §4.
 """
 
-import statistics
 import time
 import uuid
 from datetime import UTC, date, datetime, timedelta
@@ -401,7 +400,9 @@ def test_api3_a_missing_email_costs_the_same_time_as_a_wrong_password(client):
     for i in range(4):  # under each bucket's limit
         real.append(timed("sam@example.com") if i % 2 == 0 else timed("sam@example.com"))
         missing.append(timed(f"ghost{i}@example.com"))
-    ratio = statistics.median(missing) / statistics.median(real)
+    # The fastest of each: noise on a shared CI runner only ever adds time, so the minimum is
+    # the closest to the real cost (the median of four flaked at 0.799 on CI).
+    ratio = min(missing) / min(real)
     assert 0.8 <= ratio <= 1.2, (real, missing)
 
 

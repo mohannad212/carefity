@@ -109,6 +109,16 @@ class Settings(BaseSettings):
     # CI always sets it; the tests create and drop their own scratch database.
     test_database_url: str = ""
 
+    # ---- Open Food Facts (prd/03 §7, prd/02 §5.6) ----
+    off_base_url: str = "https://world.openfoodfacts.org"
+    # Their API asks every app to identify itself; set the contact address before launch.
+    off_user_agent: str = "Carefity/0.1 (nutrition app; barcode lookups)"
+    # One global budget for live lookups, below their 15 reads per minute per IP.
+    off_live_per_min: int = 10
+    off_live_timeout_s: float = 3.0
+    # A barcode that wasn't found is looked up again in the background after this long.
+    off_retry_after_s: int = 600
+
     # ---- USDA FoodData Central (M5; see 08 §5-6) ----
     usda_api_key: str = ""
     usda_base_url: str = "https://api.nal.usda.gov/fdc/v1"

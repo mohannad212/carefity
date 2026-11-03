@@ -677,6 +677,17 @@ training/taxonomy/world_v1.yaml · training/manifests/ · training/reports/
   below zero (raw chicken: −0.47 g); values between −1 and 0 are stored as 0. Foundation is
   pinned to the 2026-04-30 release, because the 2026-10-29 Foundation zip ships without
   `food.csv` and `food_nutrient.csv` (`scripts/fetch_usda.sh`).
+- **How the Open Food Facts import keeps its promises (M3, 2026-11-03).**
+  - A "flagged" product (energy 25–50% away from 4p + 4c + 9f) is stored with
+    `quality = 'estimate'` instead of `'label'`, so search ranks it like other estimates.
+  - "Missing from 3 consecutive imports" uses the import history in the `cron:off_import`
+    job rows (their `result.release`): every imported row carries its import's start time
+    in `source_version`.
+  - A product found by the live lookup is saved through `nutrition.save_off_product`, an
+    owner function that can only insert an Open Food Facts product and its barcode. The API
+    itself still can't create shared foods (row-level security).
+  - The first full run of the ~8 GB export is the staging cron (the owner approved the USDA
+    downloads only); M3 proves the importer on fixtures.
 - **FNDDS uses nutrient numbers, not ids.** Its `food_nutrient.csv` writes 208 for energy where
   the other datasets write 1008; the importer translates through `nutrient.csv`, using whole
   numbers only (205.2, carbohydrate by summation, isn't 205).
