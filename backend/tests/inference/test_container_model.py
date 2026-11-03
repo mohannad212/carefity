@@ -27,8 +27,8 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from app.ml.portion import PortionEstimator, describe_scale_source
-from app.ml.portion.container_model import (
+from inference.ml.portion import PortionEstimator, describe_scale_source
+from inference.ml.portion.container_model import (
     DEFAULT_LABEL_TO_PRIOR,
     RimAreaDetector,
     TrainedContainerModel,
@@ -236,7 +236,7 @@ def _plate_scene(plate_rgb=(240, 240, 240), bg=(70, 72, 75), size=(400, 400)):
 
 def test_surface_growth_finds_the_plate_around_the_food():
     """The mechanism works where its assumption holds: a uniform plate around food."""
-    from app.ml.portion.container_model import SurfaceGrowthRimDetector
+    from inference.ml.portion.container_model import SurfaceGrowthRimDetector
 
     img, food = _plate_scene()
     found = SurfaceGrowthRimDetector().detect_ellipse(img, food_mask=food)
@@ -249,7 +249,7 @@ def test_surface_growth_finds_the_plate_around_the_food():
 
 def test_surface_growth_needs_a_food_seed():
     """Without a seed there is nothing to grow from — it must have no opinion."""
-    from app.ml.portion.container_model import SurfaceGrowthRimDetector
+    from inference.ml.portion.container_model import SurfaceGrowthRimDetector
 
     img, _ = _plate_scene()
     assert SurfaceGrowthRimDetector().detect_ellipse(img, food_mask=None) is None
@@ -262,7 +262,7 @@ def test_surface_growth_rejects_a_region_that_runs_off_the_frame():
     estimator falls to the honest wide band. A region touching several frame edges
     is the background, and was what made the countertop a ruler before the audit.
     """
-    from app.ml.portion.container_model import SurfaceGrowthRimDetector
+    from inference.ml.portion.container_model import SurfaceGrowthRimDetector
 
     # Plate colour == background colour: growth cannot stop at the rim.
     img, food = _plate_scene(plate_rgb=(70, 72, 75), bg=(70, 72, 75))
@@ -271,7 +271,7 @@ def test_surface_growth_rejects_a_region_that_runs_off_the_frame():
 
 def test_chained_rim_detector_is_strictly_additive():
     """The fallback must never change a rim the primary already resolved."""
-    from app.ml.portion.container_model import ChainedRimDetector
+    from inference.ml.portion.container_model import ChainedRimDetector
 
     class Primary:
         def detect_ellipse(self, image, food_mask=None):
@@ -295,7 +295,7 @@ def test_chained_rim_detector_is_strictly_additive():
 
 
 def test_chained_rim_detector_survives_a_raising_detector():
-    from app.ml.portion.container_model import ChainedRimDetector
+    from inference.ml.portion.container_model import ChainedRimDetector
 
     class Boom:
         def detect_ellipse(self, image, food_mask=None):

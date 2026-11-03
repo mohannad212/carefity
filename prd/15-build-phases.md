@@ -415,6 +415,7 @@ other specs.
 |---|---|---|
 | 2026-11-02 | How much belongs in M0? | **Only the repository and the backend CI.** The owner asked that anything able to wait goes to the phase that first needs it. Each moved item is listed under M0 and added to M1, M3, M4, M8 or M9. Staging moves to M3 because M3 adds the second service (`inference`) and the first AI key, so that's when a deployed environment starts to matter. |
 | 2026-11-02 | Do the GP2 partner's files come across? | **Yes, all of the GP2 code is carried over** (owner's decision). The condition is that M4 redesigns the mobile UI/UX, and the lawyer reviews the partner's code before launch. This replaces the earlier "owner's code only" rule in S1b. |
+| 2026-11-03 | What happens to GP2's `/api/v1` recognition, nutrition and meal routes? | **Retired in M3.** They ran PyTorch in the web process (F18) and called USDA at request time (R7); `/v1` replaces them. The GP2 mobile app loses those screens until M4 rebuilds it on `/v1`. GP2's auth, users, meta and recommendation routes stay until M4. |
 | 2026-11-02 | Product name | **Carefity** (`00` Q1). The trademark search and domain (O12) still have to clear before M8 creates bundle IDs. |
 
 ## DISCUSSION / DEFENSE QUESTIONS

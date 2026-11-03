@@ -23,7 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from PIL import Image  # noqa: E402
 
 from app.config import settings  # noqa: E402
-from app.ml.portion.reference_detector import CardReferenceDetector  # noqa: E402
+from inference.ml.portion.reference_detector import CardReferenceDetector  # noqa: E402
 
 IMAGES = Path(__file__).resolve().parents[1] / "data" / "weighed" / "images"
 

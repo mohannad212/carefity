@@ -17,10 +17,9 @@ dependencies = [
   "bcrypt==4.0.1",                     # passlib 1.7.4 breaks on bcrypt>=4.1 (removed __about__)
   "httpx",
   "python-multipart",
-  "torch>=2.2",
-  "torchvision",
-  "opencv-python-headless>=4.9",
   "pillow>=10",
+  "numpy>=1.26",                       # image checks in the API (app/recognition/quality.py)
+  "boto3>=1.34",                       # Cloudflare R2 object storage (app/storage.py)
   "uuid-utils>=0.11",                  # UUIDv7 primary keys (prd/01 §2.2) until Python 3.14's uuid.uuid7()
   "structlog>=25.1",                   # JSON logs with a request id (prd/11 §7)
   "argon2-cffi>=23.1",                 # Argon2id passwords (prd/02 §4.2; replaces passlib, F21)
@@ -28,6 +27,13 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# The inference service only (backend/inference/, prd/11 §4): the API image installs none of
+# this, so a web worker never carries a model (F18).
+inference = [
+  "torch>=2.2",
+  "torchvision",
+  "opencv-python-headless>=4.9",
+]
 # The checkers are pinned so CI and local runs judge the code with the same rules.
 dev = [
   "ruff==0.17.3",
@@ -44,7 +50,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
-include = ["app*"]
+include = ["app*", "inference*"]
 
 [tool.black]
 line-length = 100
@@ -81,7 +87,7 @@ plugins = []
 # imports torch). We still type-check our own code; we just don't follow into
 # these third-party packages.
 [[tool.mypy.overrides]]
-module = ["numpy.*", "torch.*", "torchvision.*", "PIL.*", "cv2.*"]
+module = ["numpy.*", "torch.*", "torchvision.*", "PIL.*", "cv2.*", "boto3.*"]
 follow_imports = "skip"
 follow_imports_for_stubs = true
 

@@ -24,8 +24,8 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from app.ml.portion import PortionEstimator, describe_scale_source
-from app.ml.portion.reference_detector import (
+from inference.ml.portion import PortionEstimator, describe_scale_source
+from inference.ml.portion.reference_detector import (
     DEFAULT_COCO_TO_REFERENCE,
     CocoReferenceDetector,
     _box_diagonal,
@@ -138,8 +138,8 @@ def test_reference_table_lists_only_detectable_classes():
     the kind of claim a report reader checks. Detectable now means: the COCO
     detector's cutlery, plus `credit_card` via the geometric card detector.
     """
-    from app.ml.portion import reference_sizes as rs
-    from app.ml.portion.reference_detector import DEFAULT_COCO_TO_REFERENCE
+    from inference.ml.portion import reference_sizes as rs
+    from inference.ml.portion.reference_detector import DEFAULT_COCO_TO_REFERENCE
 
     detectable = set(DEFAULT_COCO_TO_REFERENCE.values()) | {"credit_card"}
     assert set(rs.REFERENCE_SIZES) == detectable
@@ -147,7 +147,7 @@ def test_reference_table_lists_only_detectable_classes():
 
 def test_unimplemented_references_are_documented_but_unreachable():
     """The rejected references stay documented, but can never resolve a scale."""
-    from app.ml.portion import reference_sizes as rs
+    from inference.ml.portion import reference_sizes as rs
 
     assert set(rs.UNIMPLEMENTED_REFERENCES) == {"smartphone", "coin", "chopsticks", "hand"}
     for name, (size, reason) in rs.UNIMPLEMENTED_REFERENCES.items():
@@ -169,7 +169,7 @@ def _card_image(long_px, size=(1200, 900), bg=(90, 95, 100), fill=(235, 235, 240
     """
     from PIL import ImageDraw
 
-    from app.ml.portion.reference_detector import CARD_RATIO
+    from inference.ml.portion.reference_detector import CARD_RATIO
 
     img = Image.new("RGB", size, bg)
     x, y = at
@@ -180,7 +180,7 @@ def _card_image(long_px, size=(1200, 900), bg=(90, 95, 100), fill=(235, 235, 240
 
 def test_card_ratio_is_the_iso_figure():
     """85.60 x 53.98 mm (ISO/IEC 7810 ID-1) — the value the whole detector keys on."""
-    from app.ml.portion.reference_detector import CARD_LONG_MM, CARD_RATIO
+    from inference.ml.portion.reference_detector import CARD_LONG_MM, CARD_RATIO
 
     assert CARD_LONG_MM == 85.60
     assert CARD_RATIO == pytest.approx(1.5857, abs=1e-4)
@@ -188,7 +188,7 @@ def test_card_ratio_is_the_iso_figure():
 
 def test_card_detector_measures_the_long_edge():
     """A card of known pixel size is measured to within a few percent."""
-    from app.ml.portion.reference_detector import CardReferenceDetector
+    from inference.ml.portion.reference_detector import CardReferenceDetector
 
     det = CardReferenceDetector()
     found = det.detect(_card_image(200))
@@ -201,7 +201,7 @@ def test_card_detector_measures_the_long_edge():
 def test_card_below_the_pixel_floor_is_rejected():
     """Under 80 px a card is too coarse to be a useful ruler — and is where the
     false positives live. Rejecting is correct: the pipeline falls to the next rung."""
-    from app.ml.portion.reference_detector import CardReferenceDetector
+    from inference.ml.portion.reference_detector import CardReferenceDetector
 
     assert CardReferenceDetector().detect(_card_image(60)) == []
 
@@ -215,7 +215,7 @@ def test_non_card_rectangle_is_rejected():
     """
     from PIL import ImageDraw
 
-    from app.ml.portion.reference_detector import CardReferenceDetector
+    from inference.ml.portion.reference_detector import CardReferenceDetector
 
     img = Image.new("RGB", (1200, 900), (90, 95, 100))
     long_px = 200
@@ -226,7 +226,7 @@ def test_non_card_rectangle_is_rejected():
 
 def test_card_detector_never_raises_on_junk_input():
     """A detector failure must degrade to no-reference, never fail /recognise."""
-    from app.ml.portion.reference_detector import CardReferenceDetector
+    from inference.ml.portion.reference_detector import CardReferenceDetector
 
     assert CardReferenceDetector().detect(Image.new("RGB", (4, 4), (0, 0, 0))) == []
     assert CardReferenceDetector().detect(Image.new("L", (64, 64), 128)) == []
@@ -239,7 +239,7 @@ def test_card_outranks_a_fork_when_both_are_present():
     (and therefore ~20% mass error), so when both are in frame the card must be
     the one that sets the scale.
     """
-    from app.ml.portion.reference_detector import CompositeReferenceDetector
+    from inference.ml.portion.reference_detector import CompositeReferenceDetector
 
     class Stub:
         def __init__(self, dets):
@@ -259,7 +259,7 @@ def test_card_outranks_a_fork_when_both_are_present():
 
 def test_composite_survives_one_detector_failing():
     """A broken detector must not silence the working one."""
-    from app.ml.portion.reference_detector import CompositeReferenceDetector
+    from inference.ml.portion.reference_detector import CompositeReferenceDetector
 
     class Boom:
         def detect(self, image):
@@ -281,7 +281,7 @@ def test_card_detector_finds_no_card_in_the_weighed_photos():
     means a threshold was loosened and a confidently wrong ruler is back.
     """
     from app.config import settings
-    from app.ml.portion.reference_detector import CardReferenceDetector
+    from inference.ml.portion.reference_detector import CardReferenceDetector
 
     images = Path(__file__).resolve().parents[1] / "data" / "weighed" / "images"
     photos = sorted(images.glob("*.jpg"))
