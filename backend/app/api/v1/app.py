@@ -22,6 +22,7 @@ from __future__ import annotations
 
 from typing import Any
 
+import httpx
 from fastapi import FastAPI
 
 from app.api.v1 import auth, system
@@ -34,6 +35,7 @@ from app.config import settings
 from app.core.logging import RequestIdMiddleware
 from app.core.problems import install_problem_handlers
 from app.db.session import Database
+from app.identity.oauth import OAuthClient
 
 ROUTERS = (system.router, auth.router)
 
@@ -43,8 +45,10 @@ def install_v1(
     database: Database,
     fallback: dict[type, Any] | None = None,
     add_request_id: bool = True,
+    oauth: OAuthClient | None = None,
 ) -> None:
     app.state.database = database
+    app.state.oauth = oauth or OAuthClient(httpx.Client())
     for router in ROUTERS:
         app.include_router(router)
     install_problem_handlers(app, fallback)
@@ -57,7 +61,7 @@ def install_v1(
         app.add_middleware(RequestIdMiddleware)
 
 
-def create_v1_app(database: Database) -> FastAPI:
+def create_v1_app(database: Database, oauth: OAuthClient | None = None) -> FastAPI:
     app = FastAPI(title="Carefity API", version="1.0.0")
-    install_v1(app, database)
+    install_v1(app, database, oauth=oauth)
     return app

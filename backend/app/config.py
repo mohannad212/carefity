@@ -264,6 +264,15 @@ class Settings(BaseSettings):
     # anyone out. The default is for local development only; production sets both.
     jwt_keys: str = '{"dev-1": "dev-only-signing-key-change-me-32-bytes!!"}'
     jwt_signing_kid: str = "dev-1"
+    # Apple and Google sign-in (prd/02 §4.5-§4.6). HANDOFF: the owner fills these from the
+    # Apple Developer and Google Cloud consoles; the defaults only work against test keys.
+    oauth_apple_audiences: str = "app.carefity.ios"  # comma-separated bundle/service ids
+    oauth_google_audiences: str = "carefity-dev.apps.googleusercontent.com"
+    apple_team_id: str = ""
+    apple_key_id: str = ""
+    apple_private_key: str = ""  # the .p8 key (ES256) that signs the client secret
+    # AES-256-GCM key for Apple refresh tokens at rest, base64 of 32 bytes. Dev default only.
+    apple_token_key: str = "ZGV2LW9ubHktYXBwbGUtdG9rZW4ta2V5LTMyYnl0ZSE="
     # Minimum and latest app versions per platform (prd/02 §9.2): a request below the
     # minimum gets 426. Raised only for a security fix or an API version removal.
     min_version_ios: str = "1.0.0"
