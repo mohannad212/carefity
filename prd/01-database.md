@@ -2255,6 +2255,10 @@ with measured numbers after launch.
 
 ## Resolved questions (owner accepted the defaults, 2026-11-02)
 
+- **A food may hold up to 910 kcal per 100 g (M3, 2026-11-03).** USDA lists pure fats at
+  902 kcal per 100 g (9.02 kcal per gram of fat), so §5.1's `kcal BETWEEN 0 AND 900` rejected
+  real lab values. Migration `0002_food_kcal_limit` sets 910, which still catches a value typed
+  in kJ.
 - **`NO ACTION` alone doesn't avoid the `RESTRICT` trap (found by DB-5 while building M1,
   2026-11-02).** Postgres runs each cascade step (user → food, user → meal → meal item) as a
   separate nested statement, and a `NO ACTION` check fires at the end of the nested

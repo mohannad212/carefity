@@ -1,0 +1,140 @@
+food101/apple_pie                          none     usda_sr_legacy    265.0  Pie, apple, prepared from recipe
+food101/baby_back_ribs                     none     usda_fndds        254.0  Pork, ribs
+food101/baby_back_ribs                     raw      usda_sr_legacy    224.0  Pork, fresh, backribs, separable lean and fat, raw
+food101/baby_back_ribs                     roasted  usda_sr_legacy    292.0  Pork, fresh, backribs, separable lean and fat, cooked, roasted
+food101/baklava                            none     usda_fndds        440.0  Baklava
+food101/beef_carpaccio                     none     usda_foundation   149.0  Beef, tenderloin steak, raw
+food101/beef_tartare                       none     usda_sr_legacy    137.0  Beef, ground, 95% lean meat / 5% fat, raw
+food101/beet_salad                         none     usda_sr_legacy     44.0  Beets, cooked, boiled, drained
+food101/beignets                           none     usda_fndds        417.0  Beignet
+food101/bibimbap                           none     usda_fndds         76.0  Bibimbap, Korean
+food101/bread_pudding                      none     usda_fndds        156.0  Pudding, bread
+food101/breakfast_burrito                  none     usda_sr_legacy    277.0  Fast foods, breakfast burrito, with egg, cheese, and sausage
+food101/bruschetta                         none     usda_fndds        171.0  Bruschetta
+food101/caesar_salad                       none     usda_fndds         77.0  Caesar salad, with romaine, no dressing
+food101/cannoli                            none     usda_sr_legacy    374.0  Danish pastry, cheese
+food101/caprese_salad                      none     usda_fndds        296.0  Cheese, Mozzarella, NFS
+food101/carrot_cake                        none     usda_fndds        374.0  Cake or cupcake, carrot
+food101/ceviche                            none     usda_fndds         63.0  Ceviche
+food101/cheese_plate                       none     usda_fndds        381.0  Cheese, NFS
+food101/cheesecake                         none     usda_fndds        399.0  Cheesecake, plain
+food101/chicken_curry                      none     usda_fndds        107.0  Chicken curry
+food101/chicken_quesadilla                 none     usda_fndds        287.0  Quesadilla, chicken
+food101/chicken_wings                      none     usda_fndds        294.0  Chicken "wings", plain, from precooked
+food101/chocolate_cake                     none     usda_sr_legacy    371.0  Cake, chocolate, prepared from recipe without frosting
+food101/chocolate_mousse                   none     usda_sr_legacy    225.0  Desserts, mousse, chocolate, prepared-from-recipe
+food101/churros                            none     usda_fndds        419.0  Churros
+food101/clam_chowder                       none     usda_sr_legacy     79.0  Soup, clam chowder, new england, canned, ready-to-serve
+food101/club_sandwich                      none     usda_fndds        220.0  Club sandwich on wheat
+food101/crab_cakes                         none     usda_fndds        214.0  Crab, cake
+food101/creme_brulee                       none     usda_fndds        113.0  Creme brulee
+food101/croque_madame                      none     usda_fndds        213.0  Ham sandwich on white, with cheese
+food101/cup_cakes                          none     usda_fndds        352.0  Cake or cupcake, NFS
+food101/deviled_eggs                       none     usda_fndds        198.0  Egg, deviled
+food101/donuts                             none     usda_sr_legacy    421.0  Doughnuts, yeast-leavened, glazed, enriched (includes honey buns)
+food101/dumplings                          none     usda_fndds        113.0  Wonton, dumpling or pot sticker, steamed
+food101/dumplings                          fried    usda_fndds        192.0  Wonton, dumpling or pot sticker, fried
+food101/edamame                            none     usda_sr_legacy    121.0  Edamame, frozen, prepared
+food101/edamame                            boiled   usda_sr_legacy    141.0  Soybeans, green, cooked, boiled, drained, with salt
+food101/edamame                            raw      usda_sr_legacy    147.0  Soybeans, green, raw
+food101/eggs_benedict                      none     usda_fndds        288.0  Egg, Benedict
+food101/escargots                          none     usda_fndds        158.0  Escargot
+food101/falafel                            none     usda_sr_legacy    333.0  Falafel, home-prepared
+food101/filet_mignon                       none     usda_sr_legacy    206.0  Beef, tenderloin, steak, separable lean only, trimmed to 1/8" fat, choice, cooked, broiled
+food101/filet_mignon                       raw      usda_foundation   149.0  Beef, tenderloin steak, raw
+food101/filet_mignon                       roasted  usda_sr_legacy    343.0  Beef, tenderloin, roast, separable lean and fat, trimmed to 1/8" fat, prime, cooked, roasted
+food101/fish_and_chips                     none     usda_sr_legacy    219.0  Restaurant, family style, fish fillet, battered or breaded, fried
+food101/foie_gras                          none     usda_sr_legacy    462.0  Pate de foie gras, canned (goose liver pate), smoked
+food101/french_fries                       none     usda_fndds        198.0  Potato, french fries, from fresh, fried
+food101/french_fries                       baked    usda_fndds        166.0  Potato, french fries, from fresh, baked
+food101/french_onion_soup                  none     usda_fndds        108.0  Soup, French onion
+food101/french_toast                       none     usda_sr_legacy    229.0  French toast, prepared from recipe, made with low fat (2%) milk
+food101/fried_calamari                     none     usda_fndds        234.0  Calamari, fried
+food101/fried_calamari                     fried    usda_fndds        234.0  Calamari, fried
+food101/fried_calamari                     raw      usda_sr_legacy     92.0  Mollusks, squid, mixed species, raw
+food101/fried_rice                         none     usda_fndds        174.0  Rice, fried, NFS
+food101/frozen_yogurt                      none     usda_fndds        127.0  Frozen yogurt, NFS
+food101/garlic_bread                       none     usda_sr_legacy    350.0  Garlic bread, frozen
+food101/gnocchi                            none     usda_fndds        135.0  Gnocchi, potato
+food101/greek_salad                        none     usda_fndds         48.0  Greek Salad, no dressing
+food101/grilled_cheese_sandwich            none     usda_fndds        343.0  Grilled cheese sandwich, NFS
+food101/grilled_salmon                     none     usda_sr_legacy    153.0  Fish, salmon, pink, cooked, dry heat
+food101/grilled_salmon                     baked    usda_sr_legacy    154.0  Fish, salmon, chum, cooked, dry heat
+food101/grilled_salmon                     boiled   usda_sr_legacy    184.0  Fish, salmon, coho, wild, cooked, moist heat
+food101/grilled_salmon                     fried    usda_fndds        307.0  Fish, salmon, fried
+food101/grilled_salmon                     grilled  usda_sr_legacy    154.0  Fish, salmon, chum, cooked, dry heat
+food101/grilled_salmon                     raw      usda_sr_legacy    120.0  Fish, salmon, chum, raw
+food101/grilled_salmon                     roasted  usda_sr_legacy    154.0  Fish, salmon, chum, cooked, dry heat
+food101/grilled_salmon                     steamed  usda_sr_legacy    184.0  Fish, salmon, coho, wild, cooked, moist heat
+food101/guacamole                          none     usda_fndds        155.0  Guacamole, NFS
+food101/gyoza                              none     usda_fndds        192.0  Wonton, dumpling or pot sticker, fried
+food101/gyoza                              steamed  usda_fndds        113.0  Wonton, dumpling or pot sticker, steamed
+food101/hamburger                          none     usda_fndds        288.0  Hamburger, NFS
+food101/hot_and_sour_soup                  none     usda_fndds         39.0  Soup, hot and sour
+food101/hot_dog                            none     usda_fndds        310.0  Hot dog, NFS
+food101/huevos_rancheros                   none     usda_fndds        121.0  Huevos rancheros
+food101/hummus                             none     usda_foundation   229.0  Hummus, commercial
+food101/ice_cream                          none     usda_fndds        221.0  Ice cream, NFS
+food101/lasagna                            none     usda_fndds        139.0  Lasagna with meat
+food101/lobster_bisque                     none     usda_fndds         75.0  Soup, bisque
+food101/lobster_roll_sandwich              none     usda_fndds        187.0  Lobster salad
+food101/macaroni_and_cheese                none     usda_fndds        223.0  Macaroni or noodles with cheese
+food101/macarons                           none     usda_fndds        350.0  Cookie, meringue
+food101/miso_soup                          none     usda_fndds         24.0  Soup, miso or tofu
+food101/mussels                            none     usda_fndds        109.0  Mussels
+food101/mussels                            boiled   usda_sr_legacy    172.0  Mollusks, mussel, blue, cooked, moist heat
+food101/mussels                            raw      usda_sr_legacy     86.0  Mollusks, mussel, blue, raw
+food101/mussels                            steamed  usda_sr_legacy    172.0  Mollusks, mussel, blue, cooked, moist heat
+food101/nachos                             none     usda_fndds        265.0  Nachos, NFS
+food101/omelette                           none     usda_sr_legacy    154.0  Egg, whole, cooked, omelet
+food101/onion_rings                        none     usda_foundation   288.0  Onion rings, breaded, par fried, frozen, prepared, heated in oven
+food101/oysters                            none     usda_fndds         51.0  Oysters, raw
+food101/oysters                            baked    usda_fndds        104.0  Oysters, baked or broiled
+food101/oysters                            boiled   usda_sr_legacy    163.0  Mollusks, oyster, Pacific, cooked, moist heat
+food101/oysters                            fried    usda_fndds        203.0  Oysters, fried
+food101/oysters                            grilled  usda_fndds        104.0  Oysters, baked or broiled
+food101/oysters                            raw      usda_fndds         51.0  Oysters, raw
+food101/oysters                            roasted  usda_sr_legacy     79.0  Mollusks, oyster, eastern, wild, cooked, dry heat
+food101/oysters                            steamed  usda_fndds         65.0  Oysters, steamed
+food101/pad_thai                           none     usda_fndds        154.0  Pad Thai, NFS
+food101/paella                             none     usda_fndds        169.0  Paella, NFS
+food101/pancakes                           none     usda_fndds        282.0  Pancakes, plain
+food101/panna_cotta                        none     usda_sr_legacy    145.0  Desserts, flan, caramel custard, prepared-from-recipe
+food101/peking_duck                        none     usda_fndds        154.0  Duck, Peking
+food101/pho                                none     usda_fndds         77.0  Soup, pho, with meat
+food101/pizza                              none     usda_fndds        266.0  Pizza, cheese, from restaurant or fast food, NS as to type of crust
+food101/pork_chop                          none     usda_sr_legacy    202.0  Pork, fresh, blade, (chops), boneless, separable lean and fat, cooked, broiled
+food101/pork_chop                          fried    usda_sr_legacy    211.0  Pork, fresh, loin, center rib (chops), bone-in, separable lean only, cooked, pan-fried
+food101/pork_chop                          grilled  usda_sr_legacy    186.0  Pork, fresh, loin, center rib (chops), bone-in, separable lean only, cooked, broiled
+food101/pork_chop                          raw      usda_foundation   144.6  Pork, chop, center cut, raw
+food101/poutine                            none     usda_fndds        198.0  Potato, french fries, from fresh, fried
+food101/prime_rib                          none     usda_sr_legacy    400.0  Beef, rib, whole (ribs 6-12), separable lean and fat, trimmed to 1/8" fat, prime, cooked, roasted
+food101/prime_rib                          grilled  usda_sr_legacy    386.0  Beef, rib, whole (ribs 6-12), separable lean and fat, trimmed to 1/8" fat, prime, cooked, broiled
+food101/prime_rib                          raw      usda_sr_legacy    355.0  Beef, rib, whole (ribs 6-12), separable lean and fat, trimmed to 1/8" fat, prime, raw
+food101/pulled_pork_sandwich               none     usda_fndds        243.0  Barbecue pork sandwich, on white bun
+food101/ramen                              none     usda_fndds        127.0  Ramen bowl, NFS
+food101/ravioli                            none     usda_fndds        190.0  Ravioli, meat-filled, no sauce
+food101/red_velvet_cake                    none     usda_fndds        355.0  Cake or cupcake, red velvet
+food101/risotto                            none     usda_fndds        147.0  Rice, white, cooked, made with butter
+food101/samosa                             none     usda_fndds        310.0  Samosa
+food101/sashimi                            none     usda_foundation   203.1  Fish, salmon, Atlantic, farm raised, raw
+food101/scallops                           none     usda_fndds        126.0  Scallops, baked or broiled
+food101/scallops                           boiled   usda_fndds         87.0  Scallops, steamed or boiled
+food101/scallops                           fried    usda_fndds        217.0  Scallops, fried
+food101/scallops                           grilled  usda_fndds        108.0  Scallops, grilled
+food101/scallops                           raw      usda_sr_legacy     69.0  Mollusks, scallop, mixed species, raw
+food101/scallops                           steamed  usda_fndds         87.0  Scallops, steamed or boiled
+food101/seaweed_salad                      none     usda_sr_legacy     43.0  Seaweed, kelp, raw
+food101/shrimp_and_grits                   none     usda_fndds        146.0  Shrimp, NFS
+food101/spaghetti_bolognese                none     usda_fndds        125.0  Pasta with tomato-based sauce and meat, home recipe
+food101/spaghetti_carbonara                none     usda_fndds        185.0  Macaroni or noodles with cheese and egg
+food101/spring_rolls                       none     usda_sr_legacy    214.0  Egg rolls, vegetable, frozen, prepared
+food101/steak                              none     usda_fndds        230.0  Steak, NS as to type of meat, NS as to fat eaten
+food101/strawberry_shortcake               none     usda_fndds        214.0  Cake, strawberry shortcake
+food101/sushi                              none     usda_fndds         94.0  Sushi, NFS
+food101/tacos                              none     usda_fndds        246.0  Taco, NFS
+food101/takoyaki                           none     usda_sr_legacy    164.0  Mollusks, octopus, common, cooked, moist heat
+food101/tiramisu                           none     usda_fndds        353.0  Tiramisu
+food101/tuna_tartare                       none     usda_sr_legacy    144.0  Fish, tuna, fresh, bluefin, raw
+food101/waffles                            none     usda_sr_legacy    291.0  Waffles, plain, prepared from recipe
+0 problem(s)

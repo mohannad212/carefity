@@ -98,7 +98,8 @@ of the portion+lookup approach, and it is why every response carries the
 DISCUSSION / DEFENSE QUESTIONS
 --------------------------------
 Q: "These mappings are guesses. How do you know they work?"
-A: They were validated against the live API with `scripts/usda_smoke_check.py`,
+A: GP2 validated them against the live API with `scripts/usda_smoke_check.py` (since M3,
+   `scripts/label_map_check.py --report` reviews the map against our own USDA import),
    which runs every Food-101 class through the real search and prints the food
    USDA actually returns. That exercise is what produced the `+`-operator finding
    above and corrected the overrides that resolved to the wrong food. Re-running

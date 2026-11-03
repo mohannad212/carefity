@@ -44,3 +44,6 @@ training/batch_preview.png
 
 # ---- Alembic ----
 backend/alembic/versions/__pycache__/
+
+# ---- Downloaded datasets (USDA FoodData Central, Open Food Facts) ----
+backend/.data/

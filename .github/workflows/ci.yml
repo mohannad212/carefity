@@ -48,6 +48,13 @@ jobs:
       # that CI never uses.
       - run: pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
       - run: pip install -e ".[dev]"
+      # The real USDA release (public domain), for the label-map check (prd/03 §4): every
+      # Food-101 label must resolve, and composite dishes to FNDDS (F12). About 11 MB, cached.
+      - uses: actions/cache@v4
+        with:
+          path: backend/.data/usda
+          key: usda-${{ hashFiles('backend/scripts/fetch_usda.sh') }}
+      - run: scripts/fetch_usda.sh
       - run: ruff check .
       - run: black --check .
       - run: mypy app
