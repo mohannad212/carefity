@@ -25,7 +25,7 @@ from typing import Any
 import httpx
 from fastapi import FastAPI
 
-from app.api.v1 import auth, system
+from app.api.v1 import auth, me, system
 from app.api.v1.middleware import (
     AppVersionMiddleware,
     SecurityHeadersMiddleware,
@@ -37,7 +37,7 @@ from app.core.problems import install_problem_handlers
 from app.db.session import Database
 from app.identity.oauth import OAuthClient
 
-ROUTERS = (system.router, auth.router)
+ROUTERS = (system.router, auth.router, me.router)
 
 
 def install_v1(

@@ -149,6 +149,20 @@ CREATE FUNCTION identity.user_id_for_provider(p_provider text, p_subject text) R
   RETURN (SELECT user_id FROM identity.auth_identity
            WHERE provider = p_provider AND provider_subject = p_subject);
 
+-- A push token belongs to whoever signed in last on that phone (prd/01 §3.4). The API can't
+-- see another user's device row, so this owner-run function clears the token from any other
+-- user's device before the caller's own upsert claims it. It changes nothing else.
+CREATE FUNCTION identity.release_push_token(p_token text, p_user uuid) RETURNS integer
+  LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+  WITH released AS (
+    UPDATE identity.device SET push_token = NULL, push_token_updated_at = now()
+     WHERE push_token = p_token AND user_id <> p_user
+    RETURNING 1)
+  SELECT count(*)::integer FROM released
+$$;
+REVOKE EXECUTE ON FUNCTION identity.release_push_token(text, uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION identity.release_push_token(text, uuid) TO app_api, app_worker;
+
 REVOKE EXECUTE ON FUNCTION identity.user_id_for_email(citext),
                            identity.user_id_for_refresh_token(bytea),
                            identity.user_id_for_one_time_token(bytea),
