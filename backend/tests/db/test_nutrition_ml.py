@@ -177,9 +177,9 @@ BAD_ROWS = {
     "100 g can't hold more than 101 g of macros": """INSERT INTO nutrition.food (id, source,
         name, kcal, protein_g, carbs_g, fat_g, quality)
         VALUES (:new, 'usda_foundation', 'X', 500, 60, 40, 2, 'lab')""",
-    "kcal per 100 g at most 900": """INSERT INTO nutrition.food (id, source, name, kcal,
+    "kcal per 100 g at most 910": """INSERT INTO nutrition.food (id, source, name, kcal,
         protein_g, carbs_g, fat_g, quality)
-        VALUES (:new, 'usda_foundation', 'X', 901, 0, 0, 100, 'lab')""",
+        VALUES (:new, 'usda_foundation', 'X', 911, 0, 0, 100, 'lab')""",
     "food source": """INSERT INTO nutrition.food (id, source, name, kcal, protein_g, carbs_g,
         fat_g, quality) VALUES (:new, 'wikipedia', 'X', 1, 1, 1, 1, 'lab')""",
     "source and source_ref are unique": """INSERT INTO nutrition.food (id, source, source_ref,

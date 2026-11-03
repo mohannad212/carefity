@@ -658,6 +658,28 @@ training/taxonomy/world_v1.yaml · training/manifests/ · training/reports/
 
 ## Resolved questions
 
+- **How the label map is seeded from the local import (M3, 2026-11-03).** §4's "same
+  required-terms logic" now runs against our own rows (`app/nutrition/label_map.py`):
+  - the dish name is tried before GP2's override term, because FNDDS has most Food-101 dishes
+    under their own names (chicken curry, pad thai, tiramisu); GP2's overrides worked around
+    USDA's search not having them;
+  - **composite dishes prefer FNDDS** (F12): its recipes are dishes as eaten, while SR
+    Legacy's matches are often frozen entrées. Everything else prefers lab data;
+  - brand, restaurant and baby-food rows are never a default;
+  - **32 defaults are pinned by exact USDA name** after a review of all 101
+    (`scripts/label_map_check.py --report`), where the best text match was the wrong food
+    ("Fish broth" for sashimi, "Steak sauce" for steak). A release that renames a pinned food
+    fails the check instead of silently changing it;
+  - **only 13 labels get a cooking-method picker**, from a reviewed list of where USDA has
+    the same food under several preparations (salmon, scallops, pork chop...). Composite dishes
+    and dishes defined by their preparation get none.
+- **USDA rounding (M3, 2026-11-03).** "Carbohydrate, by difference" can come out slightly
+  below zero (raw chicken: −0.47 g); values between −1 and 0 are stored as 0. Foundation is
+  pinned to the 2026-04-30 release, because the 2026-10-29 Foundation zip ships without
+  `food.csv` and `food_nutrient.csv` (`scripts/fetch_usda.sh`).
+- **FNDDS uses nutrient numbers, not ids.** Its `food_nutrient.csv` writes 208 for energy where
+  the other datasets write 1008; the importer translates through `nutrient.csv`, using whole
+  numbers only (205.2, carbohydrate by summation, isn't 205).
 - **Spec 12 Q1 (privacy):** resolved by D19 and §5.6.
 - **Spec 12 Q2 (latency):** a 6-second cap, then the request continues without the
   fallback.

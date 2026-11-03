@@ -1,0 +1,5 @@
+"fdc_id","data_type","description","food_category_id","publication_date"
+"100","foundation_food","Fish, salmon, Atlantic, farm raised, raw","15","2026-04-30"
+"101","foundation_food","Chicken, thigh, meat and skin, raw","5","2026-04-30"
+"102","sample_food","Fish, salmon, sample 1","15","2026-04-30"
+"103","foundation_food","Mystery, no fat value","15","2026-04-30"
