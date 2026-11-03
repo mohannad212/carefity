@@ -4,8 +4,9 @@
 name: CI
 
 on:
+  # Every pull request, including ones stacked on another step's branch, so each step is
+  # checked before it reaches main.
   pull_request:
-    branches: [main]
   push:
     branches: [main]
 

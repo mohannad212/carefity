@@ -82,5 +82,8 @@ ALTER TABLE ops.rate_limit SET (fillfactor = 70, autovacuum_vacuum_scale_factor 
 GRANT SELECT, INSERT, UPDATE, DELETE ON ops.idempotency_key TO app_api, app_worker;
 GRANT SELECT, INSERT, UPDATE ON ops.rate_limit TO app_api;
 GRANT INSERT ON ops.job TO app_api;
+-- Enqueueing with ON CONFLICT on ux_job__dedupe needs SELECT on the index's columns and its
+-- predicate; the API still can't read payloads or results.
+GRANT SELECT (dedupe_key, status) ON ops.job TO app_api;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ops.job, ops.object_gc, ops.rate_limit TO app_worker;
 GRANT SELECT ON ops.job, ops.object_gc, ops.idempotency_key, ops.rate_limit TO app_readonly;

@@ -215,7 +215,7 @@ FORBIDDEN_FOR_API = {
     "consent history is append-only (delete)": "DELETE FROM identity.consent_event",
     "staff roles are granted by the admin procedure": """INSERT INTO identity.staff_role
         (user_id, role, granted_by) VALUES (:user, 'support_readonly', 'me')""",
-    "the API only enqueues jobs": "SELECT count(*) FROM ops.job",
+    "the API only enqueues jobs": "SELECT payload FROM ops.job",
     "the clean-up queue is the worker's": "SELECT count(*) FROM ops.object_gc",
 }
 
@@ -227,6 +227,20 @@ def test_the_api_role_lacks_privileges_it_should_not_have(conn: Connection, two_
     with pytest.raises(ProgrammingError, match="permission denied"):
         with conn.begin_nested():
             conn.execute(text(statement), {"user": user_a["user"]})
+
+
+def test_the_api_can_enqueue_a_deduplicated_job_but_not_read_jobs(conn: Connection, two_users):
+    user_a, _ = two_users
+    _act_as(conn, "app_api", user_a["user"])
+    enqueue = text("""INSERT INTO ops.job (id, kind, payload, dedupe_key)
+        VALUES (:id, 'weekly_review', '{}', 'weekly_review:a:2026-W45')
+        ON CONFLICT (dedupe_key) WHERE dedupe_key IS NOT NULL AND status IN ('queued','running')
+        DO NOTHING""")
+    assert conn.execute(enqueue, {"id": new_id()}).rowcount == 1
+    assert conn.execute(enqueue, {"id": new_id()}).rowcount == 0
+    with pytest.raises(ProgrammingError, match="permission denied"):
+        with conn.begin_nested():
+            conn.execute(text("SELECT payload FROM ops.job"))
 
 
 def test_the_api_can_enqueue_a_job(conn: Connection, two_users):

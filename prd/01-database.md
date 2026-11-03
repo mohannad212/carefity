@@ -2262,6 +2262,11 @@ with measured numbers after launch.
   deletion failed. **`meal_item.food_id` and `recipe_ingredient.food_id` are
   `DEFERRABLE INITIALLY DEFERRED`**, which means the check runs at commit, after every
   cascade. Deleting a shared food that meals use is still refused, at commit.
+- **`ON CONFLICT` needs `SELECT` on the conflict columns (found by the S8 tests, 2026-11-02).**
+  The API's insert-only grants on `billing.provider_event` and `ops.job` broke the webhook
+  inbox's dedupe and the job enqueue's `dedupe_key`. `app_api` now has column-level `SELECT`
+  on just those columns (`provider, event_id`; `dedupe_key, status`). Payloads stay
+  unreadable to it.
 - **Decisions made while building the last tables (M1 S6, 2026-11-02).**
   - Codes are `text` with a format `CHECK`, not `char(n)`: `subscription.currency` and
     `storefront_country` (like `food_barcode.gtin`), following §2.5's own rule and squawk's

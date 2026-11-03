@@ -22,6 +22,9 @@ HOW IT WORKS
   is granted.
 - **`apply_entitlement_event`** changes the entitlement only if the event is not older than
   the last one applied, so an expiry that arrives after a renewal changes nothing.
+- **Q29, the webhook inbox:** the endpoint records each event once (the primary key drops a
+  re-delivery) and answers at once; the worker claims pending events with `SKIP LOCKED`,
+  oldest first, via `ix_provider_event__pending`.
 - **Q6, `is_pro`:** every request asks it, so it's one primary-key lookup, cached by the API
   for 30 seconds. The expiry check, with an hour's slack, is a backstop for a missed webhook;
   the nightly reconciliation is the real fix (prd/01 §9.2).
@@ -32,6 +35,7 @@ from __future__ import annotations
 import uuid
 from dataclasses import dataclass
 from datetime import date, datetime
+from typing import Any
 
 from sqlalchemy import Connection, text
 
@@ -137,3 +141,47 @@ def apply_entitlement_event(
 def is_pro(conn: Connection, user_id: uuid.UUID) -> bool:
     """Q6: whether the user has Pro right now; False with no entitlement row yet."""
     return bool(conn.execute(Q6_IS_PRO, {"user_id": user_id}).scalar())
+
+
+# Q29 (prd/01 §9.4, §12.2).
+Q29_RECORD_EVENT = text("""
+    INSERT INTO billing.provider_event (provider, event_id, event_type, event_at, app_user_id,
+                                        payload)
+    VALUES (:provider, :event_id, :event_type, :event_at, :app_user_id, CAST(:payload AS jsonb))
+    ON CONFLICT (provider, event_id) DO NOTHING
+    """)
+
+Q29_CLAIM_PENDING = text("""
+    SELECT provider, event_id, event_type, event_at, app_user_id, payload, attempts
+      FROM billing.provider_event
+     WHERE processed_at IS NULL
+     ORDER BY received_at
+     LIMIT :batch
+       FOR UPDATE SKIP LOCKED
+    """)
+
+
+def record_provider_event(
+    conn: Connection,
+    provider: str,
+    event_id: str,
+    event_type: str,
+    event_at: datetime,
+    app_user_id: uuid.UUID | None,
+    payload_json: str,
+) -> bool:
+    """Q29: store a verified webhook once; False when it was already received."""
+    params = {
+        "provider": provider,
+        "event_id": event_id,
+        "event_type": event_type,
+        "event_at": event_at,
+        "app_user_id": app_user_id,
+        "payload": payload_json,
+    }
+    return conn.execute(Q29_RECORD_EVENT, params).rowcount == 1
+
+
+def claim_pending_events(conn: Connection, batch: int) -> list[Any]:
+    """Q29: lock up to `batch` unprocessed events, oldest first, for this transaction."""
+    return list(conn.execute(Q29_CLAIM_PENDING, {"batch": batch}))

@@ -131,6 +131,8 @@ END $$;
 GRANT SELECT ON billing.plan_limit, billing.entitlement, billing.subscription TO app_api;
 GRANT INSERT (user_id) ON billing.entitlement TO app_api;
 GRANT INSERT ON billing.provider_event TO app_api;
+-- ON CONFLICT (provider, event_id) needs SELECT on the conflict columns; nothing else.
+GRANT SELECT (provider, event_id) ON billing.provider_event TO app_api;
 GRANT SELECT, INSERT, UPDATE, DELETE ON billing.usage_counter TO app_api;
 GRANT SELECT, INSERT ON billing.ad_reward TO app_api;
 GRANT SELECT, INSERT, UPDATE, DELETE ON billing.entitlement, billing.subscription,

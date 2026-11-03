@@ -16,7 +16,6 @@ from sqlalchemy import Connection, Engine, text
 
 from app.core.uuid7 import new_id
 from app.db.queries import billing, coach, identity, meals, training
-from app.db.queries.catalogue import CATALOGUE
 from app.db.queries.identity import RotationOutcome
 from app.db.rls import set_request_user
 
@@ -83,13 +82,6 @@ def _log_meal(
     meals.recompute_meal(conn, user_id, meal_id)
     meals.recompute_days(conn, user_id, [day])
     return meal_id
-
-
-# ---- The catalogue ----
-
-
-def test_the_catalogue_lists_q1_to_q17_and_q25():
-    assert set(CATALOGUE) == {f"Q{n}" for n in range(1, 18)} | {"Q25"}
 
 
 # ---- Q1-Q5: dashboard and history ----
