@@ -21,12 +21,15 @@ from app.db.queries.jobs import requeue_stale_jobs
 from app.db.session import WORKER_ROLE, Database
 from app.identity import deletion
 from app.identity.oauth import OAuthClient
+from app.nutrition import barcode
+from app.nutrition.off_live import OffClient
 from app.worker import Handler, WorkerContext, run_once
 
 logger = logging.getLogger(__name__)
 
 HANDLERS: dict[str, Handler] = {
     "delete_account": deletion.delete_account,
+    "off_barcode_retry": barcode.retry_lookup,
 }
 POLL_SECONDS = 1.0
 REAP_EVERY_SECONDS = 60.0
@@ -35,7 +38,7 @@ REAP_EVERY_SECONDS = 60.0
 def main() -> None:  # pragma: no cover - the long-running process
     ctx = WorkerContext(
         Database.from_url(settings.database_url, role=WORKER_ROLE),
-        clients={"oauth": OAuthClient(httpx.Client())},
+        clients={"oauth": OAuthClient(httpx.Client()), "off": OffClient(httpx.Client())},
     )
     last_reap = 0.0
     while True:

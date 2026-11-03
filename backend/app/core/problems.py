@@ -79,6 +79,16 @@ CATALOGUE: dict[str, int] = {
     "QUOTA_EXHAUSTED": 429,
     "CONSENT_REQUIRED": 403,
     "CONFIRMATION_REQUIRED": 409,
+    # Recognition and nutrition
+    "IMAGE_TOO_LARGE": 413,
+    "IMAGE_BAD_FORMAT": 415,
+    "IMAGE_TOO_SMALL": 422,
+    "IMAGE_TOO_BLURRY": 422,
+    "IMAGE_POOR_LIGHTING": 422,
+    "NO_FOOD_DETECTED": 422,
+    "INFERENCE_UNAVAILABLE": 503,
+    "FOOD_NOT_FOUND": 404,
+    "NUTRITION_SOURCE_UNAVAILABLE": 503,
 }
 
 DEFAULT_MESSAGES: dict[str, str] = {
@@ -93,6 +103,15 @@ DEFAULT_MESSAGES: dict[str, str] = {
     "SERVICE_UNAVAILABLE": "The service is temporarily unavailable.",
     "UPGRADE_REQUIRED": "Please update the app to continue.",
     "RATE_LIMITED": "Too many requests. Please slow down.",
+    "IMAGE_TOO_LARGE": "The photo is too large.",
+    "IMAGE_BAD_FORMAT": "Only JPEG and PNG photos are supported.",
+    "IMAGE_TOO_SMALL": "The photo is too small.",
+    "IMAGE_TOO_BLURRY": "The photo is too blurry. Hold the phone steady and try again.",
+    "IMAGE_POOR_LIGHTING": "The photo is too dark or too bright. Try better light.",
+    "NO_FOOD_DETECTED": "We couldn't see any food in this photo.",
+    "INFERENCE_UNAVAILABLE": "Photo recognition is temporarily unavailable.",
+    "FOOD_NOT_FOUND": "We couldn't find that food.",
+    "NUTRITION_SOURCE_UNAVAILABLE": "Nutrition data is temporarily unavailable.",
 }
 
 
