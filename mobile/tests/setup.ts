@@ -8,3 +8,4 @@ jest.mock('@react-native-community/netinfo', () => require('@react-native-commun
 jest.mock('expo-crypto', () => ({
   getRandomValues: <T extends ArrayBufferView>(array: T): T => require('crypto').webcrypto.getRandomValues(array),
 }));
+jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);

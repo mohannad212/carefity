@@ -1,5 +1,5 @@
-// The app root: i18n, the query cache (persisted), the offline outbox, the theme, safe areas
-// and navigation.
+// The app root: i18n, the fonts, the query cache (persisted), the offline outbox, the theme,
+// safe areas and navigation.
 import './i18n';
 
 import React, { useEffect } from 'react';
@@ -13,8 +13,13 @@ import { connectQueryLifecycle, createQueryClient, persistOptions } from '@/api/
 import { RootNavigator } from '@/navigation/RootNavigator';
 import { startOffline } from '@/offline';
 import { ThemeProvider, useTheme } from '@/theme';
+import { useAppFonts } from '@/theme/fonts';
 
-const linking = { prefixes: ['carefity://'] }; // the full map arrives with the screens (prd/08 §2)
+// The full map arrives with the screens (prd/08 §2); the gallery exists in development only.
+const linking = {
+  prefixes: ['carefity://'],
+  config: { screens: { Welcome: '', ...(__DEV__ ? { Gallery: 'gallery' } : {}) } },
+};
 
 function Themed() {
   const theme = useTheme();
@@ -36,10 +41,12 @@ const queryClient = createQueryClient();
 connectQueryLifecycle();
 
 export default function App() {
+  const fontsReady = useAppFonts();
   useEffect(() => {
     // A returning user syncs from the start; sign-in (S5) starts it for a new session.
     void api.session.refreshToken().then((token) => (token ? startOffline(queryClient) : null));
   }, []);
+  if (!fontsReady) return null; // the native splash stays up meanwhile
   return (
     <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
       <SafeAreaProvider>

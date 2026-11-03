@@ -15,6 +15,8 @@
     "types:check": "openapi-typescript ../backend/openapi/v1.json -o /tmp/carefity-api.gen.ts && diff -q /tmp/carefity-api.gen.ts src/types/api.gen.ts"
   },
   "dependencies": {
+    "@expo-google-fonts/geist": "^0.4.2",
+    "@expo-google-fonts/geist-mono": "^0.4.3",
     "@expo/metro-runtime": "~58.0.16",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@react-native-community/netinfo": "12.0.1",
@@ -28,6 +30,7 @@
     "expo": "~58.0.22",
     "expo-camera": "~58.0.14",
     "expo-crypto": "~58.0.7",
+    "expo-font": "~58.0.11",
     "expo-image": "~58.0.18",
     "expo-image-manipulator": "~58.0.16",
     "expo-localization": "~58.0.5",

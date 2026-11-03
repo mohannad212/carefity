@@ -23,6 +23,11 @@ Scope: everything in prd/15 M4 and `M4-plan.md` S1-S8 is built, tested, and eith
   CHECK: for pr in 24 25 26; do out=$(gh pr checks $pr --repo mohannad212/carefity 2>&1); echo "$out" | grep -qE "pass" || exit 1; echo "$out" | grep -qE "fail|pending" && exit 1; done; echo GATE_G4_OK
   EXPECT: GATE_G4_OK
 
+- [ ] G5: S4, prd/08 §8-§9, Direction A (`M4-S4-direction.md`) - the Ledger tokens and the component library: every text/background pair meets WCAG AA in both schemes (macro colours 3:1 as graphics); `CalorieRing`, `MacroBar`, `RangeSlider`, `FoodClassPicker`, `CookingMethodPicker`, the six screen states, `Sheet` and `Button` render in light and dark, expose their state to screen readers, have 44 pt targets, and lay out at 200% text
+  CHECK: npx jest --ci tests/theme.test.ts tests/components && echo GATE_G5_OK
+  EXPECT: GATE_G5_OK
+  CWD: mobile
+
 ## Evidence (2026-11-03, owner-approved CHECKs, run on `feat/m4-s3-outbox`)
 
 - G1: GATE_G1_OK (4 suites, 62 tests)
