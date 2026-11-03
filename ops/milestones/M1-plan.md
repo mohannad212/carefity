@@ -7,8 +7,9 @@ hand-written). Each step: design → implement → tests → owner review → me
 
 ## Definition of done (`15` M1)
 
-DB-1 to DB-3, DB-6 to DB-14 and DB-16 are green in CI against Postgres 17 (`14 §3`). DB-4,
-DB-5 and DB-15 finish in M2/M3, once the deletion and sync code exists.
+DB-1 to DB-3 and DB-5 to DB-16 are green in CI against Postgres 17 (`14 §3`). DB-5 and DB-15
+were pulled forward, because the schema and Q30 already allowed them. DB-4 (account deletion
+end to end, within 5 s on the volume seed) finishes in M2 with the deletion job.
 
 ## How the new schema sits next to GP2's
 
@@ -34,7 +35,7 @@ DB-5 and DB-15 finish in M2/M3, once the deletion and sync code exists.
 | S6 | **`coach`, `billing`, remaining `ops`** (`01 §4, §8.4–§8.5, §9, §10.3–§10.8`) | coach profile/screening/injury/food_exclusion/message (partitioned)/api_turn (partitioned)/context_state/memory_fact/safety_event/weekly_review; billing plan_limit (+ seed)/entitlement/subscription/provider_event/usage_counter/ad_reward; ops notification, prompt_impression, notification_preference, ai_usage_event (partitioned), audit_log, sync_tombstone | DB-1 and DB-2 for these tables; the grants that narrow the API's writes; DB-6 (quota: 20 parallel at limit 5 → exactly 5); DB-10 (webhook order); DB-13 (partition runway alert, retention drops); DB-16 (`api_turn` byte-identical JSON); queries Q7 (use a quota unit), refund, the shared ad cap and the webhook-order guard (`app/db/queries/billing.py`); `ops.partition_runway()` and `ops.drop_partitions_older_than()` |
 | S7 | **Named queries Q1–Q17** (`01 §12`) | `app/db/queries/` for nutrition (Q1–Q5), billing (Q6), identity (Q8, Q9 with reuse detection), coach (Q10, Q11) and training (Q12–Q17); `app/db/rls.py` (`set_request_user`); `app/db/queries/catalogue.py`, the Q-number list the EXPLAIN harness walks. (Q7 was done in S6.) | Each query returns the expected rows, in order, as `app_api` and scoped to one user, over data that includes another user's rows |
 | S8 | **Named queries Q18–Q35** (Q25 was done in S3) | `app/db/queries/` for body (Q18, Q19), foods (Q20 search as `UNION ALL`, Q21 GTIN normalisation, Q22, Q23), identity (Q24), ops (Q26–Q28, Q33, Q34), billing (Q29 inbox), sync (Q30), ml (Q31, Q32) and coach (Q35); the catalogue now lists Q1–Q35; CI runs on every PR, so stacked steps get checked | Each query returns the expected rows; **DB-15** (sync overlap) moved forward from M2/M3, with a control showing the change is lost without the overlap |
-| S9 | **Volume seed and EXPLAIN harness** (`01 §13`) | `scripts/seed_volume.sql` (50,000 users via `generate_series` + one heavy 2-year user), the EXPLAIN runner (no `Seq Scan` over 10k rows, buffer and time budgets), and the CI job | DB-12 on Q1–Q35; DB-14 re-run on the seeded DB |
+| S9 | **Volume seed and EXPLAIN harness** (`01 §13`) | `scripts/seed_volume.py` (50,000 users, 300,000 branded and 20,000 generic foods, ~500k meals and 1M items, ~600k sets, ~200k messages, plus one target user with 2 years of history; ~90 s); `tests/db/test_explain_plans.py` walks every catalogue statement as its production role, and the CI job sets `VOLUME_TESTS=1` | DB-12 on Q1–Q35 (no `Seq Scan` over 10k rows, buffer and time budgets), with a permanent control (a dropped index is caught); DB-14 on the seeded DB |
 | — | **Close-out** | `ops/milestones/M1-report.md` and `M1-GATES.md` evidence | All of the DoD suites green on one CI run |
 
 ## Risks

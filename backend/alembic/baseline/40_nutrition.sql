@@ -194,6 +194,41 @@ CREATE POLICY p_shared_or_owner ON nutrition.food
          OR owner_user_id = nullif(current_setting('app.user_id', true), '')::uuid)
   WITH CHECK (owner_user_id = nullif(current_setting('app.user_id', true), '')::uuid);
 
+-- Search over shared foods (Q20). Under row-level security the planner may push a condition
+-- into an index scan only if its operator is leakproof, and pg_trgm's <% isn't, so the
+-- trigram indexes went unused and every search scanned the whole table (found by DB-12).
+-- Shared foods are public, so this owner-run function searches them outside the policy
+-- and returns only shared rows (owner_user_id IS NULL). The user's own foods are still
+-- searched under the policy.
+CREATE FUNCTION nutrition.search_shared_foods(p_query text, p_branded boolean, p_limit integer)
+  RETURNS TABLE (id uuid, name text, brand text, kcal numeric, protein_g numeric,
+                 carbs_g numeric, fat_g numeric, fiber_g numeric, is_liquid boolean,
+                 default_serving_g numeric, source text, quality text, score real)
+  LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp AS $$
+  SELECT * FROM (
+    SELECT f.id, f.name, f.brand, f.kcal, f.protein_g, f.carbs_g, f.fat_g, f.fiber_g,
+           f.is_liquid, f.default_serving_g, f.source, f.quality,
+           public.word_similarity(p_query, f.search_name)
+      FROM nutrition.food f
+     WHERE NOT p_branded AND f.owner_user_id IS NULL AND f.archived_at IS NULL
+       AND f.source <> 'off' AND p_query OPERATOR(public.<%) f.search_name
+     ORDER BY 13 DESC, f.id
+     LIMIT p_limit) generic
+  UNION ALL
+  SELECT * FROM (
+    SELECT f.id, f.name, f.brand, f.kcal, f.protein_g, f.carbs_g, f.fat_g, f.fiber_g,
+           f.is_liquid, f.default_serving_g, f.source, f.quality,
+           public.word_similarity(p_query, f.search_name)
+      FROM nutrition.food f
+     WHERE p_branded AND f.source = 'off' AND f.archived_at IS NULL
+       AND p_query OPERATOR(public.<%) f.search_name
+     ORDER BY 13 DESC, f.id
+     LIMIT p_limit) branded
+$$;
+REVOKE EXECUTE ON FUNCTION nutrition.search_shared_foods(text, boolean, integer) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION nutrition.search_shared_foods(text, boolean, integer)
+  TO app_api, app_worker;
+
 -- Every recipe is a custom food, so its ingredients follow the recipe's owner.
 ALTER TABLE nutrition.recipe_ingredient ENABLE ROW LEVEL SECURITY;
 CREATE POLICY p_recipe_owner ON nutrition.recipe_ingredient

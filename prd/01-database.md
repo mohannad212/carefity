@@ -2262,6 +2262,14 @@ with measured numbers after launch.
   deletion failed. **`meal_item.food_id` and `recipe_ingredient.food_id` are
   `DEFERRABLE INITIALLY DEFERRED`**, which means the check runs at commit, after every
   cascade. Deleting a shared food that meals use is still refused, at commit.
+- **Food search must not run the trigram match under row-level security (found by DB-12,
+  2026-11-02).** The planner pushes a condition into an index scan under a policy only if its
+  operator is leakproof, and pg_trgm's `<%` isn't, so Q20 scanned the whole food table. The
+  shared-food half of the search now runs in `nutrition.search_shared_foods`, a
+  `SECURITY DEFINER` function that returns only shared rows (`owner_user_id IS NULL`). The
+  user's own foods are still searched under the policy. Q20 has its own budget, 30 ms and
+  2,000 buffers: a trigram GIN scan reads many posting pages. On the volume seed it measured
+  8–25 ms warm.
 - **`ON CONFLICT` needs `SELECT` on the conflict columns (found by the S8 tests, 2026-11-02).**
   The API's insert-only grants on `billing.provider_event` and `ops.job` broke the webhook
   inbox's dedupe and the job enqueue's `dedupe_key`. `app_api` now has column-level `SELECT`
