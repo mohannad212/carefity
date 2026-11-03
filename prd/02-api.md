@@ -1188,6 +1188,16 @@ small by design (no masks, only bounding boxes).
 
 ## Resolved questions
 
+- **Idempotent replays store the response body for every mutating request, up to 64 KB (M2,
+  2026-11-02).** §7.2 stored bodies only for action endpoints, and replayed entity writes by
+  re-reading the entity. But a re-run `PATCH` carrying a `row_version` answers `409` rather than
+  the original `200`, so the re-read would be wrong. Keys live 48 hours, so storing the body is
+  cheap. SSE streams (the coach) store only their status. **A key still `in_progress` after 5
+  minutes** belonged to a request whose process died, and the next retry of the same request
+  takes it over.
+- **`INVALID_CLIENT_ID` is a shared path parameter, `ClientId` (M2).** The first routes that
+  take phone-created ids (meals, M3) use it. M2 tests it on a probe route (API-6).
+
 - **A password reset also clears that email's login rate-limit bucket (found by the M2 tests,
   2026-11-02).** §4.3 says a reset clears the account lock, but the per-email bucket (5 per
   15 minutes) kept the user out for up to 15 more minutes after proving they own the

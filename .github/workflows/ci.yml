@@ -1,6 +1,5 @@
-# Backend CI for Carefity (prd/11 §5.1, step 1). Each later check (oasdiff, mobile, coach
-# evals, security scans) is added in the milestone that first has something for it to check
-# (prd/15 M0).
+# CI for Carefity (prd/11 §5.1). Each later check (mobile, coach evals, security scans) is
+# added in the milestone that first has something for it to check (prd/15 M0).
 name: CI
 
 on:
@@ -54,5 +53,27 @@ jobs:
       - run: mypy app
       # Migration safety (prd/01 §18): lint the SQL every migration emits.
       - run: scripts/squawk_migrations.sh
+      # The /v1 contract (prd/02 §10): the committed openapi/v1.json must match the code.
+      - run: python -m scripts.export_openapi --check
       # Includes DB-14, migrations up/down/up, on a scratch database.
       - run: pytest -q
+
+  # No breaking change inside /v1 (prd/02 §9.1): compare the contract with main's.
+  api-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+      - run: go install github.com/oasdiff/oasdiff@latest
+      - name: oasdiff breaking against main
+        run: |
+          if git show origin/main:backend/openapi/v1.json > /tmp/main-v1.json 2>/dev/null; then
+            "$(go env GOPATH)/bin/oasdiff" breaking /tmp/main-v1.json backend/openapi/v1.json --fail-on ERR
+          else
+            echo "main has no backend/openapi/v1.json yet, so there is nothing to compare."
+          fi

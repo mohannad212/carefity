@@ -34,6 +34,7 @@ import structlog
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 logger = logging.getLogger(__name__)
@@ -92,6 +93,25 @@ DEFAULT_MESSAGES: dict[str, str] = {
     "SERVICE_UNAVAILABLE": "The service is temporarily unavailable.",
     "UPGRADE_REQUIRED": "Please update the app to continue.",
     "RATE_LIMITED": "Too many requests. Please slow down.",
+}
+
+
+class ProblemDetail(BaseModel):
+    code: str
+    message: str
+    details: dict[str, Any]
+    request_id: str | None
+
+
+class Problem(BaseModel):
+    """The error envelope, declared on every /v1 route so the app's types include it."""
+
+    error: ProblemDetail
+
+
+ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {
+    "4XX": {"model": Problem, "description": "An error with a stable code (prd/02 §3.2)"},
+    "5XX": {"model": Problem, "description": "A server or dependency error"},
 }
 
 

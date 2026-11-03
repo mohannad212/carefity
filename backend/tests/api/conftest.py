@@ -16,7 +16,9 @@ HOW IT WORKS
   takes their rows) plus the rate-limit and job tables. Users are never shared between tests.
 """
 
+import uuid
 from collections.abc import Iterator
+from typing import Any
 
 import pytest
 from fastapi import FastAPI
@@ -62,6 +64,23 @@ def app(api_database: Database) -> Iterator[FastAPI]:
     yield create_v1_app(api_database)
 
 
+class AppClient(TestClient):
+    """Like the app: every mutating request carries a fresh Idempotency-Key unless the test
+    sets one (prd/02 §7.3). Tests of idempotency itself pass their own keys."""
+
+    def request(self, method: str, url: Any, *args: Any, **kwargs: Any) -> Any:  # type: ignore[override]
+        if method.upper() in {"POST", "PUT", "PATCH", "DELETE"}:
+            headers = dict(kwargs.pop("headers", None) or {})
+            if not any(k.lower() == "idempotency-key" for k in headers):
+                headers["Idempotency-Key"] = str(uuid.uuid4())
+            kwargs["headers"] = headers
+        return super().request(method, url, *args, **kwargs)
+
+
+def app_client(app: FastAPI) -> AppClient:
+    return AppClient(app, raise_server_exceptions=False)
+
+
 @pytest.fixture
 def client(app: FastAPI) -> TestClient:
-    return TestClient(app, raise_server_exceptions=False)
+    return app_client(app)
