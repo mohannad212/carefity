@@ -1,0 +1,201 @@
+"""
+app/core/problems.py
+====================
+
+WHY THIS FILE EXISTS
+--------------------
+Every error the `/v1` API returns has one shape (prd/02 §3.1), so the app can handle all of
+them with one interceptor:
+
+    {"error": {"code": "...", "message": "...", "details": {...}, "request_id": "..."}}
+
+`code` is stable forever (the app switches on it), `message` is for humans and may change,
+`details` has a fixed shape per code, and `request_id` is what the user quotes to support.
+GP2's routes under `/api/v1` keep their own envelope (`app/core/errors.py`) until they're
+replaced.
+
+HOW IT WORKS
+------------
+- `ApiError` carries a catalogue code; the HTTP status comes from the catalogue (§3.2), so a
+  code can never be sent with the wrong status.
+- `install_problem_handlers` maps everything that can go wrong under `/v1` onto the envelope:
+  `ApiError`, request validation (`VALIDATION_ERROR` with `details.fields`), a malformed body
+  (`MALFORMED_REQUEST`), Starlette's 404 and 405, and any unexpected exception
+  (`INTERNAL_ERROR`, logged with its traceback, never shown to the client).
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+from typing import Any
+
+import structlog
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+logger = logging.getLogger(__name__)
+
+V1_PREFIX = "/v1"
+
+# prd/02 §3.2: code -> HTTP status. Adding a code is additive; changing one is breaking (§9.1).
+CATALOGUE: dict[str, int] = {
+    "VALIDATION_ERROR": 422,
+    "MALFORMED_REQUEST": 400,
+    "UNAUTHORIZED": 401,
+    "TOKEN_EXPIRED": 401,
+    "FORBIDDEN": 403,
+    "NOT_FOUND": 404,
+    "METHOD_NOT_ALLOWED": 405,
+    "VERSION_CONFLICT": 409,
+    "PAYLOAD_TOO_LARGE": 413,
+    "UNSUPPORTED_MEDIA_TYPE": 415,
+    "UPGRADE_REQUIRED": 426,
+    "RATE_LIMITED": 429,
+    "INTERNAL_ERROR": 500,
+    "SERVICE_UNAVAILABLE": 503,
+    # Auth
+    "INVALID_CREDENTIALS": 401,
+    "TOO_MANY_ATTEMPTS": 429,
+    "EMAIL_TAKEN": 409,
+    "WEAK_PASSWORD": 422,
+    "AGE_RESTRICTED": 403,
+    "REFRESH_TOKEN_INVALID": 401,
+    "REFRESH_TOKEN_REUSED": 401,
+    "OAUTH_TOKEN_INVALID": 401,
+    "ACCOUNT_LINK_REQUIRED": 409,
+    "REAUTH_REQUIRED": 403,
+    "ACCOUNT_DELETION_PENDING": 410,
+    # Idempotency and ids
+    "IDEMPOTENCY_KEY_REQUIRED": 400,
+    "IDEMPOTENCY_KEY_REUSED": 422,
+    "IDEMPOTENCY_IN_PROGRESS": 409,
+    "INVALID_CLIENT_ID": 422,
+    # Plans, consent, limits
+    "PRO_REQUIRED": 403,
+    "QUOTA_EXHAUSTED": 429,
+    "CONSENT_REQUIRED": 403,
+    "CONFIRMATION_REQUIRED": 409,
+}
+
+DEFAULT_MESSAGES: dict[str, str] = {
+    "VALIDATION_ERROR": "Some fields need attention.",
+    "MALFORMED_REQUEST": "The request body could not be read.",
+    "UNAUTHORIZED": "Please sign in again.",
+    "TOKEN_EXPIRED": "Your session needs refreshing.",
+    "FORBIDDEN": "You can't do that.",
+    "NOT_FOUND": "Not found.",
+    "METHOD_NOT_ALLOWED": "That method isn't supported here.",
+    "INTERNAL_ERROR": "Something went wrong on our side.",
+    "SERVICE_UNAVAILABLE": "The service is temporarily unavailable.",
+    "UPGRADE_REQUIRED": "Please update the app to continue.",
+    "RATE_LIMITED": "Too many requests. Please slow down.",
+}
+
+
+class ApiError(Exception):
+    """An error with a catalogue code; raise it from any `/v1` handler or dependency."""
+
+    def __init__(
+        self,
+        code: str,
+        message: str | None = None,
+        details: dict[str, Any] | None = None,
+        headers: dict[str, str] | None = None,
+    ) -> None:
+        if code not in CATALOGUE:
+            raise ValueError(f"unknown error code {code!r}")
+        super().__init__(code)
+        self.code = code
+        self.status = CATALOGUE[code]
+        self.message = message or DEFAULT_MESSAGES.get(code, code.replace("_", " ").capitalize())
+        self.details = details or {}
+        self.headers = headers or {}
+
+
+def current_request_id() -> str | None:
+    value = structlog.contextvars.get_contextvars().get("request_id")
+    return str(value) if value is not None else None
+
+
+def problem_response(error: ApiError) -> JSONResponse:
+    body = {
+        "error": {
+            "code": error.code,
+            "message": error.message,
+            "details": error.details,
+            "request_id": current_request_id(),
+        }
+    }
+    return JSONResponse(status_code=error.status, content=body, headers=error.headers)
+
+
+def _is_v1(request: Request) -> bool:
+    return request.url.path.startswith(V1_PREFIX + "/") or request.url.path == V1_PREFIX
+
+
+def _field_name(location: tuple[Any, ...]) -> str:
+    parts = [str(p) for p in location if p not in ("body", "query", "path", "header")]
+    return ".".join(parts) or "body"
+
+
+def install_problem_handlers(app: FastAPI, fallback: dict[type, Any] | None = None) -> None:
+    """Route `/v1` errors to the envelope; other paths keep `fallback` handlers (GP2's)."""
+    fallback = fallback or {}
+
+    async def on_api_error(request: Request, exc: Exception) -> JSONResponse:
+        assert isinstance(exc, ApiError)
+        return problem_response(exc)
+
+    async def on_validation(request: Request, exc: Exception) -> Any:
+        assert isinstance(exc, RequestValidationError)
+        if not _is_v1(request) and RequestValidationError in fallback:
+            return await fallback[RequestValidationError](request, exc)
+        errors = exc.errors()
+        if any(e.get("type") == "json_invalid" for e in errors):
+            return problem_response(ApiError("MALFORMED_REQUEST"))
+        fields = [
+            {"field": _field_name(tuple(e.get("loc", ()))), "issue": e.get("msg", "")}
+            for e in errors
+        ]
+        return problem_response(ApiError("VALIDATION_ERROR", details={"fields": fields}))
+
+    async def on_http(request: Request, exc: Exception) -> Any:
+        assert isinstance(exc, StarletteHTTPException)
+        if not _is_v1(request) and StarletteHTTPException in fallback:
+            return await fallback[StarletteHTTPException](request, exc)
+        code = {
+            404: "NOT_FOUND",
+            405: "METHOD_NOT_ALLOWED",
+            401: "UNAUTHORIZED",
+            403: "FORBIDDEN",
+            413: "PAYLOAD_TOO_LARGE",
+            415: "UNSUPPORTED_MEDIA_TYPE",
+        }.get(exc.status_code, "INTERNAL_ERROR")
+        return problem_response(ApiError(code))
+
+    async def on_unexpected(request: Request, exc: Exception) -> JSONResponse:
+        logger.exception("unhandled error on %s", request.url.path)
+        return problem_response(ApiError("INTERNAL_ERROR"))
+
+    app.add_exception_handler(ApiError, on_api_error)
+    app.add_exception_handler(RequestValidationError, on_validation)
+    app.add_exception_handler(StarletteHTTPException, on_http)
+    app.add_exception_handler(Exception, on_unexpected)
+
+
+def problem_json(code: str, **details: Any) -> bytes:
+    """The envelope as bytes, for middleware that answers before routing."""
+    error = ApiError(code, details=details or None)
+    return json.dumps(
+        {
+            "error": {
+                "code": error.code,
+                "message": error.message,
+                "details": error.details,
+                "request_id": current_request_id(),
+            }
+        }
+    ).encode()

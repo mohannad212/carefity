@@ -75,6 +75,7 @@ from app.api import nutrition as nutrition_router
 from app.api import recognise as recognise_router
 from app.api import recommendations as recommendations_router
 from app.api import users as users_router
+from app.api.v1.app import install_v1
 from app.config import settings
 from app.core.errors import (
     AppError,
@@ -82,8 +83,9 @@ from app.core.errors import (
     http_exception_handler,
     validation_error_handler,
 )
-from app.core.logging import RequestIdMiddleware, configure_logging
+from app.core.logging import configure_logging
 from app.core.rate_limit import HourlyRateLimiter
+from app.db.session import Database
 from app.integrations.usda_client import UsdaClient
 from app.ml.classifier import load_classifier
 from app.ml.food_gate import load_food_gate
@@ -268,9 +270,6 @@ def create_app() -> FastAPI:
             allow_headers=["*"],
         )
 
-    # Outermost, so every log line a request writes carries its id.
-    app.add_middleware(RequestIdMiddleware)
-
     # /health is intentionally un-prefixed — it's the load-balancer probe (03 §8).
     @app.get("/health", tags=["system"])
     def health_check() -> dict[str, str]:
@@ -287,8 +286,17 @@ def create_app() -> FastAPI:
     )
 
     app.add_exception_handler(AppError, app_error_handler)
-    app.add_exception_handler(RequestValidationError, validation_error_handler)
-    app.add_exception_handler(StarletteHTTPException, http_exception_handler)
+    # The Carefity /v1 API (prd/02). GP2's envelope stays the fallback for its /api/v1 routes.
+    install_v1(
+        app,
+        Database.from_url(settings.database_url),
+        fallback={
+            RequestValidationError: validation_error_handler,
+            StarletteHTTPException: http_exception_handler,
+        },
+        # Added last, so the request id is the outermost layer and every response carries it.
+        add_request_id=True,
+    )
 
     return app
 

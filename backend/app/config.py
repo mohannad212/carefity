@@ -258,6 +258,34 @@ class Settings(BaseSettings):
     # /recommendations/refresh bypasses it.
     recommendation_cache_hours: int = 6
 
+    # ---- Carefity /v1 API (prd/02) ----
+    # Minimum and latest app versions per platform (prd/02 §9.2): a request below the
+    # minimum gets 426. Raised only for a security fix or an API version removal.
+    min_version_ios: str = "1.0.0"
+    min_version_android: str = "1.0.0"
+    latest_version_ios: str = "1.0.0"
+    latest_version_android: str = "1.0.0"
+    store_url_ios: str = "https://apps.apple.com/app/carefity"
+    store_url_android: str = "https://play.google.com/store/apps/details?id=app.carefity"
+    support_email: str = "support@carefity.app"
+    # The legal documents the app shows and the user agrees to (prd/02 §5.1).
+    legal_terms: str = "terms-2026-11"
+    legal_privacy: str = "privacy-2026-11"
+    legal_health_data: str = "health-2026-11"
+    legal_body_photos_store: str = "photos-2026-11"
+    legal_images_train: str = "train-2026-11"
+    # Server-side feature switches published in /v1/meta/config.
+    feature_depth_lidar: bool = True
+    feature_depth_arcore: bool = True
+    feature_rewarded_ads: bool = True
+    feature_barcode: bool = True
+
+    def min_versions(self) -> dict[str, str]:
+        return {"ios": self.min_version_ios, "android": self.min_version_android}
+
+    def store_urls(self) -> dict[str, str]:
+        return {"ios": self.store_url_ios, "android": self.store_url_android}
+
 
 # Single, importable instance — created once at process startup.
 settings = Settings()
