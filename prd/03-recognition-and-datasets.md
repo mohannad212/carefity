@@ -698,6 +698,23 @@ training/taxonomy/world_v1.yaml · training/manifests/ · training/reports/
     "apple"), then the score, then names starting with the query, generic rows before baby
     food and restaurant items, and shorter names (migration 0004). Measured on the real USDA
     import: p95 18 ms.
+- **The inference service as built (M3 S5, 2026-11-03).**
+  - Artifacts are TorchScript with their labels inside (`labels.json` as an extra file), so one
+    file and one sha256 describe a version. The COCO detector is the exception: torchvision
+    rebuilds it from its weights file (`metrics.format = "torchvision_detector"`), since a
+    scripted detector returns a different shape.
+  - A candidate is shadow-tested when its row carries `metrics.shadow_since`
+    (`scripts/register_model.py --shadow`); the newest such candidate runs on 20% of photos.
+  - One COCO pass per photo serves both the cutlery reference and the person check. No
+    detector serving means "person unknown", and an unknown photo is never sent to the
+    fallback, like one with a person (§5.6). On the weighed set the check found a foot at the
+    edge of the fries photo: working as intended.
+  - §3.3 step 7 compares the single region's box with the raw mask's box (specks included);
+    against the processed mask it would always pass.
+  - One scale is resolved per photo and shared by every region's portion.
+  - The current model is registered with `temperature = 1.0` and `calibrated: false`:
+    `inference/calibration.py` and `training/calibrate.py` are ready, but fitting T needs the
+    Food-101 validation split (a Colab run).
 - **FNDDS uses nutrient numbers, not ids.** Its `food_nutrient.csv` writes 208 for energy where
   the other datasets write 1008; the importer translates through `nutrient.csv`, using whole
   numbers only (205.2, carbohydrate by summation, isn't 205).

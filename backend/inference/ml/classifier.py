@@ -84,7 +84,7 @@ import torch
 from PIL import Image
 
 from app.core.errors import InferenceFailedError
-from app.ml.preprocess import build_eval_transform
+from inference.ml.transforms import build_eval_transform
 
 
 class FoodClassifier:

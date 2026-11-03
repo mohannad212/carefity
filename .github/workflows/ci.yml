@@ -47,7 +47,8 @@ jobs:
       # CPU-only PyTorch: the default Linux wheels pull ~2 GB of CUDA libraries
       # that CI never uses.
       - run: pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
-      - run: pip install -e ".[dev]"
+      # The API and the inference service are tested together; their images differ (F18).
+      - run: pip install -e ".[dev,inference]"
       # The real USDA release (public domain), for the label-map check (prd/03 §4): every
       # Food-101 label must resolve, and composite dishes to FNDDS (F12). About 11 MB, cached.
       - uses: actions/cache@v4
@@ -57,7 +58,7 @@ jobs:
       - run: scripts/fetch_usda.sh
       - run: ruff check .
       - run: black --check .
-      - run: mypy app
+      - run: mypy app inference
       # Migration safety (prd/01 §18): lint the SQL every migration emits.
       - run: scripts/squawk_migrations.sh
       # The /v1 contract (prd/02 §10): the committed openapi/v1.json must match the code.

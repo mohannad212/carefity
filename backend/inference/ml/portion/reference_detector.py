@@ -62,7 +62,7 @@ from typing import TYPE_CHECKING, Any
 from PIL import Image
 
 if TYPE_CHECKING:
-    from app.ml.portion import ReferenceDetector
+    from inference.ml.portion import ReferenceDetector
 
 # COCO label -> our `reference_sizes.py` key. Only the three utensils we trust.
 DEFAULT_COCO_TO_REFERENCE: dict[str, str] = {

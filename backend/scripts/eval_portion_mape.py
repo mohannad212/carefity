@@ -69,7 +69,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from PIL import Image  # noqa: E402
 
 from app.config import settings  # noqa: E402
-from app.ml.portion import PortionEstimator  # noqa: E402
+from inference.ml.portion import PortionEstimator  # noqa: E402
 
 
 # ------------------------------ pure metric helpers --------------------------
@@ -107,8 +107,8 @@ def summarize(rows: list[dict]) -> dict:
 # ------------------------------ estimator wiring -----------------------------
 def build_estimator(use_reference: bool) -> PortionEstimator:
     """Construct the estimator with whatever aux models are available (like the app)."""
-    from app.ml.portion.container_model import load_container_model
-    from app.ml.portion.segmenter import load_food_segmenter
+    from inference.ml.portion.container_model import load_container_model
+    from inference.ml.portion.segmenter import load_food_segmenter
 
     model_dir = Path(settings.model_dir)
     container_model = None
@@ -130,7 +130,7 @@ def build_estimator(use_reference: bool) -> PortionEstimator:
 
     reference_detector = None
     if use_reference:
-        from app.ml.portion.reference_detector import load_coco_reference_detector
+        from inference.ml.portion.reference_detector import load_coco_reference_detector
 
         reference_detector = load_coco_reference_detector(
             settings.device, settings.reference_score_threshold
@@ -141,7 +141,7 @@ def build_estimator(use_reference: bool) -> PortionEstimator:
     # production: a previous version defaulted the reference detector off after
     # it had been enabled in config and scored 21.3% where the app gave 18.8%.
     if settings.card_reference_enabled:
-        from app.ml.portion.reference_detector import (
+        from inference.ml.portion.reference_detector import (
             CardReferenceDetector,
             CompositeReferenceDetector,
         )

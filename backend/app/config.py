@@ -109,6 +109,27 @@ class Settings(BaseSettings):
     # CI always sets it; the tests create and drop their own scratch database.
     test_database_url: str = ""
 
+    # ---- Object storage (app/storage.py): a folder in development, R2 on staging (O6) ----
+    storage_backend: str = "local"
+    storage_root: str = "./.data/storage"
+    r2_endpoint: str = ""
+    r2_bucket: str = ""
+    r2_access_key_id: str = ""
+    r2_secret_access_key: str = ""
+
+    # ---- Inference service (backend/inference/, prd/11 §4) ----
+    inference_url: str = "http://localhost:8001"
+    # The shared secret in X-Internal-Auth; set a long random value on staging.
+    inference_secret: str = "dev-inference-secret-change-me"
+    inference_timeout_s: float = 10.0
+    inference_poll_s: float = 60.0
+    inference_concurrency: int = 3
+    inference_queue: int = 10
+    inference_threads: int = 2
+    inference_cache_dir: str = "./.data/model-cache"
+    # Share of requests a shadowed candidate also runs on (prd/03 §10.3).
+    shadow_share: float = 0.20
+
     # ---- Open Food Facts (prd/03 §7, prd/02 §5.6) ----
     off_base_url: str = "https://world.openfoodfacts.org"
     # Their API asks every app to identify itself; set the contact address before launch.

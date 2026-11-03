@@ -1,0 +1,18 @@
+{
+  "dataset": "food101",
+  "version": "2026-09",
+  "created_by": "GP2 (NutriLens) training run, carried over to Carefity in M3",
+  "models": ["food_classifier food101_efficientnet_b4 (EfficientNet-B4, 91.4% top-1 on the Food-101 test split)"],
+  "sources": [
+    {
+      "name": "food101",
+      "licence": "research-only (ETH Zurich / Foodspotting terms: scientific fair use)",
+      "url": "https://data.vision.ee.ethz.ch/cvl/datasets_extra/food-101/",
+      "images": 101000
+    }
+  ],
+  "splits": {"train": 75750, "val": 0, "test": 25250},
+  "test_frozen": "food101-test (official split)",
+  "calibration": "not yet fitted: temperature 1.0 until training/calibrate.py runs on a held-out validation split (R9)",
+  "notes": "Commercial use of Food-101 images is the licence risk in prd/00 §10; prd/03 §10.4 retires them."
+}

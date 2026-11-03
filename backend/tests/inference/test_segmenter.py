@@ -15,8 +15,8 @@ import numpy as np
 import torch
 from PIL import Image
 
-from app.ml.portion import PortionEstimator
-from app.ml.portion.segmenter import SEG_INPUT_SIZE, FoodSegmenter, _build_seg_transform
+from inference.ml.portion import PortionEstimator
+from inference.ml.portion.segmenter import SEG_INPUT_SIZE, FoodSegmenter, _build_seg_transform
 
 IMG_W, IMG_H = 640, 480
 

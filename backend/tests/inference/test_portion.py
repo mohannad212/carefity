@@ -37,24 +37,24 @@ WHAT EACH TEST VALIDATES
 """
 
 import ast
-import io
 import json
 import math
 from pathlib import Path
 
 import numpy as np
 import pytest
-from fastapi.testclient import TestClient
 from PIL import Image
 
 from app.config import settings
-from app.deps import get_classifier, get_current_user, get_portion_estimator
-from app.main import create_app
-from app.ml.portion import PortionEstimator, container_priors, describe_scale_source, shape_priors
-from app.ml.portion.densities import density_of
+from inference.ml.portion import (
+    PortionEstimator,
+    container_priors,
+    describe_scale_source,
+    shape_priors,
+)
+from inference.ml.portion.densities import density_of
 
 IMG_W, IMG_H = 640, 480
-RECOGNISE_URL = "/api/v1/recognise"
 
 
 # --------------------------------- helpers -----------------------------------
@@ -302,8 +302,8 @@ FILLED_BREAD_FAMILY = [
 
 def test_filled_bread_family_is_individually_tuned():
     """No member of the family may silently fall back to the generic defaults."""
-    from app.ml.portion.densities import CLASS_DENSITY, DEFAULT_DENSITY
-    from app.ml.portion.shape_priors import DEFAULT_SHAPE, SHAPE_PRIORS
+    from inference.ml.portion.densities import CLASS_DENSITY, DEFAULT_DENSITY
+    from inference.ml.portion.shape_priors import DEFAULT_SHAPE, SHAPE_PRIORS
 
     missing_density = [c for c in FILLED_BREAD_FAMILY if c not in CLASS_DENSITY]
     missing_shape = [c for c in FILLED_BREAD_FAMILY if c not in SHAPE_PRIORS]
@@ -384,8 +384,8 @@ FLAT_SHELL_PASTRY_CASES = [
 
 def test_flat_shell_pastry_families_are_tuned_and_plausible():
     """These three families must not sit on the generic defaults."""
-    from app.ml.portion.densities import CLASS_DENSITY
-    from app.ml.portion.shape_priors import SHAPE_PRIORS
+    from inference.ml.portion.densities import CLASS_DENSITY
+    from inference.ml.portion.shape_priors import SHAPE_PRIORS
 
     for cls, area_cm2, (lo, hi) in FLAT_SHELL_PASTRY_CASES:
         assert cls in CLASS_DENSITY, f"{cls} has no density entry"
@@ -421,8 +421,8 @@ def test_egg_dishes_are_tuned_and_plausible():
     vary the footprint 3x for one class — a `√A` height model cannot stay in range
     across all of them, so this fails if anyone reverts the shape.
     """
-    from app.ml.portion.densities import CLASS_DENSITY
-    from app.ml.portion.shape_priors import SHAPE_PRIORS
+    from inference.ml.portion.densities import CLASS_DENSITY
+    from inference.ml.portion.shape_priors import SHAPE_PRIORS
 
     # (class, footprint cm2, plausible cooked-serving grams)
     cases = [
@@ -464,8 +464,8 @@ def test_every_class_has_a_density_and_a_shape_prior():
     the deployed label set, so a newly added class fails loudly here rather than
     silently estimating ~3x heavy in production.
     """
-    from app.ml.portion.densities import CLASS_DENSITY
-    from app.ml.portion.shape_priors import SHAPE_PRIORS
+    from inference.ml.portion.densities import CLASS_DENSITY
+    from inference.ml.portion.shape_priors import SHAPE_PRIORS
 
     classes = _food101_classes()
     assert [c for c in classes if c not in CLASS_DENSITY] == []
@@ -545,42 +545,6 @@ def test_wider_band_for_weaker_scale_cue():
 
 
 # ----------------------------- route wiring (03 §4) --------------------------
-def _client(portion_estimator=None):
-    app = create_app()
-    app.dependency_overrides[get_classifier] = lambda: _StubClassifier()
-    app.dependency_overrides[get_current_user] = lambda: object()
-    app.dependency_overrides[get_portion_estimator] = lambda: portion_estimator
-    return TestClient(app)
-
-
-class _StubClassifier:
-    def predict(self, image, top_k=3):
-        return [("pizza", 0.95), ("lasagna", 0.03), ("garlic_bread", 0.01)][:top_k]
-
-
-def _jpeg_bytes():
-    rng = np.random.default_rng(0)
-    arr = rng.integers(60, 200, (IMG_H, IMG_W, 3), dtype=np.uint8)
-    buf = io.BytesIO()
-    Image.fromarray(arr, "RGB").save(buf, format="JPEG", quality=90)
-    return buf.getvalue()
-
-
-def _upload(client):
-    return client.post(RECOGNISE_URL, files={"image": ("food.jpg", _jpeg_bytes(), "image/jpeg")})
-
-
-def test_recognise_includes_portion_when_estimator_wired():
-    resp = _upload(_client(PortionEstimator()))
-    assert resp.status_code == 200
-    portion = resp.json()["items"][0]["portion"]
-    assert portion is not None
-    assert portion["method"] in {"reference_object", "container_prior", "shape_only"}
-    assert portion["min_g"] <= portion["point_g"] <= portion["max_g"]
-    # scale source is surfaced for the client/report (no models wired -> framing).
-    assert portion["scale_source"] == "image framing only (no reference object or known container)"
-
-
 def test_scale_source_describes_each_stage():
     """describe_scale_source turns (method, reference) into a readable phrase (05 §4)."""
     assert describe_scale_source("reference_object", "fork") == "measured from a fork in the photo"
@@ -601,15 +565,9 @@ def test_reference_estimate_reports_reference_scale_source():
     assert describe_scale_source(r.method, r.reference) == "measured from a fork in the photo"
 
 
-def test_recognise_omits_portion_when_no_estimator():
-    resp = _upload(_client(portion_estimator=None))
-    assert resp.status_code == 200
-    assert resp.json()["items"][0]["portion"] is None
-
-
 def test_math_helpers_are_consistent():
     """Sanity: the equivalent-radius helper round-trips area (guards 05 §5 maths)."""
-    from app.ml.portion.shape_priors import _radius_from_area
+    from inference.ml.portion.shape_priors import _radius_from_area
 
     area = 123.4
     r = _radius_from_area(area)
@@ -624,7 +582,7 @@ def test_pile_height_is_capped():
     wide serving blows past the class clamp and every big pile reads at its
     ceiling (the measured spaghetti failure, on every pile class at once).
     """
-    from app.ml.portion.shape_priors import PILE_MAX_HEIGHT_CM, ShapeModel, volume_cm3
+    from inference.ml.portion.shape_priors import PILE_MAX_HEIGHT_CM, ShapeModel, volume_cm3
 
     k = 0.4
     small_a = 100.0  # k·√A = 4.0 < cap: un-capped regime unchanged

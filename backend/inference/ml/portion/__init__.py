@@ -87,19 +87,20 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from typing import Literal, Protocol
+from typing import Literal, NamedTuple, Protocol
 
 import numpy as np
 from PIL import Image
 
 from app.config import settings
-from app.ml.portion import container_priors, reference_sizes, shape_priors
-from app.ml.portion.densities import density_of
+from inference.ml.portion import container_priors, reference_sizes, shape_priors
+from inference.ml.portion.densities import density_of
 
 __all__ = [
     "PortionEstimate",
     "PortionEstimator",
     "PortionMethod",
+    "Scale",
     "ContainerModel",
     "ReferenceDetector",
     "Segmenter",
@@ -127,6 +128,17 @@ def describe_scale_source(method: PortionMethod, reference: str | None) -> str:
     if method == "container_prior":
         return f"assumed {label} (no reference object in frame)"
     return "image framing only (no reference object or known container)"
+
+
+class Scale(NamedTuple):
+    """A photo's resolved scale (`_resolve_scale`): what one pixel measures, and how sure."""
+
+    cm_per_px: float
+    method: PortionMethod
+    reference: str | None
+    band: tuple[float, float]
+    tilt: float
+    rim_area_px: float | None
 
 
 @dataclass(frozen=True)
@@ -215,7 +227,31 @@ class PortionEstimator:
         # which is what stops a food blob being mistaken for the plate when the
         # plate doesn't separate from the background (white plate, light table).
         region = mask if mask is not None else self._segment(image)
-        cm_per_px, method, reference, band, tilt, rim_area_px = self._resolve_scale(image, region)
+        return self.estimate_with_scale(self.scale(image, region), region, food_class)
+
+    def scale(self, image: Image.Image, food_mask: np.ndarray) -> Scale:
+        """The photo's scale, resolved once from the whole food mask.
+
+        Several foods on one plate share one scale: the same fork or plate measures them
+        all, so `estimate_regions` resolves it once instead of once per region.
+        """
+        return Scale(*self._resolve_scale(image, food_mask))
+
+    def estimate_regions(
+        self, image: Image.Image, regions: list[tuple[str, np.ndarray]], food_mask: np.ndarray
+    ) -> list[tuple[PortionEstimate, float]]:
+        """`(estimate, area_cm2)` for each `(food_class, region mask)`, at one shared scale."""
+        scale = self.scale(image, food_mask)
+        return [
+            (self.estimate_with_scale(scale, mask, food_class), self._area(mask, scale.cm_per_px))
+            for food_class, mask in regions
+        ]
+
+    def estimate_with_scale(
+        self, scale: Scale, region: np.ndarray, food_class: str
+    ) -> PortionEstimate:
+        """Stage 3 for one region at an already-resolved scale."""
+        cm_per_px, method, reference, band, tilt, rim_area_px = scale
         area_cm2 = self._area(region, cm_per_px)
 
         # Tall-food tilt correction. The area-based scale is self-correcting for
