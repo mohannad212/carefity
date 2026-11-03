@@ -1188,6 +1188,20 @@ small by design (no masks, only bounding boxes).
 
 ## Resolved questions
 
+
+- **How the meal and sync routes fill §5.7 and §5.14's gaps (M3, 2026-11-03).**
+  - A saved item with `recognition_id` and no `chosen_label` confirms the model's
+    prediction: the event's `chosen_label` becomes its `predicted_label`.
+  - A `chosen_label` that isn't a known label is a `422`; an item id that already belongs to
+    another of the user's meals is a `422`.
+  - Times come back in UTC (`occurred_at`), whatever the database session's time zone.
+  - `GET /sync/changes` pages meals by `(updated_at, id)`. Within one pull the cursor also
+    carries the last row, and the next page continues strictly after it, with no overlap, so
+    a burst of more than `limit` changes inside two minutes can't loop forever. The 2-minute
+    overlap applies when a new pull starts. Deletions arrive with a pull's first page.
+  - A full resync returns what changed in the last 90 days (by `updated_at`).
+  - `GET /jobs/{id}` reads only the user's own jobs, shows `dead` as `failed`, and never
+    returns the internal error (migration 0005 grants the API those columns only).
 - **Idempotent replays store the response body for every mutating request, up to 64 KB (M2,
   2026-11-02).** §7.2 stored bodies only for action endpoints, and replayed entity writes by
   re-reading the entity. But a re-run `PATCH` carrying a `row_version` answers `409` rather than
