@@ -7,5 +7,60 @@
     "subtitle": "Photograph a meal and it's logged. Your plan adapts every week.",
     "getStarted": "Get started",
     "logIn": "I already have an account"
+  },
+  "ring": {
+    "left": "kcal left",
+    "over": "kcal over",
+    "a11yLeft": "{{left}} kilocalories left of {{target}}",
+    "a11yOver": "{{over}} kilocalories over the target of {{target}}"
+  },
+  "macro": {
+    "protein": "Protein",
+    "carbs": "Carbs",
+    "fat": "Fat",
+    "ofTarget": "{{grams}} / {{target}} g",
+    "grams": "{{grams}} g",
+    "a11yOfTarget": "{{name}}, {{grams}} of {{target}} grams",
+    "a11yGrams": "{{name}}, {{grams}} grams"
+  },
+  "slider": {
+    "decrease": "Less {{label}}",
+    "increase": "More {{label}}"
+  },
+  "foodPicker": {
+    "label": "Which food is this?",
+    "percent": "{{percent}}%",
+    "a11yOption": "{{name}}, {{percent}} percent match",
+    "somethingElse": "Something else"
+  },
+  "cooking": {
+    "label": "How was it cooked?",
+    "none": "Not cooked",
+    "raw": "Raw",
+    "grilled": "Grilled",
+    "fried": "Fried",
+    "baked": "Baked",
+    "boiled": "Boiled",
+    "steamed": "Steamed",
+    "roasted": "Roasted",
+    "sauteed": "Sautéed"
+  },
+  "state": {
+    "loading": "Loading",
+    "retry": "Try again",
+    "error": {
+      "title": "This didn't load",
+      "body": "Something went wrong on our side. Try again in a moment.",
+      "networkTitle": "Can't reach Carefity",
+      "networkBody": "Check your connection and try again.",
+      "requestId": "Request ID {{id}}"
+    },
+    "offline": {
+      "title": "You're offline",
+      "body": "You can keep logging. Your changes are saved on this phone and sync when you're back online."
+    }
+  },
+  "sheet": {
+    "close": "Close"
   }
 }

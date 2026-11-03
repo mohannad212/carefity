@@ -28,7 +28,7 @@ the ui-ux-pro-max database suggested for "fitness" and which fits badly next to 
 - **Type:** Geist (UI) + Geist Mono (every number: kcal, grams, sets, kg).
 - **Colour:** cool graphite neutrals; one accent, ink emerald.
   - light: background `#F2F4F3`, surface `#FFFFFF`, text `#111614`, muted `#59625E`,
-    accent `#0B7A55` (white text on it: 5.3:1; as text on the background: 4.8:1)
+    accent `#0A7450` (white text on it: 5.8:1; as text on every light surface: at least 4.8:1). It was `#0B7A55`, which measured 4.4:1 on the sunken surface, so the S4 contrast test moved it one step darker
   - dark: background `#0C0F0E`, surface `#151A18`, text `#EEF2F0`, muted `#9AA39F`,
     accent `#3DD9A0` (dark text on it)
 - **Shape:** radius 12 for surfaces, 8 for inputs, pill only for chips.

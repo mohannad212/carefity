@@ -3,7 +3,12 @@
 import React, { createContext, useContext, useMemo } from 'react';
 import { useColorScheme } from 'react-native';
 
-import { colors, elevation, minTouchTarget, motion, radii, spacing, type, type ColorScheme, type SemanticColors } from './tokens';
+import {
+  colors, elevation, fonts, maxFontScale, minTouchTarget, motion, radii, spacing, stackedFontScale, type,
+  type ColorScheme, type SemanticColors,
+} from './tokens';
+
+export * from './tokens';
 
 export interface Theme {
   scheme: ColorScheme;
@@ -13,11 +18,17 @@ export interface Theme {
   motion: typeof motion;
   elevation: typeof elevation;
   type: typeof type;
+  fonts: typeof fonts;
   minTouchTarget: number;
+  maxFontScale: number;
+  stackedFontScale: number;
 }
 
 export function makeTheme(scheme: ColorScheme): Theme {
-  return { scheme, colors: colors[scheme], spacing, radii, motion, elevation, type, minTouchTarget };
+  return {
+    scheme, colors: colors[scheme], spacing, radii, motion, elevation, type, fonts, minTouchTarget, maxFontScale,
+    stackedFontScale,
+  };
 }
 
 const ThemeContext = createContext<Theme>(makeTheme('dark'));
