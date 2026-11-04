@@ -1,0 +1,87 @@
+{
+  "template_slug": "fullbody_beginner_3d_gym",
+  "weekdays": [
+    1,
+    3,
+    5
+  ],
+  "slots": [
+    {
+      "day_index": 0,
+      "slot_index": 0,
+      "exercise_slug": "leg_press",
+      "sets": 3,
+      "rep_min": 8,
+      "rep_max": 12
+    },
+    {
+      "day_index": 0,
+      "slot_index": 1,
+      "exercise_slug": "machine_chest_press",
+      "sets": 3,
+      "rep_min": 8,
+      "rep_max": 12
+    },
+    {
+      "day_index": 0,
+      "slot_index": 2,
+      "exercise_slug": "one_arm_dumbbell_row",
+      "sets": 3,
+      "rep_min": 8,
+      "rep_max": 12
+    },
+    {
+      "day_index": 0,
+      "slot_index": 3,
+      "exercise_slug": "plank",
+      "sets": 2,
+      "rep_min": 8,
+      "rep_max": 12
+    },
+    {
+      "day_index": 1,
+      "slot_index": 0,
+      "exercise_slug": "back_extension",
+      "sets": 3,
+      "rep_min": 8,
+      "rep_max": 12
+    },
+    {
+      "day_index": 1,
+      "slot_index": 1,
+      "exercise_slug": "machine_shoulder_press",
+      "sets": 3,
+      "rep_min": 8,
+      "rep_max": 12
+    },
+    {
+      "day_index": 1,
+      "slot_index": 2,
+      "exercise_slug": "assisted_pull_up",
+      "sets": 3,
+      "rep_min": 8,
+      "rep_max": 12
+    },
+    {
+      "day_index": 1,
+      "slot_index": 3,
+      "exercise_slug": "step_up",
+      "sets": 3,
+      "rep_min": 8,
+      "rep_max": 12
+    },
+    {
+      "day_index": 1,
+      "slot_index": 4,
+      "exercise_slug": "side_plank",
+      "sets": 2,
+      "rep_min": 8,
+      "rep_max": 12
+    }
+  ],
+  "rationale": "Three full-body sessions a week, Monday, Wednesday and Friday, so each muscle gets two days to recover. I picked the variations you've been doing well with and kept the sets at the lower end while you settle in.",
+  "notes_for_coach": [
+    "Likes full-body days.",
+    "Keep sessions under 45 minutes."
+  ]
+}

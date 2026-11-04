@@ -20,7 +20,8 @@ personalised choice) are skipped.
   that falls short *because of such a drop* is soft: the alternative is no plan at all for an
   injured user. Volume above the maximum is always hard. Deload weeks are exempt from the
   minimum.
-- **V16** (a personalised choice inside the option space) arrives with personalisation (S9).
+- **V16** (M5 S9): a personalised choice inside the option space, checked by
+  `options.check_choice` when the caller passes the space and the choice.
 """
 
 from __future__ import annotations
@@ -34,6 +35,7 @@ from typing import Literal
 from app.engine.content import Exercise, Template
 from app.engine.core.deload import deload_rir
 from app.engine.core.energy import KCAL_PER_KG, MAX_DEFICIT_FRACTION, MAX_RATE
+from app.engine.core.options import OptionSpace, PlanChoice, check_choice
 from app.engine.core.plan_builder import PlanDraft, PlannedExercise
 from app.engine.core.selection import EXERCISE_LEVELS, blocked_regions, mild_regions, user_level
 from app.engine.core.targets import Targets
@@ -102,6 +104,8 @@ def validate(
     previous_plan: PlanDraft | None = None,
     previous_kcal: int | None = None,
     goal_changed: bool = False,
+    option_space: OptionSpace | None = None,
+    choice: PlanChoice | None = None,
 ) -> Report:
     v: list[Violation] = []
 
@@ -121,6 +125,10 @@ def validate(
         _check_plan(inp, plan, template, catalogue, add)
         if previous_plan is not None and not goal_changed:
             _check_plan_step(plan, previous_plan, catalogue, add)
+
+    if option_space is not None and choice is not None:
+        for problem in check_choice(option_space, inp, choice):
+            add("V16", "hard", problem, "choice")
 
     return Report(ok=not any(x.severity == "hard" for x in v), violations=tuple(v))
 

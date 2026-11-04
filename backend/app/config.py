@@ -127,6 +127,18 @@ class Settings(BaseSettings):
     llm_price_cache_read: float = 0.01
     llm_price_cache_write: float = 0.125
 
+    # ---- Pro plan personalisation (prd/06 §6, M5 S9) ----
+    # Off, or without an API key, Pro gets the deterministic starter plan at once.
+    feature_plan_personalisation: bool = True
+    plan_llm_model: str = "claude-opus-5-5"
+    plan_llm_effort: str = "high"
+    plan_llm_timeout_s: float = 120.0
+    # USD per million tokens, for ops.ai_usage_event: Claude Opus 5.5 list prices.
+    plan_llm_price_input: float = 4.00
+    plan_llm_price_output: float = 20.00
+    plan_llm_price_cache_read: float = 0.20
+    plan_llm_price_cache_write: float = 5.00
+
     # ---- Object storage (app/storage.py): a folder in development, R2 on staging (O6) ----
     storage_backend: str = "local"
     storage_root: str = "./.data/storage"

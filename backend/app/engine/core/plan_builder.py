@@ -46,7 +46,7 @@ from app.engine.content import Exercise, Slot, Template
 from app.engine.core import ENGINE_VERSION
 from app.engine.core.deload import deload_rir, deload_sets
 from app.engine.core.progression import suggest
-from app.engine.core.selection import EXERCISE_LEVELS, choose, user_level
+from app.engine.core.selection import EXERCISE_LEVELS, choose, mild_regions, user_level
 from app.engine.core.types import EngineInput
 
 DEFAULT_WEEKDAYS: dict[int, tuple[int, ...]] = {
@@ -146,6 +146,33 @@ def choose_template(inp: EngineInput, templates: Sequence[Template]) -> tuple[Te
     return best[1], relaxed
 
 
+def eligible_templates(
+    inp: EngineInput, templates: Sequence[Template], limit: int = 3
+) -> list[Template]:
+    """The Pro option space's templates (§6): those fitting goal and location, the user's level
+    first (then lower levels), exact days first, then the nearest; at most `limit`."""
+    fitting = [
+        t for t in templates if inp.goal in t.goal and _location_fits(inp.location, t.location)
+    ]
+    level = user_level(inp)
+    days = inp.training_days_per_week
+
+    def key(it: tuple[int, Template]) -> tuple[int, bool, bool, int, int]:
+        i, t = it
+        return (
+            level - EXERCISE_LEVELS[t.level],
+            t.days_per_week != days,
+            t.days_per_week > days,
+            abs(t.days_per_week - days),
+            i,
+        )
+
+    ranked = sorted(
+        (it for it in enumerate(fitting) if EXERCISE_LEVELS[it[1].level] <= level), key=key
+    )
+    return [t for _, t in ranked[:limit]]
+
+
 def weekdays_for(inp: EngineInput, sessions_per_week: int) -> tuple[int, ...]:
     if inp.training_weekdays:
         chosen = tuple(sorted(set(inp.training_weekdays)))
@@ -181,12 +208,17 @@ def build_from_template(
     level_relaxed: bool = False,
     starts_on: date | None = None,
     day_offset: int = 0,
+    picks: Mapping[tuple[int, int], tuple[str, int]] | None = None,
+    weekdays: tuple[int, ...] | None = None,
 ) -> PlanDraft:
+    """The plan from a template. `picks` and `weekdays` are a personalised choice (§6): for
+    each (day, slot), the exercise and sets chosen; a slot left out is dropped. The option
+    space and the validator decide whether they're allowed (V16), not this function."""
     warnings: list[Warning] = []
     if level_relaxed:
         warnings.append(Warning("level_relaxed", "template", template.level))
 
-    weekdays = weekdays_for(inp, template.days_per_week)
+    weekdays = weekdays or weekdays_for(inp, template.days_per_week)
     if len(weekdays) < template.days_per_week:
         warnings.append(Warning("fewer_weekdays_than_sessions", "weekdays"))
     starts_on = starts_on or next_monday(inp.today)
@@ -195,12 +227,27 @@ def build_from_template(
     # Each template day is filled once and reused across weeks, so a slot keeps its exercise
     # for the whole block (progression needs that).
     filled: dict[int, list[Pick]] = {}
+    chosen_sets: dict[tuple[int, int], int] = {}
     for d, day in enumerate(template.days):
         used: list[str] = []
-        picks: list[Pick] = []
+        day_picks: list[Pick] = []
         for s, slot in enumerate(day.slots):
             slot_key = f"{template.slug}:{d}:{s}"
             path = f"days[{d}].slots[{s}]"
+            if picks is not None:
+                if (d, s) not in picks:
+                    warnings.append(Warning("slot_dropped", path, slot.pattern))
+                    continue
+                slug, sets_chosen = picks[(d, s)]
+                chosen_sets[(d, s)] = sets_chosen
+                mild = sorted(set(catalogue[slug].contraindicated_regions) & mild_regions(inp))
+                notes: tuple[str, ...] = tuple(f"mild_injury:{r}" for r in mild)
+                used.append(slug)
+                load, load_note = _starting_load(inp, catalogue, slug, slot, beginner)
+                if load_note:
+                    notes = (*notes, load_note)
+                day_picks.append((s, len(day_picks) + 1, slug, slot_key, notes, load))
+                continue
             choice = choose(
                 slot.pattern,
                 slot.preferred,
@@ -214,7 +261,7 @@ def build_from_template(
             if choice is None:
                 warnings.append(Warning("slot_dropped", path, slot.pattern))
                 continue
-            notes: tuple[str, ...] = ()
+            notes = ()
             if choice.is_fallback:
                 warnings.append(Warning("fallback_used", path, choice.slug))
             if choice.mild_regions:
@@ -224,8 +271,8 @@ def build_from_template(
             load, load_note = _starting_load(inp, catalogue, choice.slug, slot, beginner)
             if load_note:
                 notes = (*notes, load_note)
-            picks.append((s, len(picks) + 1, choice.slug, slot_key, notes, load))
-        filled[d] = picks
+            day_picks.append((s, len(day_picks) + 1, choice.slug, slot_key, notes, load))
+        filled[d] = day_picks
 
     sessions: list[PlannedSession] = []
     per_week = len(weekdays)
@@ -238,7 +285,7 @@ def build_from_template(
             for s, position, slug, slot_key, notes, load in filled[d]:
                 slot = day.slots[s]
                 low, high = slot.sets
-                sets = low if beginner else (low + high) // 2
+                sets = chosen_sets.get((d, s), low if beginner else (low + high) // 2)
                 rir = slot.rir_by_week[week - 1]
                 if is_deload:
                     sets, rir = deload_sets(sets), deload_rir(rir)

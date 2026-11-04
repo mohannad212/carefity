@@ -20,6 +20,7 @@ from app.config import settings
 from app.core import sentry
 from app.db.queries.jobs import requeue_stale_jobs
 from app.db.session import WORKER_ROLE, Database
+from app.engine import personalise
 from app.identity import deletion
 from app.identity.oauth import OAuthClient
 from app.nutrition import barcode
@@ -31,6 +32,7 @@ logger = logging.getLogger(__name__)
 HANDLERS: dict[str, Handler] = {
     "delete_account": deletion.delete_account,
     "off_barcode_retry": barcode.retry_lookup,
+    personalise.JOB_KIND: personalise.handle,
 }
 POLL_SECONDS = 1.0
 REAP_EVERY_SECONDS = 60.0

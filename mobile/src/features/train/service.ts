@@ -16,7 +16,7 @@ import { track } from '@/analytics/posthog';
 import { type ApiClient, api } from '@/api/client';
 import { ApiError } from '@/api/errors';
 import {
-  type GenerateOut, type Plan, type PlanSession, type Profile, type ProfileIn, type SavedProfile, type WeightIn,
+  type GenerateOut, type Job, type Plan, type PlanSession, type Profile, type ProfileIn, type SavedProfile, type WeightIn,
   type WorkoutSetIn, fetchers, keys,
 } from '@/api/endpoints';
 import { newId } from '@/api/ids';
@@ -69,9 +69,32 @@ export async function saveProfile(queryClient: QueryClient, form: ProfileForm, c
 }
 
 /** Build the starter plan and make it the active one. */
+/** Pro's personalised plan takes 20–90 s (prd/06 §6); give up waiting after this. */
+export const PLAN_WAIT_MS = 150_000;
+
+/** A personalised plan that didn't arrive in time, or whose job failed. */
+export class PlanNotReady extends Error {}
+
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** Follow the generate job until the draft exists (`GET /v1/jobs/{id}`, prd/02 §5.14). */
+async function waitForJob(client: ApiClient, jobId: string, sleep: (ms: number) => Promise<void>,
+                          now: () => number): Promise<void> {
+  const until = now() + PLAN_WAIT_MS;
+  for (;;) {
+    const job = await client.get<Job>(`/v1/jobs/${jobId}`);
+    if (job.status === 'succeeded') return;
+    if (job.status === 'failed') throw new PlanNotReady('The plan job failed');
+    if (now() >= until) throw new PlanNotReady('The plan took too long');
+    await sleep(Math.max(500, job.poll_after_ms));
+  }
+}
+
 export async function buildPlan(queryClient: QueryClient, reason: 'onboarding' | 'user_request' | 'goal_changed',
-                                client: ApiClient = api): Promise<Plan> {
-  const { plan_id } = await client.request<GenerateOut>('POST', '/v1/plans/generate', { body: { reason }, maxAttempts: 1 });
+                                client: ApiClient = api,
+                                sleep: (ms: number) => Promise<void> = wait, now: () => number = Date.now): Promise<Plan> {
+  const { job_id, plan_id } = await client.request<GenerateOut>('POST', '/v1/plans/generate', { body: { reason }, maxAttempts: 1 });
+  await waitForJob(client, job_id, sleep, now); // a starter plan's job is already done
   const plan = await client.request<Plan>('POST', `/v1/plans/${plan_id}/activate`, { maxAttempts: 2 });
   queryClient.setQueryData(keys.activePlan, plan);
   track('plan_generated', { kind: plan.kind });

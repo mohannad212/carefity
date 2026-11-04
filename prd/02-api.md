@@ -794,6 +794,7 @@ data: {"code": "COACH_UNAVAILABLE", "message": "…", "quota_refunded": true}
   PLAN_NOT_ACTIVATABLE`.
 - **`POST /plans/active/swap-exercise`** (Pro)
   `{plan_exercise_id, reason: "equipment"|"pain"|"preference", replacement_exercise_id|null}`.
+  The replacement goes into that slot in every session dated today or later (M5 S9).
   - The engine picks or checks the replacement against injuries, equipment and the
     session's muscle targets.
   - Returns `200 {plan_exercise}`, or `422 PLAN_VALIDATION_FAILED` with the violations.

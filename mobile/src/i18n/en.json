@@ -408,7 +408,9 @@
       "a11y": "Rest, {{seconds}} seconds left"
     },
     "doneA11y": "done",
-    "startHint": "Starts this workout"
+    "startHint": "Starts this workout",
+    "notReady": "Your personalised plan is taking longer than usual. Pull down on Train in a minute to see it.",
+    "building": "Building your plan… A personalised plan takes up to a minute."
   },
   "workout": {
     "title": "Workout",

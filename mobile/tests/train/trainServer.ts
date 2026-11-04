@@ -55,6 +55,9 @@ export class TrainServer extends LogServer {
   plan: ReturnType<typeof planFixture> | null = null;
   draft: ReturnType<typeof planFixture> | null = null;
   generated: string[] = [];
+  /** How many job reads answer "queued" before the plan is ready (Pro personalisation). */
+  jobPolls = 0;
+  jobFails = false;
   workouts = new Map<string, StoredWorkout>();
   workoutPuts: { key: string | undefined; body: StoredWorkout }[] = [];
   workoutDeletes: string[] = [];
@@ -80,7 +83,7 @@ export class TrainServer extends LogServer {
     const u = new URL(url);
     const method = init.method ?? 'GET';
     const path = u.pathname;
-    const training = /^\/v1\/(me\/profile|weights|plans|workouts|exercise-progress)/.test(path);
+    const training = /^\/v1\/(me\/profile|weights|plans|workouts|exercise-progress|jobs)/.test(path);
     if (!training) return this.base(url, init);
     this.calls.push({ method, path });
     if (!this.online || this.unreachable(method, path)) throw new TypeError('Network request failed');
@@ -116,6 +119,13 @@ export class TrainServer extends LogServer {
       this.plan = { ...this.draft, status: 'active' };
       this.draft = null;
       return json(200, this.plan);
+    }
+    if (method === 'GET' && path.startsWith('/v1/jobs/')) {
+      // A Pro plan is personalised in the background: "queued" for `jobPolls` reads.
+      const status = this.jobPolls > 0 ? 'queued' : this.jobFails ? 'failed' : 'succeeded';
+      this.jobPolls = Math.max(0, this.jobPolls - 1);
+      return json(200, { id: 'job-1', kind: 'plan_generate', status, result: status === 'succeeded' ? { plan_id: PLAN_ID } : null,
+                         error: null, poll_after_ms: 2000 });
     }
     if (method === 'GET' && path === '/v1/plans/active') return this.plan ? json(200, this.plan) : problem(404, 'NOT_FOUND');
     if (method === 'GET' && path === '/v1/exercise-progress') {

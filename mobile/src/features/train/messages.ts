@@ -3,6 +3,8 @@ import type { TFunction } from 'i18next';
 
 import { ApiError } from '@/api/errors';
 
+import { PlanNotReady } from './service';
+
 const FIELDS = ['profile', 'height_cm', 'weight'] as const;
 
 export function planErrorText(t: TFunction, error: unknown): string {
@@ -16,5 +18,6 @@ export function planErrorText(t: TFunction, error: unknown): string {
     const reason = violations.find((v) => v.message)?.message;
     if (reason) return t('train.invalid', { reason });
   }
+  if (error instanceof PlanNotReady) return t('train.notReady');
   return t('train.buildError');
 }
