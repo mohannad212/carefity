@@ -45,6 +45,7 @@ dev = [
   "squawk-cli==2.71.0",                # migration linter (prd/01 §18)
   "pytest-asyncio",
   "pytest-cov",
+  "hypothesis==6.140.2",              # property tests for the plan engine (prd/06 §14)
 ]
 
 [build-system]

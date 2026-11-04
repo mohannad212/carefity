@@ -565,6 +565,22 @@ backend/scripts/publish_templates.py · seed_exercises.py
 
 ---
 
+## Resolved questions
+
+- **The activity consistency rule (§3.2), made exact (M5 S1, 2026-11-04).** Up to 3 planned
+  days imply nothing above what the user chose; 4–5 days imply at least `moderate`; 6–7 days
+  imply at least `active`. That matches the spec's example ("sedentary" with 4 or more days)
+  and the PAL descriptions.
+- **Sex not stated (§3.3).** The body-fat thresholds use the midpoint of the male and female
+  values, as the Mifflin-St Jeor constant does: 34 % for the higher loss rate, 28.5 % for
+  recomp.
+- **"Reduce fat toward its minimum" (§3.4)** means down to 20 % of kcal, the energy-share floor.
+  The 0.6 g/kg starting value can sit above it.
+- **`engine/core/targets.py`** joins energy and macros into one call that returns the target
+  and its stored `inputs` (E10, F15). It's pure like the rest of the core.
+
+---
+
 ## DISCUSSION / DEFENSE QUESTIONS
 
 **Q: "Why not let Opus design the whole program? It knows a lot about training."**
