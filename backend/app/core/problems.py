@@ -39,8 +39,6 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 logger = logging.getLogger(__name__)
 
-V1_PREFIX = "/v1"
-
 # prd/02 §3.2: code -> HTTP status. Adding a code is additive; changing one is breaking (§9.1).
 CATALOGUE: dict[str, int] = {
     "VALIDATION_ERROR": 422,
@@ -180,18 +178,13 @@ def problem_response(error: ApiError) -> JSONResponse:
     return JSONResponse(status_code=error.status, content=body, headers=error.headers)
 
 
-def _is_v1(request: Request) -> bool:
-    return request.url.path.startswith(V1_PREFIX + "/") or request.url.path == V1_PREFIX
-
-
 def _field_name(location: tuple[Any, ...]) -> str:
     parts = [str(p) for p in location if p not in ("body", "query", "path", "header")]
     return ".".join(parts) or "body"
 
 
-def install_problem_handlers(app: FastAPI, fallback: dict[type, Any] | None = None) -> None:
-    """Route `/v1` errors to the envelope; other paths keep `fallback` handlers (GP2's)."""
-    fallback = fallback or {}
+def install_problem_handlers(app: FastAPI) -> None:
+    """Every error, on every path, gets the envelope (GP2's own shape retired in M5 S10)."""
 
     async def on_api_error(request: Request, exc: Exception) -> JSONResponse:
         assert isinstance(exc, ApiError)
@@ -199,8 +192,6 @@ def install_problem_handlers(app: FastAPI, fallback: dict[type, Any] | None = No
 
     async def on_validation(request: Request, exc: Exception) -> Any:
         assert isinstance(exc, RequestValidationError)
-        if not _is_v1(request) and RequestValidationError in fallback:
-            return await fallback[RequestValidationError](request, exc)
         errors = exc.errors()
         if any(e.get("type") == "json_invalid" for e in errors):
             return problem_response(ApiError("MALFORMED_REQUEST"))
@@ -212,8 +203,6 @@ def install_problem_handlers(app: FastAPI, fallback: dict[type, Any] | None = No
 
     async def on_http(request: Request, exc: Exception) -> Any:
         assert isinstance(exc, StarletteHTTPException)
-        if not _is_v1(request) and StarletteHTTPException in fallback:
-            return await fallback[StarletteHTTPException](request, exc)
         code = {
             404: "NOT_FOUND",
             405: "METHOD_NOT_ALLOWED",

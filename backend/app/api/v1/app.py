@@ -14,14 +14,12 @@ HOW IT WORKS
   reverse. From the outside in: the request id, the access log, the security headers, the
   version check, the per-user rate limit, idempotency, and the catch-all that turns a crash
   into an envelope still carrying the request id.
-- `create_v1_app(database)` builds a FastAPI app with only `/v1`, without GP2's routes or
-  the ML models, which keeps the API tests fast. `app.main.create_app` calls `install_v1`
-  on the full app.
+- `create_v1_app(database)` builds a FastAPI app with only `/v1` (no `/health`, Sentry or
+  logging setup), which keeps the API tests fast. `app.main.create_app` calls `install_v1`
+  on the served app.
 """
 
 from __future__ import annotations
-
-from typing import Any
 
 import httpx
 from fastapi import FastAPI
@@ -76,7 +74,6 @@ ROUTERS = (
 def install_v1(
     app: FastAPI,
     database: Database,
-    fallback: dict[type, Any] | None = None,
     add_request_id: bool = True,
     oauth: OAuthClient | None = None,
     off_client: OffClient | None = None,
@@ -95,7 +92,7 @@ def install_v1(
     app.state.off_client = off_client or OffClient(httpx.Client())
     for router in ROUTERS:
         app.include_router(router)
-    install_problem_handlers(app, fallback)
+    install_problem_handlers(app)
     # Innermost first: Starlette runs the last-added middleware first.
     app.add_middleware(UnhandledErrorMiddleware)
     app.add_middleware(IdempotencyMiddleware, database=database)

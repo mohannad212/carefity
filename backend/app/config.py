@@ -4,8 +4,8 @@ app/config.py
 
 WHY THIS FILE EXISTS
 ---------------------
-Every setting NutriLens' backend needs to run (DB URL, JWT secret, USDA key,
-lockout threshold...) lives in the environment, never in code. This file is
+Every setting the Carefity backend needs to run (DB URL, signing keys, USDA key,
+...) lives in the environment, never in code. This file is
 the single place that reads those environment variables, validates their
 types, and hands back one typed `settings` object the rest of the app
 imports. Nobody else in the codebase should call `os.getenv(...)` directly.
@@ -97,11 +97,8 @@ class Settings(BaseSettings):
     log_json: bool = False
     log_level: str = "INFO"
 
-    # ---- Auth / JWT ----
+    # HMAC key for the sync cursors (app/api/v1/sync.py). Access tokens use jwt_keys below.
     secret_key: str = "change-me-32-chars-minimum-please"
-    jwt_algorithm: str = "HS256"
-    access_token_expire_minutes: int = 60
-    max_failed_logins: int = 5
 
     # ---- Database ----
     database_url: str = "postgresql+psycopg://nutrilens:password@localhost:5432/nutrilens"
@@ -308,16 +305,6 @@ class Settings(BaseSettings):
     # Food segmentation model (05 §6). Loaded from `model_dir` when present; absent
     # -> the estimator uses the classical GrabCut fallback, then a central box.
     segmenter_weights: str = "food_segmenter.pth"
-
-    # ---- Recommendations (FR12, M7; see 06-recommendation-engine.md) ----
-    min_meals_for_recommendation: int = 7
-    recommendation_window_days: int = 7
-    # Idempotency window (06 §3): a GET inside this many hours of the last
-    # generation, with no meal logged since, returns the stored rows instead of
-    # regenerating. Stops the insight text churning on every screen open, which
-    # would read as instability rather than as freshness. POST
-    # /recommendations/refresh bypasses it.
-    recommendation_cache_hours: int = 6
 
     # ---- Carefity /v1 API (prd/02) ----
     # Access-token keys (prd/02 §4.1): JSON {kid: secret}. New tokens are signed with
