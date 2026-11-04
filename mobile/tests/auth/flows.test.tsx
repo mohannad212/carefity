@@ -135,7 +135,10 @@ it('signs up in three steps with one register call, then lands signed in', async
 it('refuses under-18s on the phone: nothing is sent and nothing is kept', async () => {
   await launch();
   await fillDetails();
-  await fillBirthDate('4', '11', '2008'); // 18 tomorrow
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  // Turns 18 tomorrow, whatever day the test runs.
+  await fillBirthDate(String(tomorrow.getDate()), String(tomorrow.getMonth() + 1), String(tomorrow.getFullYear() - 18));
   expect(screen.getByText('Carefity is for adults')).toBeTruthy();
   expect(mockServer.current.calls.filter((c) => c.method === 'POST')).toHaveLength(0);
   expect(useAuth.getState().draft).toMatchObject({ email: '', password: '', displayName: '', birthDate: '' });

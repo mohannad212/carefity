@@ -1,9 +1,10 @@
 // prd/08 §6.1 and prd/02 §7.3, against a fake server with the real refresh rules: headers, one
 // idempotency key per operation, one refresh at a time, sign-out only on the listed codes,
 // retries with Retry-After, and 426.
+import { type FetchLike, createApiClient } from '@/api/client';
 import { ApiError, NetworkError } from '@/api/errors';
 
-import { harness, json, problem } from './fakeServer';
+import { harness, json, memorySession, problem } from './fakeServer';
 
 describe('headers and idempotency keys', () => {
   it('sends the app headers, and an Idempotency-Key only on writes outside /auth', async () => {
@@ -215,4 +216,22 @@ it('signed out entirely: a 401 is thrown without a refresh call', async () => {
   await expect(h.client.get('/v1/me')).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
   expect(h.server.refreshCalls).toBe(0);
   expect(h.events.signedOut).not.toHaveBeenCalled();
+});
+
+it("calls fetch unbound, as the browser's fetch requires (the web target)", async () => {
+  // Like window.fetch: "Illegal invocation" when called as a method of another object.
+  const strictFetch = jest.fn(function (this: unknown) {
+    if (this !== undefined && this !== globalThis) throw new TypeError("Failed to execute 'fetch' on 'Window': Illegal invocation");
+    return Promise.resolve(new Response('{"ok":true}', { status: 200 }));
+  });
+  const client = createApiClient({
+    baseUrl: 'https://api.test',
+    fetch: strictFetch as unknown as FetchLike,
+    session: memorySession('access-1', 'refresh-1'),
+    device: async () => ({ id: 'device-1', platform: 'ios', appVersion: '1.0.0' }),
+    events: { signedOut: jest.fn(), upgradeRequired: jest.fn(), serviceAvailable: () => undefined },
+    sleep: async () => undefined,
+  });
+  await expect(client.get('/v1/meta/config')).resolves.toEqual({ ok: true });
+  await expect(client.refresh()).resolves.toBeUndefined();
 });

@@ -90,6 +90,9 @@ function buildUrl(baseUrl: string, path: string, query?: Query): string {
 const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 export function createApiClient(deps: ClientDeps): ApiClient {
+  // Called unbound: on the web `expo/fetch` is the browser's `fetch`, which throws "Illegal
+  // invocation" when called as a method of another object (`deps.fetch(...)`).
+  const send = deps.fetch;
   const sleep = deps.sleep ?? defaultSleep;
   const random = deps.random ?? Math.random;
   let refreshing: Promise<void> | null = null;
@@ -105,7 +108,7 @@ export function createApiClient(deps: ClientDeps): ApiClient {
     const device = await deps.device();
     let res: Response;
     try {
-      res = await deps.fetch(buildUrl(deps.baseUrl, '/v1/auth/refresh'), {
+      res = await send(buildUrl(deps.baseUrl, '/v1/auth/refresh'), {
         method: 'POST',
         headers: baseHeaders(device, { 'Content-Type': 'application/json' }),
         body: JSON.stringify({ refresh_token: refreshToken, device_id: device.id }),
@@ -166,7 +169,7 @@ export function createApiClient(deps: ClientDeps): ApiClient {
       const forward = () => timeout.abort();
       options.signal?.addEventListener('abort', forward);
       try {
-        const res = await deps.fetch(buildUrl(deps.baseUrl, path, options.query), {
+        const res = await send(buildUrl(deps.baseUrl, path, options.query), {
           method, headers, body, signal: timeout.signal,
         });
         if (res.ok) {
