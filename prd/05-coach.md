@@ -679,6 +679,27 @@ backend/content/safety/ · content/screenings/ · content/reviews/
 
 ---
 
+## Resolved questions
+
+- **The model client and the transcript core (M6 S1, 2026-11-04).**
+  - **What `coach.api_turn.content` holds:** the canonical JSON of the whole message except
+    `role`, e.g. `{"content":[...]}`, or `{"content":"…","clear_at":"next_user_message"}` for
+    the live context. Message-level fields (`clear_at`) are part of what the API checks, so
+    they're stored with the content and replayed exactly.
+  - **Epoch 0 is onboarding** (§9); the coach's first epoch is 1, opened by the first message.
+  - **The weight trend in the snapshot** is a least-squares slope through the daily weigh-in
+    means over 14 days (as `06 §3.6` was resolved in M5 S8), shown only with weigh-ins on at
+    least 3 days spanning a week.
+  - **The snapshot's 1,500-token budget** is checked in tests with a deliberately high
+    estimate (3 characters a token) on a full profile; real counts come from the evaluation
+    runs (S8).
+  - **The live context's `coach_messages_left_today`** is left out for Pro, whose limit is
+    fair use (100 a day), not a number to count down.
+  - **Unpriced models** (a server-side fallback we haven't priced yet) are charged at the
+    dearest known rate, so the daily cost cap (§13.3) errs on the safe side.
+
+---
+
 ## DISCUSSION / DEFENSE QUESTIONS
 
 **Q: "Why not one smart model for everything?"**
