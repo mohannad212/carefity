@@ -52,5 +52,7 @@ it('PR-4: a raised exception with health fields reaches the transport without th
   const all = sent.join('\n');
   expect(all).toContain('req_7f3a'); // the request id tag, for support
   expect(all).toContain('"source":"photo"');
-  for (const leaked of ['540', '"protein_g":40', 'Chicken breast', '82.4', 'quantity_g\\":200']) expect(all).not.toContain(leaked);
+  // A leaked number would follow its key's colon. A bare '540' also matches random hex ids
+  // (trace_id, event_id), which once failed this test with the scrubbing working.
+  for (const leaked of [':540', '"protein_g":40', 'Chicken breast', ':82.4', 'quantity_g\\":200']) expect(all).not.toContain(leaked);
 });

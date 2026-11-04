@@ -136,6 +136,23 @@ class Settings(BaseSettings):
     plan_llm_price_cache_read: float = 0.20
     plan_llm_price_cache_write: float = 5.00
 
+    # ---- The coach (prd/05, M6). Every model choice is configuration (05 §2); changing one
+    # needs a passing evaluation run (05 §12). ----
+    coach_model_free: str = "claude-haiku-5-5"
+    coach_model_pro: str = "claude-sonnet-5-5"
+    coach_model_onboarding: str = "claude-sonnet-5-5"
+    coach_model_summary: str = "claude-haiku-5-5"
+    coach_model_classifier: str = "claude-haiku-5-5"
+    coach_model_review_weekly: str = "claude-sonnet-5-5"
+    coach_model_review_block: str = "claude-opus-5-5"
+    coach_model_checkin: str = "claude-haiku-5-5"
+    coach_timeout_s: float = 30.0
+    # Turn-scoped live context (05 §4.4, C6). Off: the live context is a retained text block.
+    coach_beta_clear_at: bool = True
+    # 05 §4.2 point 4: staging and CI send prefix_mismatch_behavior "error", so an edited
+    # transcript fails the build instead of silently losing its thinking.
+    coach_thinking_binding_error: bool = False
+
     # ---- Object storage (app/storage.py): a folder in development, R2 on staging (O6) ----
     storage_backend: str = "local"
     storage_root: str = "./.data/storage"
