@@ -613,6 +613,16 @@ backend/scripts/publish_templates.py · seed_exercises.py
   - **Activation moves a plan that would start in the past forward by whole weeks**, so its
     weekdays stay the same. The target is written with `effective_from` = today (local).
   - **Drafts older than 7 days are deleted** by the daily `expire_plan_drafts` cron job.
+- **Workouts and progress (M5 S6).**
+  - `exercise_progress` is **recomputed from the user's completed workouts** whenever a
+    completed workout is saved, edited or deleted, rather than incremented, so corrections
+    and deletions leave it right.
+  - **Locking (`01 §15.5`):** each exercise takes a transaction-scoped advisory lock, in
+    `exercise_id` order, *before* its summary is read. Locking only the row would let two
+    simultaneous completions each compute from a snapshot without the other's sets, and the
+    second write would drop the first (a test reproduces exactly that).
+  - **A personal record** (`progress_updates[].new_best_e1rm_kg`) is a raised best; a first
+    session sets the baseline and isn't celebrated.
 
 ---
 

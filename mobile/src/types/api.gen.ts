@@ -225,6 +225,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/exercise-progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Exercise Progress */
+        get: operations["exercise_progress_v1_exercise_progress_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/exercises": {
         parameters: {
             query?: never;
@@ -234,6 +251,23 @@ export interface paths {
         };
         /** Exercises */
         get: operations["exercises_v1_exercises_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/exercises/{exercise_id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Exercise History */
+        get: operations["exercise_history_v1_exercises__exercise_id__history_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -724,6 +758,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Workouts */
+        get: operations["list_workouts_v1_workouts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workouts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Workout */
+        put: operations["put_workout_v1_workouts__id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workouts/{workout_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Workout */
+        get: operations["get_workout_v1_workouts__workout_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Workout */
+        delete: operations["delete_workout_v1_workouts__workout_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1071,6 +1157,30 @@ export interface components {
              * Format: uuid
              */
             plan_id: string;
+        };
+        /** HistoryOut */
+        HistoryOut: {
+            /**
+             * Exercise Id
+             * Format: uuid
+             */
+            exercise_id: string;
+            /** Sets */
+            sets: components["schemas"]["HistorySet"][];
+        };
+        /** HistorySet */
+        HistorySet: {
+            /**
+             * Completed At
+             * Format: date-time
+             */
+            completed_at: string;
+            /** Load Kg */
+            load_kg: number | null;
+            /** Reps */
+            reps: number;
+            /** Rir */
+            rir: number | null;
         };
         /** IngredientIn */
         IngredientIn: {
@@ -1758,6 +1868,42 @@ export interface components {
              */
             updated_at: string;
         };
+        /** ProgressList */
+        ProgressList: {
+            /** Progress */
+            progress: components["schemas"]["ProgressOut"][];
+        };
+        /** ProgressOut */
+        ProgressOut: {
+            /** Best E1Rm Kg */
+            best_e1rm_kg: number | null;
+            /**
+             * Exercise Id
+             * Format: uuid
+             */
+            exercise_id: string;
+            /**
+             * Last Performed At
+             * Format: date-time
+             */
+            last_performed_at: string;
+            /** Last Top Load Kg */
+            last_top_load_kg: number | null;
+            /** Last Top Reps */
+            last_top_reps: number | null;
+            /** Sessions Count */
+            sessions_count: number;
+        };
+        /** ProgressUpdate */
+        ProgressUpdate: {
+            /**
+             * Exercise Id
+             * Format: uuid
+             */
+            exercise_id: string;
+            /** New Best E1Rm Kg */
+            new_best_e1rm_kg: number | null;
+        };
         /** ReauthIn */
         ReauthIn: {
             /** Password */
@@ -1897,6 +2043,12 @@ export interface components {
             plan_update_suggested: boolean;
             profile: components["schemas"]["ProfileOut"];
         };
+        /** SavedWorkoutOut */
+        SavedWorkoutOut: {
+            /** Progress Updates */
+            progress_updates: components["schemas"]["ProgressUpdate"][];
+            workout: components["schemas"]["WorkoutOut"];
+        };
         /** SearchItem */
         SearchItem: {
             /** Brand */
@@ -1940,6 +2092,65 @@ export interface components {
              * Format: uuid
              */
             user_id: string;
+        };
+        /** SetIn */
+        SetIn: {
+            /**
+             * Completed At
+             * Format: date-time
+             */
+            completed_at: string;
+            /**
+             * Exercise Id
+             * Format: uuid
+             */
+            exercise_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Is Warmup
+             * @default false
+             */
+            is_warmup: boolean;
+            /** Load Kg */
+            load_kg?: number | null;
+            /** Reps */
+            reps: number;
+            /** Rir */
+            rir?: number | null;
+            /** Set No */
+            set_no: number;
+        };
+        /** SetOut */
+        SetOut: {
+            /**
+             * Completed At
+             * Format: date-time
+             */
+            completed_at: string;
+            /**
+             * Exercise Id
+             * Format: uuid
+             */
+            exercise_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Warmup */
+            is_warmup: boolean;
+            /** Load Kg */
+            load_kg: number | null;
+            /** Reps */
+            reps: number;
+            /** Rir */
+            rir: number | null;
+            /** Set No */
+            set_no: number;
         };
         /** Suggested */
         Suggested: {
@@ -2116,6 +2327,86 @@ export interface components {
             entries: components["schemas"]["WeightOut"][];
             /** Trend */
             trend: components["schemas"]["TrendPoint"][];
+        };
+        /** WorkoutIn */
+        WorkoutIn: {
+            /** Ended At */
+            ended_at?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Perceived Effort */
+            perceived_effort?: number | null;
+            /** Plan Session Id */
+            plan_session_id?: string | null;
+            /** Row Version */
+            row_version?: number | null;
+            /**
+             * Sets
+             * @default []
+             */
+            sets: components["schemas"]["SetIn"][];
+            /**
+             * Source
+             * @default app
+             * @enum {string}
+             */
+            source: "app" | "healthkit" | "health_connect";
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Timezone */
+            timezone: string;
+        };
+        /** WorkoutOut */
+        WorkoutOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Ended At */
+            ended_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Local Date
+             * Format: date
+             */
+            local_date: string;
+            /** Notes */
+            notes: string | null;
+            /** Perceived Effort */
+            perceived_effort: number | null;
+            /** Plan Session Id */
+            plan_session_id: string | null;
+            /** Row Version */
+            row_version: number;
+            /** Sets */
+            sets: components["schemas"]["SetOut"][];
+            /** Source */
+            source: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** WorkoutPage */
+        WorkoutPage: {
+            /** Items */
+            items: components["schemas"]["WorkoutOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
         };
         /** DeviceIn */
         app__api__v1__auth__DeviceIn: {
@@ -2728,6 +3019,46 @@ export interface operations {
             };
         };
     };
+    exercise_progress_v1_exercise_progress_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgressList"];
+                };
+            };
+            /** @description An error with a stable code (prd/02 §3.2) */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A server or dependency error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     exercises_v1_exercises_get: {
         parameters: {
             query?: never;
@@ -2746,6 +3077,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExercisesOut"];
+                };
+            };
+            /** @description An error with a stable code (prd/02 §3.2) */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A server or dependency error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    exercise_history_v1_exercises__exercise_id__history_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                exercise_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoryOut"];
                 };
             };
             /** @description An error with a stable code (prd/02 §3.2) */
@@ -4193,6 +4568,177 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["WeightOut"];
                 };
+            };
+            /** @description An error with a stable code (prd/02 §3.2) */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A server or dependency error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_workouts_v1_workouts_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkoutPage"];
+                };
+            };
+            /** @description An error with a stable code (prd/02 §3.2) */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A server or dependency error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    put_workout_v1_workouts__id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkoutIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedWorkoutOut"];
+                };
+            };
+            /** @description An error with a stable code (prd/02 §3.2) */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A server or dependency error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_workout_v1_workouts__workout_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                workout_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkoutOut"];
+                };
+            };
+            /** @description An error with a stable code (prd/02 §3.2) */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A server or dependency error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    delete_workout_v1_workouts__workout_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                workout_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description An error with a stable code (prd/02 §3.2) */
             "4XX": {
