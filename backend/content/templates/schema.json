@@ -1,0 +1,263 @@
+{
+  "$defs": {
+    "Day": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "maxLength": 60,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "slots": {
+          "items": {
+            "$ref": "#/$defs/Slot"
+          },
+          "maxItems": 12,
+          "minItems": 1,
+          "title": "Slots",
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "slots"
+      ],
+      "title": "Day",
+      "type": "object"
+    },
+    "Slot": {
+      "additionalProperties": false,
+      "properties": {
+        "pattern": {
+          "pattern": "^(squat|hinge|lunge|horizontal_push|vertical_push|horizontal_pull|vertical_pull|core_anti_extension|core_rotation|carry|calf|conditioning|isolation:(quads|hamstrings|glutes|calves|chest|back|front_delts|lateral_delts|rear_delts|biceps|triceps|core|obliques|forearms|cardio))$",
+          "title": "Pattern",
+          "type": "string"
+        },
+        "preferred": {
+          "items": {
+            "maxLength": 80,
+            "pattern": "^[a-z0-9_]+$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Preferred",
+          "type": "array"
+        },
+        "reps": {
+          "items": {
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "title": "Reps",
+          "type": "array"
+        },
+        "required": {
+          "default": false,
+          "title": "Required",
+          "type": "boolean"
+        },
+        "rest_s": {
+          "maximum": 600,
+          "minimum": 15,
+          "title": "Rest S",
+          "type": "integer"
+        },
+        "rir_by_week": {
+          "items": {
+            "maximum": 5,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "title": "Rir By Week",
+          "type": "array"
+        },
+        "sets": {
+          "items": {
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "title": "Sets",
+          "type": "array"
+        }
+      },
+      "required": [
+        "pattern",
+        "preferred",
+        "sets",
+        "reps",
+        "rir_by_week",
+        "rest_s"
+      ],
+      "title": "Slot",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "author": {
+      "minLength": 2,
+      "title": "Author",
+      "type": "string"
+    },
+    "days": {
+      "items": {
+        "$ref": "#/$defs/Day"
+      },
+      "maxItems": 7,
+      "minItems": 1,
+      "title": "Days",
+      "type": "array"
+    },
+    "days_per_week": {
+      "maximum": 7,
+      "minimum": 1,
+      "title": "Days Per Week",
+      "type": "integer"
+    },
+    "deload_week": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Deload Week"
+    },
+    "goal": {
+      "items": {
+        "enum": [
+          "lose_fat",
+          "build_muscle",
+          "recomp",
+          "get_fit",
+          "maintain"
+        ],
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Goal",
+      "type": "array"
+    },
+    "level": {
+      "enum": [
+        "beginner",
+        "intermediate",
+        "advanced"
+      ],
+      "title": "Level",
+      "type": "string"
+    },
+    "location": {
+      "enum": [
+        "gym",
+        "home",
+        "both"
+      ],
+      "title": "Location",
+      "type": "string"
+    },
+    "progression": {
+      "const": "double_progression",
+      "default": "double_progression",
+      "title": "Progression",
+      "type": "string"
+    },
+    "reviewed_by": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Reviewed By"
+    },
+    "session_minutes": {
+      "items": {
+        "type": "integer"
+      },
+      "maxItems": 2,
+      "minItems": 2,
+      "title": "Session Minutes",
+      "type": "array"
+    },
+    "slug": {
+      "maxLength": 80,
+      "pattern": "^[a-z0-9_]+$",
+      "title": "Slug",
+      "type": "string"
+    },
+    "title": {
+      "maxLength": 80,
+      "minLength": 3,
+      "title": "Title",
+      "type": "string"
+    },
+    "version": {
+      "minimum": 1,
+      "title": "Version",
+      "type": "integer"
+    },
+    "weekly_volume_targets": {
+      "additionalProperties": {
+        "items": {
+          "type": "integer"
+        },
+        "maxItems": 2,
+        "minItems": 2,
+        "type": "array"
+      },
+      "propertyNames": {
+        "enum": [
+          "quads",
+          "hamstrings",
+          "glutes",
+          "calves",
+          "chest",
+          "back",
+          "front_delts",
+          "lateral_delts",
+          "rear_delts",
+          "biceps",
+          "triceps",
+          "core",
+          "obliques",
+          "forearms",
+          "cardio"
+        ]
+      },
+      "title": "Weekly Volume Targets",
+      "type": "object"
+    },
+    "weeks": {
+      "maximum": 16,
+      "minimum": 1,
+      "title": "Weeks",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "slug",
+    "version",
+    "title",
+    "goal",
+    "level",
+    "days_per_week",
+    "location",
+    "weeks",
+    "author",
+    "session_minutes",
+    "days",
+    "weekly_volume_targets"
+  ],
+  "title": "Template",
+  "type": "object"
+}

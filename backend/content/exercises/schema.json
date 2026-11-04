@@ -1,0 +1,225 @@
+{
+  "$defs": {
+    "Exercise": {
+      "additionalProperties": false,
+      "properties": {
+        "contraindicated_regions": {
+          "default": [],
+          "items": {
+            "enum": [
+              "neck",
+              "shoulder",
+              "elbow",
+              "wrist",
+              "upper_back",
+              "lower_back",
+              "hip",
+              "knee",
+              "ankle",
+              "other"
+            ],
+            "type": "string"
+          },
+          "title": "Contraindicated Regions",
+          "type": "array"
+        },
+        "equipment": {
+          "default": [],
+          "items": {
+            "enum": [
+              "bands",
+              "dumbbells",
+              "kettlebell",
+              "bench",
+              "pull_up_bar",
+              "barbell",
+              "rack",
+              "machines",
+              "cables",
+              "bike",
+              "rower"
+            ],
+            "type": "string"
+          },
+          "title": "Equipment",
+          "type": "array"
+        },
+        "instructions": {
+          "items": {
+            "maxLength": 300,
+            "minLength": 5,
+            "type": "string"
+          },
+          "maxItems": 6,
+          "minItems": 3,
+          "title": "Instructions",
+          "type": "array"
+        },
+        "is_bodyweight": {
+          "title": "Is Bodyweight",
+          "type": "boolean"
+        },
+        "level": {
+          "enum": [
+            "beginner",
+            "intermediate",
+            "advanced"
+          ],
+          "title": "Level",
+          "type": "string"
+        },
+        "licence": {
+          "minLength": 2,
+          "title": "Licence",
+          "type": "string"
+        },
+        "mechanic": {
+          "enum": [
+            "compound",
+            "isolation"
+          ],
+          "title": "Mechanic",
+          "type": "string"
+        },
+        "media_key": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Media Key"
+        },
+        "name": {
+          "maxLength": 80,
+          "minLength": 2,
+          "title": "Name",
+          "type": "string"
+        },
+        "pattern": {
+          "pattern": "^(squat|hinge|lunge|horizontal_push|vertical_push|horizontal_pull|vertical_pull|core_anti_extension|core_rotation|carry|calf|conditioning|isolation:(quads|hamstrings|glutes|calves|chest|back|front_delts|lateral_delts|rear_delts|biceps|triceps|core|obliques|forearms|cardio))$",
+          "title": "Pattern",
+          "type": "string"
+        },
+        "primary_muscle": {
+          "enum": [
+            "quads",
+            "hamstrings",
+            "glutes",
+            "calves",
+            "chest",
+            "back",
+            "front_delts",
+            "lateral_delts",
+            "rear_delts",
+            "biceps",
+            "triceps",
+            "core",
+            "obliques",
+            "forearms",
+            "cardio"
+          ],
+          "title": "Primary Muscle",
+          "type": "string"
+        },
+        "progression_next": {
+          "anyOf": [
+            {
+              "maxLength": 80,
+              "pattern": "^[a-z0-9_]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Progression Next"
+        },
+        "regression_prev": {
+          "anyOf": [
+            {
+              "maxLength": 80,
+              "pattern": "^[a-z0-9_]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Regression Prev"
+        },
+        "secondary_muscles": {
+          "default": [],
+          "items": {
+            "enum": [
+              "quads",
+              "hamstrings",
+              "glutes",
+              "calves",
+              "chest",
+              "back",
+              "front_delts",
+              "lateral_delts",
+              "rear_delts",
+              "biceps",
+              "triceps",
+              "core",
+              "obliques",
+              "forearms",
+              "cardio"
+            ],
+            "type": "string"
+          },
+          "title": "Secondary Muscles",
+          "type": "array"
+        },
+        "slug": {
+          "maxLength": 80,
+          "pattern": "^[a-z0-9_]+$",
+          "title": "Slug",
+          "type": "string"
+        },
+        "source": {
+          "minLength": 2,
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "slug",
+        "name",
+        "pattern",
+        "primary_muscle",
+        "mechanic",
+        "level",
+        "is_bodyweight",
+        "instructions",
+        "source",
+        "licence"
+      ],
+      "title": "Exercise",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "exercises": {
+      "items": {
+        "$ref": "#/$defs/Exercise"
+      },
+      "minItems": 1,
+      "title": "Exercises",
+      "type": "array"
+    }
+  },
+  "required": [
+    "exercises"
+  ],
+  "title": "ExerciseFile",
+  "type": "object"
+}

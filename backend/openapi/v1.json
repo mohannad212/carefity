@@ -388,6 +388,153 @@
         "title": "EntitlementOut",
         "type": "object"
       },
+      "ExerciseOut": {
+        "properties": {
+          "contraindicated_regions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Contraindicated Regions",
+            "type": "array"
+          },
+          "equipment": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Equipment",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "instructions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Instructions",
+            "type": "array"
+          },
+          "is_bodyweight": {
+            "title": "Is Bodyweight",
+            "type": "boolean"
+          },
+          "level": {
+            "enum": [
+              "beginner",
+              "intermediate",
+              "advanced"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "licence": {
+            "title": "Licence",
+            "type": "string"
+          },
+          "mechanic": {
+            "enum": [
+              "compound",
+              "isolation"
+            ],
+            "title": "Mechanic",
+            "type": "string"
+          },
+          "media_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Media Key"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "pattern": {
+            "title": "Pattern",
+            "type": "string"
+          },
+          "primary_muscle": {
+            "title": "Primary Muscle",
+            "type": "string"
+          },
+          "progression_next": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Progression Next"
+          },
+          "regression_prev": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Regression Prev"
+          },
+          "secondary_muscles": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Secondary Muscles",
+            "type": "array"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "pattern",
+          "primary_muscle",
+          "secondary_muscles",
+          "equipment",
+          "mechanic",
+          "level",
+          "contraindicated_regions",
+          "is_bodyweight",
+          "progression_next",
+          "regression_prev",
+          "instructions",
+          "media_key",
+          "licence"
+        ],
+        "title": "ExerciseOut",
+        "type": "object"
+      },
+      "ExercisesOut": {
+        "properties": {
+          "exercises": {
+            "items": {
+              "$ref": "#/components/schemas/ExerciseOut"
+            },
+            "title": "Exercises",
+            "type": "array"
+          }
+        },
+        "required": [
+          "exercises"
+        ],
+        "title": "ExercisesOut",
+        "type": "object"
+      },
       "Fallback": {
         "properties": {
           "skipped_reason": {
@@ -3732,6 +3879,65 @@
         "summary": "Get Day",
         "tags": [
           "meals"
+        ]
+      }
+    },
+    "/v1/exercises": {
+      "get": {
+        "operationId": "exercises_v1_exercises_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExercisesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "An error with a stable code (prd/02 \u00a73.2)"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A server or dependency error"
+          }
+        },
+        "summary": "Exercises",
+        "tags": [
+          "training"
         ]
       }
     },
