@@ -590,6 +590,16 @@ backend/scripts/publish_templates.py · seed_exercises.py
   fallback included, is contraindicated. Volume that falls short because of such a drop is a
   soft violation (with V17), not a hard one: otherwise an injured user gets no plan at all.
   Volume above the maximum stays hard, and deload weeks are exempt from the minimum.
+- **Progression details (§9, M5 S4).**
+  - Dumbbell loads are **per dumbbell**.
+  - Kettlebells step to the next bell, **+4 kg** (the common bell sizes).
+  - **Bands** progress like bodyweight: reps up to `r_max + 4`, then `progression_next`.
+  - **The reduction** is 10 %, rounded to the equipment's step, and always at least one step.
+    That lands inside §9.1's 5–10 % (70 kg barbell squat → 65 kg).
+  - **A set logged without RIR** counts as RIR 0 for e1RM; for "at the top of the range",
+    reps alone decide.
+  - **A related exercise** means the same pattern and the same equipment class (barbell,
+    dumbbells, kettlebell, machine/cable).
 
 ---
 
