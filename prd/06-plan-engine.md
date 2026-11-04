@@ -578,6 +578,18 @@ backend/scripts/publish_templates.py · seed_exercises.py
   The 0.6 g/kg starting value can sit above it.
 - **`engine/core/targets.py`** joins energy and macros into one call that returns the target
   and its stored `inputs` (E10, F15). It's pure like the rest of the core.
+- **Choosing a template (§5 step 1), the gaps (M5 S3).** With no template at the user's level,
+  the closest lower level is used and the plan records `level_relaxed` (an intermediate gets a
+  beginner template rather than nothing). With nothing at or below the asked days, the nearest
+  higher number of days is used.
+- **"The next Monday" (§5 step 2)** is the first Monday after today; on a Monday it's a week
+  away. Activation (§12) reschedules from the activation date anyway.
+- **A slot keeps its exercise for the whole block.** Each template day is filled once and
+  reused in every week, so progression (§9) always compares like with like.
+- **V7 with an injury (§7).** A slot is dropped only when every exercise for it, its bodyweight
+  fallback included, is contraindicated. Volume that falls short because of such a drop is a
+  soft violation (with V17), not a hard one: otherwise an injured user gets no plan at all.
+  Volume above the maximum stays hard, and deload weeks are exempt from the minimum.
 
 ---
 
