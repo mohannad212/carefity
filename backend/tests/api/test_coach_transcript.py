@@ -92,7 +92,8 @@ def test_the_snapshot_is_loaded_from_the_users_data(person) -> None:  # type: ig
         )
         data = ctx.load_snapshot_data(conn, user_id, now)
 
-    assert data.units == "metric" and data.sex == "female" and data.height_cm == 165
+    # The test user signed up with locale en-US, so imperial (prd/02 §5.2).
+    assert data.units == "imperial" and data.sex == "female" and data.height_cm == 165
     assert data.profile is not None and data.profile.goal == "lose_fat"
     assert data.injuries[0].region == "knee" and data.injuries[0].side == "left"
     assert data.plan is not None and data.plan.week_no >= 1 and data.plan.weeks == 4
@@ -102,4 +103,5 @@ def test_the_snapshot_is_loaded_from_the_users_data(person) -> None:  # type: ig
     out = ctx.render_snapshot(data)
     assert 'injuries="knee (left, mild)"' in out
     assert "- trains before work" in out
+    assert "kg" not in out and 'height="5 ft 5 in (165 cm)"' in out  # C2
     assert ctx.estimate_tokens(out) <= ctx.SNAPSHOT_TOKEN_BUDGET
