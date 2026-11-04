@@ -89,6 +89,10 @@ CATALOGUE: dict[str, int] = {
     "INFERENCE_UNAVAILABLE": 503,
     "FOOD_NOT_FOUND": 404,
     "NUTRITION_SOURCE_UNAVAILABLE": 503,
+    # Plans and body
+    "PROFILE_REQUIRED": 409,
+    "PLAN_NOT_ACTIVATABLE": 409,
+    "PLAN_VALIDATION_FAILED": 422,
 }
 
 DEFAULT_MESSAGES: dict[str, str] = {
@@ -111,6 +115,9 @@ DEFAULT_MESSAGES: dict[str, str] = {
     "NO_FOOD_DETECTED": "We couldn't see any food in this photo.",
     "INFERENCE_UNAVAILABLE": "Photo recognition is temporarily unavailable.",
     "FOOD_NOT_FOUND": "We couldn't find that food.",
+    "PROFILE_REQUIRED": "We need a few details about you before building your plan.",
+    "PLAN_NOT_ACTIVATABLE": "This plan can't be switched on any more.",
+    "PLAN_VALIDATION_FAILED": "This plan doesn't pass our safety checks.",
     "NUTRITION_SOURCE_UNAVAILABLE": "Nutrition data is temporarily unavailable.",
 }
 

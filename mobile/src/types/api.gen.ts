@@ -416,6 +416,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/injuries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Injuries */
+        get: operations["list_injuries_v1_me_injuries_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/injuries/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Injury */
+        put: operations["put_injury_v1_me_injuries__id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/injuries/{injury_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Injury */
+        delete: operations["delete_injury_v1_me_injuries__injury_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Profile */
+        get: operations["get_profile_v1_me_profile_get"];
+        /** Put Profile */
+        put: operations["put_profile_v1_me_profile_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/meals": {
         parameters: {
             query?: never;
@@ -519,6 +588,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/plans/active": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Active Plan */
+        get: operations["active_plan_v1_plans_active_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/plans/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Generate Plan */
+        post: operations["generate_plan_v1_plans_generate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/plans/{plan_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Plan */
+        get: operations["get_plan_v1_plans__plan_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/plans/{plan_id}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Activate Plan */
+        post: operations["activate_plan_v1_plans__plan_id__activate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/recognitions": {
         parameters: {
             query?: never;
@@ -553,10 +690,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/weights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Weights */
+        get: operations["list_weights_v1_weights_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/weights/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Weight */
+        put: operations["put_weight_v1_weights__id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AffectedExercise */
+        AffectedExercise: {
+            /**
+             * Effect
+             * @enum {string}
+             */
+            effect: "excluded" | "loads_mild_injury";
+            /**
+             * Exercise Id
+             * Format: uuid
+             */
+            exercise_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Plan Exercise Id
+             * Format: uuid
+             */
+            plan_exercise_id: string;
+            /** Slug */
+            slug: string;
+        };
         /** Body_create_recognition_v1_recognitions_post */
         Body_create_recognition_v1_recognitions_post: {
             /** Capture */
@@ -858,6 +1051,27 @@ export interface components {
             name?: string | null;
             per_100g?: components["schemas"]["Per100gIn"] | null;
         };
+        /** GenerateIn */
+        GenerateIn: {
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "onboarding" | "user_request" | "goal_changed";
+        };
+        /** GenerateOut */
+        GenerateOut: {
+            /**
+             * Job Id
+             * Format: uuid
+             */
+            job_id: string;
+            /**
+             * Plan Id
+             * Format: uuid
+             */
+            plan_id: string;
+        };
         /** IngredientIn */
         IngredientIn: {
             /**
@@ -877,6 +1091,65 @@ export interface components {
             food_id: string;
             /** Quantity G */
             quantity_g: number;
+        };
+        /** InjuriesOut */
+        InjuriesOut: {
+            /** Injuries */
+            injuries: components["schemas"]["InjuryOut"][];
+        };
+        /** InjuryIn */
+        InjuryIn: {
+            /**
+             * Body Region
+             * @enum {string}
+             */
+            body_region: "neck" | "shoulder" | "elbow" | "wrist" | "upper_back" | "lower_back" | "hip" | "knee" | "ankle" | "other";
+            /** Note */
+            note?: string | null;
+            /** Resolved On */
+            resolved_on?: string | null;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "mild" | "moderate" | "severe";
+            /** Side */
+            side?: ("left" | "right" | "both") | null;
+            /**
+             * Source
+             * @default settings
+             * @enum {string}
+             */
+            source: "onboarding" | "coach_chat" | "settings";
+            /** Started On */
+            started_on?: string | null;
+        };
+        /** InjuryOut */
+        InjuryOut: {
+            /** Body Region */
+            body_region: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Note */
+            note: string | null;
+            /** Resolved On */
+            resolved_on: string | null;
+            /** Severity */
+            severity: string;
+            /** Side */
+            side: string | null;
+            /** Source */
+            source: string;
+            /** Started On */
+            started_on: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
         /** JobError */
         JobError: {
@@ -1181,6 +1454,131 @@ export interface components {
             /** Sugar G */
             sugar_g?: number | null;
         };
+        /** PlanExerciseOut */
+        PlanExerciseOut: {
+            /**
+             * Exercise Id
+             * Format: uuid
+             */
+            exercise_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Load Kg Suggested */
+            load_kg_suggested: number | null;
+            /** Name */
+            name: string;
+            /** Notes */
+            notes: string[];
+            /** Position */
+            position: number;
+            /** Rep Max */
+            rep_max: number;
+            /** Rep Min */
+            rep_min: number;
+            /** Rest Seconds */
+            rest_seconds: number | null;
+            /** Sets */
+            sets: number;
+            /** Slug */
+            slug: string;
+            /** Target Rir */
+            target_rir: number | null;
+        };
+        /** PlanOut */
+        PlanOut: {
+            /** Created At */
+            created_at: string;
+            /** Ends On */
+            ends_on: string;
+            /** Engine Version */
+            engine_version: string;
+            /** Generated By */
+            generated_by: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "starter" | "personalised";
+            /** Rationale */
+            rationale: string | null;
+            /** Row Version */
+            row_version: number;
+            /** Sessions */
+            sessions: components["schemas"]["PlanSessionOut"][];
+            /** Starts On */
+            starts_on: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "active" | "superseded" | "completed" | "abandoned";
+            /** Supersedes Id */
+            supersedes_id: string | null;
+            targets: components["schemas"]["PlanTargets"];
+            template: components["schemas"]["TemplateRef"];
+            /** Updated At */
+            updated_at: string;
+            /** Warnings */
+            warnings: components["schemas"]["PlanWarning"][];
+        };
+        /** PlanSessionOut */
+        PlanSessionOut: {
+            /** Day No */
+            day_no: number;
+            /** Exercises */
+            exercises: components["schemas"]["PlanExerciseOut"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Deload */
+            is_deload: boolean;
+            /** Scheduled On */
+            scheduled_on: string | null;
+            /** Title */
+            title: string;
+            /** Week No */
+            week_no: number;
+        };
+        /** PlanTargets */
+        PlanTargets: {
+            /** Carbs G */
+            carbs_g: number;
+            /** Fat G */
+            fat_g: number;
+            /** Fibre G */
+            fibre_g: number;
+            /** Goal Used */
+            goal_used: string;
+            /** Kcal */
+            kcal: number;
+            /** Method */
+            method: string;
+            /** Notes */
+            notes: string[];
+            /** Protein G */
+            protein_g: number;
+            /** Realistic Target Date */
+            realistic_target_date: string | null;
+        };
+        /** PlanWarning */
+        PlanWarning: {
+            /** Code */
+            code: string;
+            /** Detail */
+            detail: string;
+            /** Path */
+            path: string;
+        };
         /** PlatformVersions */
         PlatformVersions: {
             /** Android */
@@ -1263,6 +1661,102 @@ export interface components {
             message: string;
             /** Request Id */
             request_id: string | null;
+        };
+        /** ProfileIn */
+        ProfileIn: {
+            /**
+             * Activity Level
+             * @enum {string}
+             */
+            activity_level: "sedentary" | "light" | "moderate" | "active" | "very_active";
+            /**
+             * Coaching Style
+             * @default balanced
+             * @enum {string}
+             */
+            coaching_style: "gentle" | "balanced" | "direct";
+            /** Diet Pattern */
+            diet_pattern?: ("omnivore" | "vegetarian" | "vegan" | "pescatarian" | "halal" | "kosher" | "other") | null;
+            /**
+             * Equipment
+             * @default []
+             */
+            equipment: ("bands" | "dumbbells" | "kettlebell" | "bench" | "pull_up_bar" | "barbell" | "rack" | "machines" | "cables" | "bike" | "rower")[];
+            /**
+             * Experience
+             * @enum {string}
+             */
+            experience: "none" | "beginner" | "intermediate" | "advanced";
+            /**
+             * Goal
+             * @enum {string}
+             */
+            goal: "lose_fat" | "build_muscle" | "recomp" | "get_fit" | "maintain";
+            /** Row Version */
+            row_version?: number | null;
+            /** Session Minutes */
+            session_minutes: number;
+            /** Target Date */
+            target_date?: string | null;
+            /** Target Weight Kg */
+            target_weight_kg?: number | null;
+            /** Training Days Per Week */
+            training_days_per_week: number;
+            /**
+             * Training Location
+             * @enum {string}
+             */
+            training_location: "gym" | "home" | "both";
+            /** Training Weekdays */
+            training_weekdays?: number[] | null;
+        };
+        /** ProfileOut */
+        ProfileOut: {
+            /**
+             * Activity Level
+             * @enum {string}
+             */
+            activity_level: "sedentary" | "light" | "moderate" | "active" | "very_active";
+            /** Coaching Style */
+            coaching_style: string;
+            /** Diet Pattern */
+            diet_pattern: string | null;
+            /** Equipment */
+            equipment: string[];
+            /**
+             * Experience
+             * @enum {string}
+             */
+            experience: "none" | "beginner" | "intermediate" | "advanced";
+            /**
+             * Goal
+             * @enum {string}
+             */
+            goal: "lose_fat" | "build_muscle" | "recomp" | "get_fit" | "maintain";
+            /** Onboarding Completed */
+            onboarding_completed: boolean;
+            /** Row Version */
+            row_version: number;
+            /** Session Minutes */
+            session_minutes: number;
+            /** Target Date */
+            target_date: string | null;
+            /** Target Weight Kg */
+            target_weight_kg: number | null;
+            /** Training Days Per Week */
+            training_days_per_week: number;
+            /**
+             * Training Location
+             * @enum {string}
+             */
+            training_location: "gym" | "home" | "both";
+            /** Training Weekdays */
+            training_weekdays: number[] | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
         /** ReauthIn */
         ReauthIn: {
@@ -1386,10 +1880,22 @@ export interface components {
             /** Restrictions */
             restrictions: string[];
         };
+        /** SavedInjuryOut */
+        SavedInjuryOut: {
+            /** Affected Exercises */
+            affected_exercises: components["schemas"]["AffectedExercise"][];
+            injury: components["schemas"]["InjuryOut"];
+        };
         /** SavedMealOut */
         SavedMealOut: {
             day_summary: components["schemas"]["DaySummary"];
             meal: components["schemas"]["MealOut"];
+        };
+        /** SavedProfileOut */
+        SavedProfileOut: {
+            /** Plan Update Suggested */
+            plan_update_suggested: boolean;
+            profile: components["schemas"]["ProfileOut"];
         };
         /** SearchItem */
         SearchItem: {
@@ -1455,6 +1961,15 @@ export interface components {
             /** Protein G */
             protein_g: number | null;
         };
+        /** TemplateRef */
+        TemplateRef: {
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string | null;
+            /** Version */
+            version: number;
+        };
         /** TokenIn */
         TokenIn: {
             /** Token */
@@ -1472,6 +1987,16 @@ export interface components {
             kcal: number;
             /** Protein G */
             protein_g: number;
+        };
+        /** TrendPoint */
+        TrendPoint: {
+            /**
+             * Local Date
+             * Format: date
+             */
+            local_date: string;
+            /** Trend Weight Kg */
+            trend_weight_kg: number;
         };
         /** Usage */
         Usage: {
@@ -1535,6 +2060,62 @@ export interface components {
              * @enum {string}
              */
             unit_system: "metric" | "imperial";
+        };
+        /** WeightIn */
+        WeightIn: {
+            /** External Id */
+            external_id?: string | null;
+            /**
+             * Measured At
+             * Format: date-time
+             */
+            measured_at: string;
+            /**
+             * Source
+             * @default manual
+             * @enum {string}
+             */
+            source: "manual" | "healthkit" | "health_connect";
+            /** Timezone */
+            timezone: string;
+            /** Weight Kg */
+            weight_kg: number;
+        };
+        /** WeightOut */
+        WeightOut: {
+            /** External Id */
+            external_id: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Local Date
+             * Format: date
+             */
+            local_date: string;
+            /**
+             * Measured At
+             * Format: date-time
+             */
+            measured_at: string;
+            /** Source */
+            source: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Weight Kg */
+            weight_kg: number;
+        };
+        /** WeightsOut */
+        WeightsOut: {
+            /** Entries */
+            entries: components["schemas"]["WeightOut"][];
+            /** Trend */
+            trend: components["schemas"]["TrendPoint"][];
         };
         /** DeviceIn */
         app__api__v1__auth__DeviceIn: {
@@ -2786,6 +3367,216 @@ export interface operations {
             };
         };
     };
+    list_injuries_v1_me_injuries_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InjuriesOut"];
+                };
+            };
+            /** @description An error with a stable code (prd/02 §3.2) */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A server or dependency error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    put_injury_v1_me_injuries__id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InjuryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedInjuryOut"];
+                };
+            };
+            /** @description An error with a stable code (prd/02 §3.2) */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A server or dependency error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    delete_injury_v1_me_injuries__injury_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                injury_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description An error with a stable code (prd/02 §3.2) */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A server or dependency error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_profile_v1_me_profile_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileOut"];
+                };
+            };
+            /** @description An error with a stable code (prd/02 §3.2) */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A server or dependency error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    put_profile_v1_me_profile_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedProfileOut"];
+                };
+            };
+            /** @description An error with a stable code (prd/02 §3.2) */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A server or dependency error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     list_meals_v1_meals_get: {
         parameters: {
             query?: {
@@ -3079,6 +3870,174 @@ export interface operations {
             };
         };
     };
+    active_plan_v1_plans_active_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanOut"];
+                };
+            };
+            /** @description An error with a stable code (prd/02 §3.2) */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A server or dependency error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    generate_plan_v1_plans_generate_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GenerateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GenerateOut"];
+                };
+            };
+            /** @description An error with a stable code (prd/02 §3.2) */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A server or dependency error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_plan_v1_plans__plan_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanOut"];
+                };
+            };
+            /** @description An error with a stable code (prd/02 §3.2) */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A server or dependency error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    activate_plan_v1_plans__plan_id__activate_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanOut"];
+                };
+            };
+            /** @description An error with a stable code (prd/02 §3.2) */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A server or dependency error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     create_recognition_v1_recognitions_post: {
         parameters: {
             query?: never;
@@ -3144,6 +4103,95 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Changes"];
+                };
+            };
+            /** @description An error with a stable code (prd/02 §3.2) */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A server or dependency error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_weights_v1_weights_get: {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeightsOut"];
+                };
+            };
+            /** @description An error with a stable code (prd/02 §3.2) */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A server or dependency error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    put_weight_v1_weights__id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WeightIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeightOut"];
                 };
             };
             /** @description An error with a stable code (prd/02 §3.2) */

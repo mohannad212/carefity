@@ -12,7 +12,8 @@ fixes **F15**. **Definition of done (`prd/15` M5):** `06 §14–§15` (FR-N9, FR
 - **No engine code and no content exist.** `backend/app/engine/`, `backend/content/` and the
   `/v1` profile, plan, exercise and workout routes are all new. GP2's
   `services/recommendation_service.py` (one static formula, F15) is still served by the old
-  `/api` routes; S5 retires it once `/v1` targets exist.
+  `/api` routes. It retires at close-out (S10) with the rest of GP2's `/api`, now that `/v1`
+  targets exist (S5).
 - **The app** has a Train tab placeholder and the outbox (M4 S3), which workouts reuse.
 
 ## The content dependency (O8)
