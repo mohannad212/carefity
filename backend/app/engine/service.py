@@ -23,8 +23,10 @@ HOW IT WORKS
   as already finished. Pro personalisation arrives in M5 S9; until then Pro gets the starter
   plan too.
 - **`activate_plan`** (§12): a draft, or a plan superseded within the last 7 days (the undo).
-  In one transaction: supersede the active plan, activate this one, move its dates forward by
-  whole weeks if it would start in the past, and write its `nutrition.target` from today.
+  In one transaction: supersede the active plan, activate this one, move a draft's dates
+  forward by whole weeks if it would start in the past (an undone plan keeps its dates), drop
+  targets dated after today (they belonged to the plan being left), and write this plan's
+  `nutrition.target` from today.
 - **`expire_drafts`**: drafts older than 7 days are deleted (a daily cron job, as app_worker).
 """
 
@@ -184,6 +186,9 @@ UPSERT_TARGET = text("""
         kcal = EXCLUDED.kcal, protein_g = EXCLUDED.protein_g, carbs_g = EXCLUDED.carbs_g,
         fat_g = EXCLUDED.fat_g, method = EXCLUDED.method, inputs = EXCLUDED.inputs,
         plan_id = EXCLUDED.plan_id
+    """)
+DROP_LATER_TARGETS = text("""
+    DELETE FROM nutrition.target WHERE user_id = :u AND effective_from > :day
     """)
 EXPIRE_DRAFTS = text("""
     DELETE FROM training.plan
@@ -433,30 +438,14 @@ def generate_plan(
     if not report.ok:
         raise ApiError("PLAN_VALIDATION_FAILED", details={"violations": _violations(report)})
 
-    plan_id = new_id()
-    snapshot = {
-        "reason": reason,
-        "template": {"slug": template.slug, "version": template.version},
-        "weekdays": list(plan.weekdays),
-        "targets": _targets_snapshot(targets),
-        "warnings": [{"code": w.code, "path": w.path, "detail": w.detail} for w in plan.warnings],
-        "validator": {"ok": report.ok, "violations": _violations(report)},
-    }
-    conn.execute(
-        INSERT_PLAN,
-        {
-            "u": user_id,
-            "id": plan_id,
-            "kind": "starter",
-            "template_id": template_ids[(template.slug, template.version)],
-            "starts_on": plan.starts_on,
-            "ends_on": plan.ends_on,
-            "generated_by": "engine",
-            "engine_version": ENGINE_VERSION,
-            "snapshot": json.dumps(snapshot, default=str),
-        },
+    plan_id = save_draft(
+        conn,
+        user_id,
+        plan,
+        template_ids[(template.slug, template.version)],
+        exercise_ids,
+        {"reason": reason, "targets": _targets_snapshot(targets), "report": report},
     )
-    _insert_sessions(conn, user_id, plan_id, plan, exercise_ids)
     job_id = new_id()
     conn.execute(
         INSERT_JOB,
@@ -468,6 +457,43 @@ def generate_plan(
         },
     )
     return job_id, plan_id
+
+
+def save_draft(
+    conn: Connection,
+    user_id: uuid.UUID,
+    plan: PlanDraft,
+    template_id: uuid.UUID,
+    exercise_ids: dict[str, uuid.UUID],
+    extra: dict[str, Any],
+) -> uuid.UUID:
+    """Save a built plan as a draft with its sessions; `extra` holds the reason, the target
+    snapshot, the validator report and anything else the snapshot records (E10)."""
+    report: Report = extra.pop("report")
+    plan_id = new_id()
+    snapshot = {
+        **extra,
+        "template": {"slug": plan.template_slug, "version": plan.template_version},
+        "weekdays": list(plan.weekdays),
+        "warnings": [{"code": w.code, "path": w.path, "detail": w.detail} for w in plan.warnings],
+        "validator": {"ok": report.ok, "violations": _violations(report)},
+    }
+    conn.execute(
+        INSERT_PLAN,
+        {
+            "u": user_id,
+            "id": plan_id,
+            "kind": "starter",
+            "template_id": template_id,
+            "starts_on": plan.starts_on,
+            "ends_on": plan.ends_on,
+            "generated_by": "engine",
+            "engine_version": ENGINE_VERSION,
+            "snapshot": json.dumps(snapshot, default=str),
+        },
+    )
+    _insert_sessions(conn, user_id, plan_id, plan, exercise_ids)
+    return plan_id
 
 
 def _insert_sessions(
@@ -594,14 +620,16 @@ def activate_plan(
     tz = conn.execute(USER, {"u": user_id}).one().timezone
     today = local_today(tz, now)
     previous = conn.execute(SUPERSEDE_ACTIVE, {"u": user_id, "id": plan_id}).scalar_one_or_none()
-    shift = 0  # days, in whole weeks
-    if row.starts_on < today:
+    shift = 0  # days, in whole weeks; an undo goes back to the plan exactly as it was
+    if row.status == "draft" and row.starts_on < today:
         shift = 7 * math.ceil((today - row.starts_on).days / 7)
     params = {"u": user_id, "id": plan_id, "shift": shift}
     conn.execute(ACTIVATE, {**params, "previous": previous})
     if shift:
         conn.execute(SHIFT_SESSIONS, params)
 
+    # Targets dated after today (a weekly change from Monday) belonged to the plan being left.
+    conn.execute(DROP_LATER_TARGETS, {"u": user_id, "day": today})
     t = row.snapshot["targets"]
     conn.execute(
         UPSERT_TARGET,

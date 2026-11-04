@@ -39,11 +39,14 @@ class Targets:
     inputs: dict[str, Any]
 
 
-def compute_targets(inp: EngineInput) -> Targets:
-    energy = compute_energy(inp)
-    macros = compute_macros(
-        energy.kcal, energy.goal_used, inp.weight_kg, inp.height_cm, energy.floor_kcal
-    )
+def compute_targets(
+    inp: EngineInput, tdee_override: float | None = None, kcal_override: float | None = None
+) -> Targets:
+    """The target for this input. The weekly job passes `tdee_override` (the adaptive estimate,
+    §3.6) and `kcal_override` (a limited or adjusted kcal, §8); macros are always split anew."""
+    energy = compute_energy(inp, tdee_override)
+    kcal = energy.kcal if kcal_override is None else max(energy.floor_kcal, kcal_override)
+    macros = compute_macros(kcal, energy.goal_used, inp.weight_kg, inp.height_cm, energy.floor_kcal)
     notes = energy.notes + (("floor_adjusted",) if macros.floor_adjusted else ())
 
     inputs: dict[str, Any] = {
@@ -67,6 +70,8 @@ def compute_targets(inp: EngineInput) -> Targets:
         "restrictions": sorted(inp.restrictions),
         "bmr_kcal": energy.bmr,
         "tdee_kcal": energy.tdee,
+        "tdee_source": "formula" if tdee_override is None else "adaptive",
+        "kcal_before_override": energy.kcal if kcal_override is not None else None,
         "rate_per_week": energy.rate_per_week,
         "floor_kcal": energy.floor_kcal,
         "reference_weight_kg": macros.reference_weight_kg,

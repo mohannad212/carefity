@@ -30,6 +30,10 @@ HOW IT WORKS
 
 Dropped slots, fallbacks and mild-injury choices are returned as `warnings` (codes the coach
 and the app explain).
+
+**The next block** (`build_next_block`, §10, M5 S8): the same template from the day after the
+block ends, with loads from the progression so far, and the day rotation shifted by one every
+second block (blocks 1–2 start on day A, 3–4 on day B), so A/B templates swap emphasis.
 """
 
 from __future__ import annotations
@@ -175,6 +179,8 @@ def build_from_template(
     *,
     user_key: str,
     level_relaxed: bool = False,
+    starts_on: date | None = None,
+    day_offset: int = 0,
 ) -> PlanDraft:
     warnings: list[Warning] = []
     if level_relaxed:
@@ -183,7 +189,7 @@ def build_from_template(
     weekdays = weekdays_for(inp, template.days_per_week)
     if len(weekdays) < template.days_per_week:
         warnings.append(Warning("fewer_weekdays_than_sessions", "weekdays"))
-    starts_on = next_monday(inp.today)
+    starts_on = starts_on or next_monday(inp.today)
     beginner = user_level(inp) == 0
 
     # Each template day is filled once and reused across weeks, so a slot keeps its exercise
@@ -226,7 +232,7 @@ def build_from_template(
     for week in range(1, template.weeks + 1):
         is_deload = template.deload_week == week
         for i, weekday in enumerate(weekdays):
-            d = ((week - 1) * per_week + i) % len(template.days)
+            d = ((week - 1) * per_week + i + day_offset) % len(template.days)
             day = template.days[d]
             exercises = []
             for s, position, slug, slot_key, notes, load in filled[d]:
@@ -298,3 +304,31 @@ def _starting_load(
     if result.action == "seed_related":
         return result.load_kg, "starting_suggestion"
     return result.load_kg, None
+
+
+def block_day_offset(block_no: int, template_days: int) -> int:
+    """The A/B rotation (§10): blocks 1–2 start on day A, blocks 3–4 on day B, and so on."""
+    return ((block_no - 1) // 2) % max(1, template_days)
+
+
+def build_next_block(
+    inp: EngineInput,
+    template: Template,
+    catalogue: Mapping[str, Exercise],
+    fallbacks: Mapping[str, str],
+    *,
+    user_key: str,
+    starts_on: date,
+    block_no: int,
+) -> PlanDraft:
+    """The free block end (§10): the same template again from `starts_on`, its loads from the
+    progression the history carries, rotated A/B every second block (deterministic)."""
+    return build_from_template(
+        inp,
+        template,
+        catalogue,
+        fallbacks,
+        user_key=user_key,
+        starts_on=starts_on,
+        day_offset=block_day_offset(block_no, len(template.days)),
+    )

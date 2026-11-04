@@ -1,0 +1,25 @@
+# The weekly review's template text (prd/05 §10): every free user's review, and the fallback
+# for a Pro review whose AI text failed. Placeholders are filled from the week's metrics
+# (prd/06 §8); a line whose placeholders have no value is left out. Plain, warm, no shame
+# about a missed week (prd/05 voice). Version 1, M5 S8.
+version: 1
+opening:
+  on_track: "A steady week. Keep doing what you're doing."
+  changed: "Here's your week, and what changes for the next one."
+  quiet: "A quieter week. That happens; next week is a fresh start."
+lines:
+  sessions: "You trained {sessions_done} of {sessions_planned} planned sessions."
+  intake: "You logged your food fully on {complete_intake_days} of 7 days."
+  intake_vs_target: "On those days you ate about {intake_percent}% of your target."
+  weight: "Your trend weight moved {trend_change_signed} kg this week."
+changes:
+  losing_too_fast: "You're losing faster than planned, so your target goes up by {kcal} kcal a day to protect your energy and muscle."
+  losing_too_slowly: "Your weight has barely moved for two weeks while you've logged well, so your target comes down by {kcal} kcal a day."
+  gaining_too_fast: "You're gaining a little faster than needed for muscle, so your target comes down by {kcal} kcal a day."
+  no_gain_3_weeks: "Your weight hasn't moved in three weeks, so your target goes up by {kcal} kcal a day to fuel your training."
+  adaptive: "Your target is now {target_kcal} kcal a day, worked out from what you logged and how your weight moved."
+  check_logging: "Your logged food and your weight don't quite add up this week. If some meals didn't get logged, your next estimate will be steadier when they are."
+  session_adherence_below_60: "Fitting in every session was hard this week. Would fewer training days suit you better? Ask your coach."
+  fatigue_2_weeks: "You've pushed hard for two weeks, so next week is a lighter week: fewer sets, same weights."
+  main_lift_stalled_3_weeks: "{lift} hasn't moved in three weeks. Your coach can suggest a swap for it."
+undo: "You can undo these changes for 7 days."

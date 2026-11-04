@@ -93,6 +93,7 @@ CATALOGUE: dict[str, int] = {
     "PROFILE_REQUIRED": 409,
     "PLAN_NOT_ACTIVATABLE": 409,
     "PLAN_VALIDATION_FAILED": 422,
+    "UNDO_NOT_AVAILABLE": 409,
 }
 
 DEFAULT_MESSAGES: dict[str, str] = {
@@ -118,6 +119,7 @@ DEFAULT_MESSAGES: dict[str, str] = {
     "PROFILE_REQUIRED": "We need a few details about you before building your plan.",
     "PLAN_NOT_ACTIVATABLE": "This plan can't be switched on any more.",
     "PLAN_VALIDATION_FAILED": "This plan doesn't pass our safety checks.",
+    "UNDO_NOT_AVAILABLE": "These changes can't be undone any more.",
     "NUTRITION_SOURCE_UNAVAILABLE": "Nutrition data is temporarily unavailable.",
 }
 
