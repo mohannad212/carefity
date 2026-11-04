@@ -13,6 +13,8 @@ RUN pip install .
 COPY alembic.ini ./
 COPY alembic ./alembic
 COPY scripts ./scripts
+# The training content, released by scripts/seed_exercises.py and scripts/publish_templates.py.
+COPY content ./content
 COPY models/labels_food101.json models/labels_container.json ./models/
 COPY openapi ./openapi
 

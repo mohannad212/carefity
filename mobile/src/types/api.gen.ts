@@ -225,6 +225,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/exercises": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Exercises */
+        get: operations["exercises_v1_exercises_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/foods": {
         parameters: {
             query?: never;
@@ -675,6 +692,55 @@ export interface components {
             tier: string;
             /** Will Renew */
             will_renew: boolean | null;
+        };
+        /** ExerciseOut */
+        ExerciseOut: {
+            /** Contraindicated Regions */
+            contraindicated_regions: string[];
+            /** Equipment */
+            equipment: string[];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Instructions */
+            instructions: string[];
+            /** Is Bodyweight */
+            is_bodyweight: boolean;
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "beginner" | "intermediate" | "advanced";
+            /** Licence */
+            licence: string;
+            /**
+             * Mechanic
+             * @enum {string}
+             */
+            mechanic: "compound" | "isolation";
+            /** Media Key */
+            media_key: string | null;
+            /** Name */
+            name: string;
+            /** Pattern */
+            pattern: string;
+            /** Primary Muscle */
+            primary_muscle: string;
+            /** Progression Next */
+            progression_next: string | null;
+            /** Regression Prev */
+            regression_prev: string | null;
+            /** Secondary Muscles */
+            secondary_muscles: string[];
+            /** Slug */
+            slug: string;
+        };
+        /** ExercisesOut */
+        ExercisesOut: {
+            /** Exercises */
+            exercises: components["schemas"]["ExerciseOut"][];
         };
         /** Fallback */
         Fallback: {
@@ -2059,6 +2125,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DayOut"];
+                };
+            };
+            /** @description An error with a stable code (prd/02 §3.2) */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A server or dependency error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    exercises_v1_exercises_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExercisesOut"];
                 };
             };
             /** @description An error with a stable code (prd/02 §3.2) */

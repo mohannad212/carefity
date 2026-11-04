@@ -1,0 +1,163 @@
+# DEVELOPMENT SET (source: carefity-dev); see the note in lower.yaml.
+exercises:
+  # ---- core_anti_extension ----
+  - slug: dead_bug
+    name: Dead bug
+    pattern: core_anti_extension
+    primary_muscle: core
+    mechanic: isolation
+    level: beginner
+    contraindicated_regions: []
+    is_bodyweight: true
+    progression_next: plank
+    instructions:
+      - Lie on your back with your arms pointing up and your knees bent at 90 degrees.
+      - Press your lower back into the floor and slowly lower one arm and the opposite leg.
+      - Return and switch sides, keeping your lower back down the whole time.
+    source: carefity-dev
+    licence: proprietary (Carefity; development set, not coach-reviewed)
+  - slug: plank
+    name: Plank
+    pattern: core_anti_extension
+    primary_muscle: core
+    secondary_muscles: [front_delts]
+    mechanic: isolation
+    level: beginner
+    contraindicated_regions: [shoulder, lower_back]
+    is_bodyweight: true
+    regression_prev: dead_bug
+    instructions:
+      - Rest on your forearms and toes with your elbows under your shoulders.
+      - Keep your body in a straight line from head to heels, squeezing your glutes.
+      - Hold for the time given (count each 5 seconds as a rep), breathing steadily.
+    source: carefity-dev
+    licence: proprietary (Carefity; development set, not coach-reviewed)
+  - slug: bird_dog
+    name: Bird dog
+    pattern: core_anti_extension
+    primary_muscle: core
+    secondary_muscles: [glutes]
+    mechanic: isolation
+    level: beginner
+    contraindicated_regions: [wrist]
+    is_bodyweight: true
+    instructions:
+      - Start on your hands and knees with a flat back.
+      - Reach one arm forward and the opposite leg back until both are level with your body.
+      - Return slowly and switch sides without letting your hips rotate.
+    source: carefity-dev
+    licence: proprietary (Carefity; development set, not coach-reviewed)
+
+  # ---- core_rotation ----
+  - slug: side_plank
+    name: Side plank
+    pattern: core_rotation
+    primary_muscle: obliques
+    secondary_muscles: [core]
+    mechanic: isolation
+    level: beginner
+    contraindicated_regions: [shoulder]
+    is_bodyweight: true
+    instructions:
+      - Lie on your side and prop yourself up on one forearm, elbow under your shoulder.
+      - Lift your hips so your body is straight; bend your knees to make it easier.
+      - Hold for the time given (count each 5 seconds as a rep), then switch sides.
+    source: carefity-dev
+    licence: proprietary (Carefity; development set, not coach-reviewed)
+  - slug: band_pallof_press
+    name: Band Pallof press
+    pattern: core_rotation
+    primary_muscle: obliques
+    secondary_muscles: [core]
+    equipment: [bands]
+    mechanic: isolation
+    level: beginner
+    contraindicated_regions: []
+    is_bodyweight: false
+    instructions:
+      - Anchor a band at chest height and stand side-on to it, holding the end at your chest.
+      - Press your hands straight out without letting the band turn you.
+      - Bring them back to your chest; finish one side, then switch.
+    source: carefity-dev
+    licence: proprietary (Carefity; development set, not coach-reviewed)
+  - slug: cable_pallof_press
+    name: Cable Pallof press
+    pattern: core_rotation
+    primary_muscle: obliques
+    secondary_muscles: [core]
+    equipment: [cables]
+    mechanic: isolation
+    level: beginner
+    contraindicated_regions: []
+    is_bodyweight: false
+    instructions:
+      - Set a cable at chest height and stand side-on to it, holding the handle at your chest.
+      - Press your hands straight out without letting the cable turn you.
+      - Bring them back to your chest; finish one side, then switch.
+    source: carefity-dev
+    licence: proprietary (Carefity; development set, not coach-reviewed)
+
+  # ---- carry ----
+  - slug: farmers_carry
+    name: Farmer's carry
+    pattern: carry
+    primary_muscle: forearms
+    secondary_muscles: [core]
+    equipment: [dumbbells]
+    mechanic: compound
+    level: beginner
+    contraindicated_regions: [lower_back]
+    is_bodyweight: false
+    instructions:
+      - Pick up a heavy dumbbell in each hand and stand tall.
+      - Walk with short, steady steps, keeping your shoulders down and back.
+      - Walk for the distance or time given (count each 10 metres as a rep), then set them down.
+    source: carefity-dev
+    licence: proprietary (Carefity; development set, not coach-reviewed)
+
+  # ---- conditioning ----
+  - slug: brisk_walk
+    name: Brisk walk
+    pattern: conditioning
+    primary_muscle: cardio
+    mechanic: compound
+    level: beginner
+    contraindicated_regions: []
+    is_bodyweight: true
+    instructions:
+      - Walk at a pace where you can talk but not sing.
+      - Swing your arms and keep your posture tall.
+      - Count each minute as a rep.
+    source: carefity-dev
+    licence: proprietary (Carefity; development set, not coach-reviewed)
+  - slug: stationary_bike
+    name: Stationary bike
+    pattern: conditioning
+    primary_muscle: cardio
+    equipment: [bike]
+    mechanic: compound
+    level: beginner
+    contraindicated_regions: []
+    is_bodyweight: false
+    instructions:
+      - Set the seat so your knee is slightly bent at the bottom of each pedal stroke.
+      - Ride at a steady effort where you can still talk.
+      - Count each minute as a rep.
+    source: carefity-dev
+    licence: proprietary (Carefity; development set, not coach-reviewed)
+  - slug: rowing_machine
+    name: Rowing machine
+    pattern: conditioning
+    primary_muscle: cardio
+    secondary_muscles: [back]
+    equipment: [rower]
+    mechanic: compound
+    level: beginner
+    contraindicated_regions: [lower_back]
+    is_bodyweight: false
+    instructions:
+      - Push with your legs first, then lean back slightly and pull the handle to your ribs.
+      - "Return in the reverse order: arms, body, then legs."
+      - Row at a steady effort; count each minute as a rep.
+    source: carefity-dev
+    licence: proprietary (Carefity; development set, not coach-reviewed)

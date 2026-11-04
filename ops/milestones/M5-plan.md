@@ -45,17 +45,15 @@ none has been delivered. M5 doesn't wait for them, and doesn't invent them eithe
 | S9 | **Pro personalisation and swap.** `app/engine/personalise.py` (option space, the Opus 5.5 structured call, one retry with violations, deterministic fallback, metered in `ops.ai_usage_event`), `POST /v1/plans/active/swap-exercise` (`403 PRO_REQUIRED` for free) | A stubbed model returning valid, out-of-space and malformed output (§14.5); V16; recorded responses replayed. Real calls need an Anthropic key on staging |
 | S10 | **Close-out.** E2E-6 on the phones available, `M5-GATES.md`, `M5-report.md` | The definition of done above |
 
-## Decisions for the owner
+## Decisions (the owner approved all four on 2026-11-04)
 
-1. **The development content** (above): OK to build on a `source: carefity-dev` set until O8
-   delivers, with publishing gated by `reviewed_by` everywhere except `--dev-unreviewed` off
-   production?
-2. **Weights move from M7 to M5 S5** (the engine can't run without a weight). The weight trend and
-   InBody stay in M7.
+1. **Development content:** M5 builds on a `source: carefity-dev` set until O8 delivers.
+   Publishing needs `reviewed_by` everywhere, except `--dev-unreviewed` outside production.
+2. **Weights move from M7 to M5 S5** (the engine can't run without a weight). The weight trend
+   and InBody stay in M7.
 3. **A plain profile form in M5 S7** stands in for the onboarding chat (M6), so the plan can be
    tried on a phone now. M6 replaces the entry point and keeps the form under Settings.
-4. **S9 (personalisation)** can move to M6 if you'd rather build it with the coach; then FR-T2's
-   90-second personalised-plan half closes in M6.
+4. **S9 (personalisation) stays in M5.**
 
 ## Handoffs (need the owner; never faked)
 

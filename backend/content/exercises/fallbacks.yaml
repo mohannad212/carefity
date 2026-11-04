@@ -1,0 +1,14 @@
+# The bodyweight default for each pattern (prd/06 §5 step 3): used when no candidate fits the
+# user's equipment, level and injuries. Each one needs no equipment. DEVELOPMENT SET.
+fallbacks:
+  squat: bodyweight_squat
+  hinge: glute_bridge
+  lunge: reverse_lunge
+  horizontal_push: push_up
+  horizontal_pull: doorway_row
+  vertical_push: pike_push_up
+  vertical_pull: prone_pulldown
+  core_anti_extension: dead_bug
+  core_rotation: side_plank
+  calf: standing_calf_raise
+  conditioning: brisk_walk

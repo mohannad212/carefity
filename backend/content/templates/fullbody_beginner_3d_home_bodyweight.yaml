@@ -1,0 +1,84 @@
+# DEVELOPMENT DRAFT (prd/06 §4.3 #4). Written to the spec's format so the engine can be built
+# before the certified coach delivers the templates (O8). reviewed_by stays null until the coach
+# reviews it: publish_templates.py refuses it except with --dev-unreviewed outside production.
+slug: fullbody_beginner_3d_home_bodyweight
+version: 1
+title: Full body, 3 days (home, no equipment)
+goal: [lose_fat, build_muscle, recomp, get_fit, maintain]
+level: beginner
+days_per_week: 3
+location: home
+weeks: 4
+author: Carefity (development draft)
+reviewed_by: null
+deload_week: null
+session_minutes: [25, 40]
+days:
+- name: Full body A
+  slots:
+  - pattern: squat
+    preferred: [bodyweight_squat, box_squat]
+    sets: [3, 3]
+    reps: [10, 15]
+    rir_by_week: [3, 2, 2, 1]
+    rest_s: 60
+    required: true
+  - pattern: horizontal_push
+    preferred: [push_up, incline_push_up]
+    sets: [3, 3]
+    reps: [6, 12]
+    rir_by_week: [3, 2, 2, 1]
+    rest_s: 60
+    required: true
+  - pattern: horizontal_pull
+    preferred: [doorway_row]
+    sets: [3, 3]
+    reps: [10, 15]
+    rir_by_week: [3, 2, 2, 1]
+    rest_s: 60
+    required: true
+  - pattern: core_anti_extension
+    preferred: [dead_bug, bird_dog]
+    sets: [2, 2]
+    reps: [8, 12]
+    rir_by_week: [3, 3, 2, 2]
+    rest_s: 45
+- name: Full body B
+  slots:
+  - pattern: hinge
+    preferred: [glute_bridge, single_leg_glute_bridge]
+    sets: [3, 3]
+    reps: [10, 15]
+    rir_by_week: [3, 2, 2, 1]
+    rest_s: 60
+    required: true
+  - pattern: lunge
+    preferred: [reverse_lunge, step_up]
+    sets: [3, 3]
+    reps: [8, 12]
+    rir_by_week: [3, 2, 2, 1]
+    rest_s: 60
+  - pattern: vertical_pull
+    preferred: [prone_pulldown]
+    sets: [3, 3]
+    reps: [10, 15]
+    rir_by_week: [3, 2, 2, 1]
+    rest_s: 60
+    required: true
+  - pattern: vertical_push
+    preferred: [pike_push_up]
+    sets: [3, 3]
+    reps: [6, 10]
+    rir_by_week: [3, 2, 2, 1]
+    rest_s: 60
+  - pattern: core_rotation
+    preferred: [side_plank]
+    sets: [2, 2]
+    reps: [3, 6]
+    rir_by_week: [3, 3, 2, 2]
+    rest_s: 45
+weekly_volume_targets:
+  quads: [6, 12]
+  chest: [3, 8]
+  back: [6, 12]
+progression: double_progression

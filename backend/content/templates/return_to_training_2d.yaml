@@ -1,0 +1,87 @@
+# DEVELOPMENT DRAFT (prd/06 §4.3 #12). Written to the spec's format so the engine can be built
+# before the certified coach delivers the templates (O8). reviewed_by stays null until the coach
+# reviews it: publish_templates.py refuses it except with --dev-unreviewed outside production.
+slug: return_to_training_2d
+version: 1
+title: Return to training, low impact (2 days)
+goal: [lose_fat, build_muscle, recomp, get_fit, maintain]
+level: beginner
+days_per_week: 2
+location: both
+weeks: 4
+author: Carefity (development draft)
+reviewed_by: null
+deload_week: null
+session_minutes: [25, 40]
+days:
+- name: Day A
+  slots:
+  - pattern: conditioning
+    preferred: [brisk_walk, stationary_bike]
+    sets: [1, 1]
+    reps: [8, 10]
+    rir_by_week: [4, 4, 3, 3]
+    rest_s: 60
+  - pattern: squat
+    preferred: [box_squat, bodyweight_squat, leg_press]
+    sets: [2, 2]
+    reps: [8, 12]
+    rir_by_week: [4, 3, 3, 2]
+    rest_s: 90
+    required: true
+  - pattern: horizontal_push
+    preferred: [incline_push_up, machine_chest_press, push_up]
+    sets: [2, 2]
+    reps: [8, 12]
+    rir_by_week: [4, 3, 3, 2]
+    rest_s: 90
+  - pattern: horizontal_pull
+    preferred: [band_row, seated_cable_row, doorway_row]
+    sets: [2, 2]
+    reps: [8, 12]
+    rir_by_week: [4, 3, 3, 2]
+    rest_s: 90
+    required: true
+  - pattern: core_anti_extension
+    preferred: [dead_bug, bird_dog]
+    sets: [2, 2]
+    reps: [8, 12]
+    rir_by_week: [4, 4, 3, 3]
+    rest_s: 60
+- name: Day B
+  slots:
+  - pattern: conditioning
+    preferred: [stationary_bike, brisk_walk]
+    sets: [1, 1]
+    reps: [8, 10]
+    rir_by_week: [4, 4, 3, 3]
+    rest_s: 60
+  - pattern: hinge
+    preferred: [glute_bridge, back_extension]
+    sets: [2, 2]
+    reps: [10, 15]
+    rir_by_week: [4, 3, 3, 2]
+    rest_s: 90
+    required: true
+  - pattern: vertical_pull
+    preferred: [band_pulldown, lat_pulldown, prone_pulldown]
+    sets: [2, 2]
+    reps: [8, 12]
+    rir_by_week: [4, 3, 3, 2]
+    rest_s: 90
+  - pattern: lunge
+    preferred: [step_up, reverse_lunge]
+    sets: [2, 2]
+    reps: [8, 10]
+    rir_by_week: [4, 3, 3, 2]
+    rest_s: 90
+  - pattern: core_rotation
+    preferred: [band_pallof_press, side_plank]
+    sets: [2, 2]
+    reps: [8, 12]
+    rir_by_week: [4, 4, 3, 3]
+    rest_s: 60
+weekly_volume_targets:
+  quads: [2, 8]
+  back: [2, 8]
+progression: double_progression

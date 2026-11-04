@@ -1,0 +1,84 @@
+# DEVELOPMENT DRAFT (prd/06 §4.3 #1). Written to the spec's format so the engine can be built
+# before the certified coach delivers the templates (O8). reviewed_by stays null until the coach
+# reviews it: publish_templates.py refuses it except with --dev-unreviewed outside production.
+slug: fullbody_beginner_2d_gym
+version: 1
+title: Full body A/B, 2 days (gym)
+goal: [lose_fat, build_muscle, recomp, get_fit, maintain]
+level: beginner
+days_per_week: 2
+location: gym
+weeks: 4
+author: Carefity (development draft)
+reviewed_by: null
+deload_week: null
+session_minutes: [30, 45]
+days:
+- name: Full body A
+  slots:
+  - pattern: squat
+    preferred: [goblet_squat, leg_press, back_squat]
+    sets: [3, 3]
+    reps: [8, 12]
+    rir_by_week: [3, 2, 2, 1]
+    rest_s: 120
+    required: true
+  - pattern: horizontal_push
+    preferred: [dumbbell_bench_press, machine_chest_press, push_up]
+    sets: [3, 3]
+    reps: [8, 12]
+    rir_by_week: [3, 2, 2, 1]
+    rest_s: 90
+    required: true
+  - pattern: horizontal_pull
+    preferred: [seated_cable_row, one_arm_dumbbell_row, band_row]
+    sets: [3, 3]
+    reps: [8, 12]
+    rir_by_week: [3, 2, 2, 1]
+    rest_s: 90
+    required: true
+  - pattern: core_anti_extension
+    preferred: [dead_bug, plank]
+    sets: [2, 2]
+    reps: [8, 12]
+    rir_by_week: [3, 3, 2, 2]
+    rest_s: 60
+- name: Full body B
+  slots:
+  - pattern: hinge
+    preferred: [dumbbell_romanian_deadlift, back_extension, romanian_deadlift]
+    sets: [3, 3]
+    reps: [8, 12]
+    rir_by_week: [3, 2, 2, 1]
+    rest_s: 120
+    required: true
+  - pattern: vertical_push
+    preferred: [dumbbell_shoulder_press, machine_shoulder_press]
+    sets: [3, 3]
+    reps: [8, 12]
+    rir_by_week: [3, 2, 2, 1]
+    rest_s: 90
+  - pattern: vertical_pull
+    preferred: [lat_pulldown, assisted_pull_up, band_pulldown]
+    sets: [3, 3]
+    reps: [8, 12]
+    rir_by_week: [3, 2, 2, 1]
+    rest_s: 90
+    required: true
+  - pattern: lunge
+    preferred: [dumbbell_split_squat, step_up, reverse_lunge]
+    sets: [3, 3]
+    reps: [8, 12]
+    rir_by_week: [3, 2, 2, 1]
+    rest_s: 90
+  - pattern: core_rotation
+    preferred: [cable_pallof_press, side_plank]
+    sets: [2, 2]
+    reps: [8, 12]
+    rir_by_week: [3, 3, 2, 2]
+    rest_s: 60
+weekly_volume_targets:
+  quads: [4, 10]
+  chest: [2, 8]
+  back: [4, 10]
+progression: double_progression
