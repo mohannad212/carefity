@@ -66,3 +66,11 @@ Scope: everything in prd/15 M5 and `M5-plan.md` S1-S10 is built, tested, and eit
   CHECK: .venv/bin/python -c "from app.engine.content import load_content; c=load_content(); ex=list(c.exercises.values()); assert len(ex) >= 150 and all(e.contraindicated_regions is not None and e.source != 'carefity-dev' for e in ex), len(ex); assert len(c.templates) >= 12 and all(t.reviewed_by for t in c.templates), len(c.templates)" && echo GATE_G13_OK
   EXPECT: GATE_G13_OK
   CWD: backend
+
+## Evidence (2026-11-04, run on `claude/vibrant-cannon-dag62r`; CHECKs not yet owner-approved)
+
+- G1, G3, G8: passed (no database needed). G7: passed (in the full Jest run below).
+- G9: ruff, black, mypy and `export_openapi --check` passed; pytest without a database: 345 passed, 647 skipped. The Postgres suites (G2, G4-G6, the rest of G9) need Postgres 17 (migration 0003 grants `MAINTAIN`), and only 16 is installed here; CI's `backend` job runs them on 17
+- G10: tsc, eslint, types current, 261 Jest tests in 25 suites
+- G11: CI green on #31-#38 (checked through the GitHub API)
+- G12, G13: not run (handed off)

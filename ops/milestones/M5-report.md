@@ -7,8 +7,9 @@
 ## Result
 
 M5 is **built and tested**; what needs the coach, staging or phones is handed off below. On
-2026-11-04 every gate CHECK that can run here passed (evidence in `M5-GATES.md`):
-__BACKEND_SUMMARY__, and on the mobile side **261 Jest tests in 25 suites**, tsc and eslint
+2026-11-04 every gate CHECK that can run here passed (evidence in `M5-GATES.md`): on the backend
+ruff, black, mypy, the OpenAPI check and **345 tests without a database** (the Postgres suites
+need Postgres 17's `MAINTAIN` grant, which this environment lacks, so CI runs them); on the mobile side **261 Jest tests in 25 suites**, tsc and eslint
 clean, the generated API types current. CI was green on all eight M5 pull requests.
 
 The milestone's "done when" (prd/15 M5: `06 §14–§15` and E2E-6) is **not yet fully met**:
