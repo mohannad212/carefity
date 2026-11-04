@@ -108,7 +108,8 @@ function BuildCard({ reason }: { reason: 'onboarding' | 'user_request' | 'goal_c
     }
   };
   return (
-    <Card title={rebuild ? t('train.rebuildTitle') : t('train.buildTitle')} body={rebuild ? t('train.rebuildBody') : t('train.buildBody')}
+    <Card title={rebuild ? t('train.rebuildTitle') : t('train.buildTitle')}
+          body={busy ? t('train.building') : rebuild ? t('train.rebuildBody') : t('train.buildBody')}
           action={{ label: rebuild ? t('train.rebuild') : t('train.build'), onPress: () => void run(), busy }} error={error} />
   );
 }

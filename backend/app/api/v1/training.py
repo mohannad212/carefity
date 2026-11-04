@@ -46,7 +46,7 @@ from app.api.v1.deps import CurrentUser, current_user, user_conn
 from app.api.v1.params import ClientId
 from app.core.problems import ERROR_RESPONSES, ApiError
 from app.db.queries import training as q
-from app.engine import service
+from app.engine import service, swap
 from app.training import workouts
 
 router = APIRouter(prefix="/v1", tags=["training"], responses=ERROR_RESPONSES)
@@ -249,6 +249,34 @@ def activate_plan(
     plan = service.plan_out(conn, user.id, plan_id)
     assert plan is not None
     return PlanOut(**plan)
+
+
+class SwapIn(Strict):
+    plan_exercise_id: uuid.UUID
+    reason: Literal["equipment", "pain", "preference"]
+    replacement_exercise_id: uuid.UUID | None = None
+
+
+class SwapOut(BaseModel):
+    plan_exercise: PlanExerciseOut
+
+
+@router.post("/plans/active/swap-exercise", response_model=SwapOut)
+def swap_exercise(
+    body: SwapIn,
+    user: CurrentUser = Depends(current_user),
+    conn: Connection = Depends(user_conn),
+) -> SwapOut:
+    """Pro: swap one exercise in the active plan; `403 PRO_REQUIRED` for free (prd/02 §5.10)."""
+    plan_id = swap.swap_exercise(
+        conn, user.id, user.tier, body.plan_exercise_id, body.reason, body.replacement_exercise_id
+    )
+    plan = service.plan_out(conn, user.id, plan_id)
+    assert plan is not None
+    swapped = next(
+        e for s in plan["sessions"] for e in s["exercises"] if e["id"] == body.plan_exercise_id
+    )
+    return SwapOut(plan_exercise=PlanExerciseOut(**swapped))
 
 
 # ---- workouts ----

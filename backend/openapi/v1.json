@@ -4072,6 +4072,55 @@
         "title": "Suggested",
         "type": "object"
       },
+      "SwapIn": {
+        "additionalProperties": false,
+        "properties": {
+          "plan_exercise_id": {
+            "format": "uuid",
+            "title": "Plan Exercise Id",
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "equipment",
+              "pain",
+              "preference"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "replacement_exercise_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replacement Exercise Id"
+          }
+        },
+        "required": [
+          "plan_exercise_id",
+          "reason"
+        ],
+        "title": "SwapIn",
+        "type": "object"
+      },
+      "SwapOut": {
+        "properties": {
+          "plan_exercise": {
+            "$ref": "#/components/schemas/PlanExerciseOut"
+          }
+        },
+        "required": [
+          "plan_exercise"
+        ],
+        "title": "SwapOut",
+        "type": "object"
+      },
       "Targets": {
         "properties": {
           "carbs_g": {
@@ -7918,6 +7967,76 @@
           }
         },
         "summary": "Active Plan",
+        "tags": [
+          "training"
+        ]
+      }
+    },
+    "/v1/plans/active/swap-exercise": {
+      "post": {
+        "description": "Pro: swap one exercise in the active plan; `403 PRO_REQUIRED` for free (prd/02 \u00a75.10).",
+        "operationId": "swap_exercise_v1_plans_active_swap_exercise_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SwapIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SwapOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "An error with a stable code (prd/02 \u00a73.2)"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A server or dependency error"
+          }
+        },
+        "summary": "Swap Exercise",
         "tags": [
           "training"
         ]

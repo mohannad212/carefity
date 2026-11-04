@@ -20,8 +20,9 @@ HOW IT WORKS
   plan ever is free), computes the targets, builds the starter plan, validates both (E6), and
   saves a **draft** with its sessions and exercises. The targets and the validator's report go
   in `plan.snapshot` (E10). The starter plan takes well under a second, so the job is recorded
-  as already finished. Pro personalisation arrives in M5 S9; until then Pro gets the starter
-  plan too.
+  as already finished. **Pro** (M5 S9): the plan id is reserved and a `plan_personalise` job
+  is queued (`personalise.py`); the app follows it with `GET /v1/jobs/{id}`. With
+  personalisation switched off or no Anthropic key, Pro gets the starter plan at once.
 - **`activate_plan`** (§12): a draft, or a plan superseded within the last 7 days (the undo).
   In one transaction: supersede the active plan, activate this one, move a draft's dates
   forward by whole weeks if it would start in the past (an undone plan keeps its dates), drop
@@ -118,7 +119,7 @@ INSERT_PLAN = text("""
     INSERT INTO training.plan (user_id, id, status, kind, template_id, starts_on, ends_on,
                                generated_by, engine_version, rationale, snapshot)
     VALUES (:u, :id, 'draft', :kind, :template_id, :starts_on, :ends_on, :generated_by,
-            :engine_version, NULL, CAST(:snapshot AS jsonb))
+            :engine_version, :rationale, CAST(:snapshot AS jsonb))
     """)
 INSERT_SESSION = text("""
     INSERT INTO training.plan_session (user_id, id, plan_id, week_no, day_no, scheduled_on,
@@ -411,6 +412,11 @@ def generate_plan(
     tz = conn.execute(USER, {"u": user_id}).one().timezone
     inp = load_input(conn, user_id, local_today(tz, now))
     _use_quota(conn, user_id, tier, now)
+    if tier == "pro" and "pregnancy_mode" not in inp.restrictions:
+        from app.engine import personalise  # it builds on this module
+
+        if personalise.enabled():
+            return personalise.queue(conn, user_id, reason)
 
     catalogue, exercise_ids = load_catalogue(conn)
     templates, template_ids = load_templates(conn)
@@ -466,43 +472,53 @@ def save_draft(
     template_id: uuid.UUID,
     exercise_ids: dict[str, uuid.UUID],
     extra: dict[str, Any],
+    *,
+    plan_id: uuid.UUID | None = None,
+    kind: str = "starter",
+    generated_by: str = "engine",
+    rationale: str | None = None,
 ) -> uuid.UUID:
     """Save a built plan as a draft with its sessions; `extra` holds the reason, the target
-    snapshot, the validator report and anything else the snapshot records (E10)."""
+    snapshot, the validator report and anything else the snapshot records (E10). The snapshot
+    also maps each plan exercise to its template slot (`slot_keys`), which the swap needs."""
     report: Report = extra.pop("report")
-    plan_id = new_id()
+    plan_id = plan_id or new_id()
+    sessions, exercises = _session_rows(user_id, plan_id, plan, exercise_ids)
     snapshot = {
         **extra,
         "template": {"slug": plan.template_slug, "version": plan.template_version},
         "weekdays": list(plan.weekdays),
         "warnings": [{"code": w.code, "path": w.path, "detail": w.detail} for w in plan.warnings],
         "validator": {"ok": report.ok, "violations": _violations(report)},
+        "slot_keys": {str(e["id"]): e.pop("slot_key") for e in exercises},
     }
     conn.execute(
         INSERT_PLAN,
         {
             "u": user_id,
             "id": plan_id,
-            "kind": "starter",
+            "kind": kind,
             "template_id": template_id,
             "starts_on": plan.starts_on,
             "ends_on": plan.ends_on,
-            "generated_by": "engine",
+            "generated_by": generated_by,
             "engine_version": ENGINE_VERSION,
+            "rationale": rationale,
             "snapshot": json.dumps(snapshot, default=str),
         },
     )
-    _insert_sessions(conn, user_id, plan_id, plan, exercise_ids)
+    conn.execute(INSERT_SESSION, sessions)
+    if exercises:
+        conn.execute(INSERT_EXERCISE, exercises)
     return plan_id
 
 
-def _insert_sessions(
-    conn: Connection,
+def _session_rows(
     user_id: uuid.UUID,
     plan_id: uuid.UUID,
     plan: PlanDraft,
     exercise_ids: dict[str, uuid.UUID],
-) -> None:
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     sessions: list[dict[str, Any]] = []
     exercises: list[dict[str, Any]] = []
     for s in plan.sessions:
@@ -534,11 +550,10 @@ def _insert_sessions(
                     "rest": e.rest_seconds,
                     "load": e.load_kg_suggested,
                     "notes": "\n".join(e.notes) or None,
+                    "slot_key": e.slot_key,
                 }
             )
-    conn.execute(INSERT_SESSION, sessions)
-    if exercises:
-        conn.execute(INSERT_EXERCISE, exercises)
+    return sessions, exercises
 
 
 def active_plan_id(conn: Connection, user_id: uuid.UUID) -> uuid.UUID | None:

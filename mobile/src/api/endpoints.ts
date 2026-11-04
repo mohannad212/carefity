@@ -41,6 +41,7 @@ export type Plan = Schemas['PlanOut'];
 export type PlanSession = Schemas['PlanSessionOut'];
 export type PlanExercise = Schemas['PlanExerciseOut'];
 export type GenerateOut = Schemas['GenerateOut'];
+export type Job = Schemas['JobOut'];
 export type Workout = Schemas['WorkoutOut'];
 export type WorkoutIn = Schemas['WorkoutIn'];
 export type WorkoutSetIn = Schemas['SetIn'];

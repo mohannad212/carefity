@@ -659,6 +659,38 @@ backend/scripts/publish_templates.py · seed_exercises.py
     weight; a Pro user's adaptive target carries over.
   - **Until M6,** every review is the `template` kind (`content/reviews/weekly_v1.yaml`); Pro's
     AI-written text arrives with the Batch API work.
+- **Pro personalisation and the swap (M5 S9).**
+  - **The job:** for Pro, `POST /plans/generate` reserves the plan id and queues
+    `plan_personalise`; the app follows `GET /jobs/{id}` (up to 150 s) and then activates. With
+    `FEATURE_PLAN_PERSONALISATION` off or no `ANTHROPIC_API_KEY`, Pro gets the starter plan at
+    once, as before. Pregnancy mode never queues one (V13 refuses it at once).
+  - **Every slot of the chosen template that has options must be filled**, and the reps are the
+    template's exactly (V11 already requires it); the model chooses the exercise and the sets.
+    Slots with no allowed exercise are dropped as in §5.
+  - **V16 runs before the plan is built**: an exercise or template that isn't offered can't even
+    be turned into a plan. Its messages are what the retry sends back.
+  - **The retry turn** is the earlier answer (assistant), a short user turn, then the violations
+    as a mid-conversation `system` message: the API takes a system message only after a user
+    turn.
+  - **An error, a timeout, a refusal or unparseable output falls back at once**; only
+    violations get the second attempt, since the other failures don't improve on a retry.
+    Every call is metered (`ops.ai_usage_event`, `plan_personalise`) at Opus 5.5 list prices
+    ($4 / $20 per million tokens, cache reads $0.20, cache writes $5).
+  - **Refusals use the API's server-side fallback** (`fallbacks: "default"`), so a safety
+    decline is re-run on Anthropic's recommended fallback model inside the same call; the
+    model that actually answered is what the usage row records.
+  - **What the model sees:** the option space, the profile without body numbers (no weight,
+    height or age), active memory facts, and the last 4 weeks per exercise.
+  - **The fallback plan is saved as `starter`** (`generated_by = 'engine'`), with the attempts
+    in `snapshot.personalisation` for the evaluation monitoring.
+  - **The swap** updates the slot in every session dated today or later, in place, so sessions
+    already done keep their ids and stay done. It rebuilds the plan and runs the full validator.
+    New plans record each exercise's slot in `snapshot.slot_keys`; older plans are matched to
+    their template day's slots by pattern. `pain` prefers exercises that don't load the same
+    regions as the one that hurts.
+  - **Not yet:** real recorded responses as fixtures (they need the staging key, an M5
+    handoff; `tests/engine/fixtures/personalise_sample_v1.json` is hand-written in the same
+    shape), and the app's swap screen (it arrives with the coach's plan proposals, M6).
 
 ---
 

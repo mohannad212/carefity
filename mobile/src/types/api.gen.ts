@@ -690,6 +690,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/plans/active/swap-exercise": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Swap Exercise
+         * @description Pro: swap one exercise in the active plan; `403 PRO_REQUIRED` for free (prd/02 §5.10).
+         */
+        post: operations["swap_exercise_v1_plans_active_swap_exercise_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/plans/generate": {
         parameters: {
             query?: never;
@@ -2242,6 +2262,25 @@ export interface components {
             display_name: string;
             /** Food Id */
             food_id: string;
+        };
+        /** SwapIn */
+        SwapIn: {
+            /**
+             * Plan Exercise Id
+             * Format: uuid
+             */
+            plan_exercise_id: string;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "equipment" | "pain" | "preference";
+            /** Replacement Exercise Id */
+            replacement_exercise_id?: string | null;
+        };
+        /** SwapOut */
+        SwapOut: {
+            plan_exercise: components["schemas"]["PlanExerciseOut"];
         };
         /** Targets */
         Targets: {
@@ -4471,6 +4510,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlanOut"];
+                };
+            };
+            /** @description An error with a stable code (prd/02 §3.2) */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A server or dependency error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    swap_exercise_v1_plans_active_swap_exercise_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SwapIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SwapOut"];
                 };
             };
             /** @description An error with a stable code (prd/02 §3.2) */
