@@ -59,22 +59,22 @@ AI-10, AI-11 (`prd/14 §4`), `05 §17` (FR-C1–FR-C7, §4.2, §4.6) and E2E-1.
 | S10 | **The app: onboarding.** After sign-up: the onboarding chat with the live summary card filling from `profile_draft`, "Skip to the form" always visible (the M5 form, pre-filled), injuries to confirm, the PAR-Q+ and ED forms in their exact wording, `POST /onboarding/complete`, then the plan reveal. The M5 form stays under Settings | Jest: chat → summary → forms → complete → plan reveal; skip with a pre-filled form; `CONFIRMATION_REQUIRED`; E2E-1 Maestro flow written (the staging stub) |
 | S11 | **Close-out.** E2E-1 and FR-C1 on the phones available, `M6-GATES.md`, `M6-report.md` | The definition of done above |
 
-## Decisions for the owner
+## Decisions (the owner answered all four on 2026-11-04)
 
-1. **Unreviewed safety and screening content.** M6 builds on safety files and screening forms
+1. **Unreviewed safety and screening content: yes.** M6 builds on safety files and screening forms
    marked `reviewed_by: null` / `licence_checked: false`, the same way M5 built on
    `carefity-dev` exercises. Production refuses them; local and staging run them, marked.
    The clinician's review (`12 §8`) and the lawyer's PAR-Q+ licence check (`12 §5`) replace
    them through the same files.
-2. **An Anthropic key as a CI secret and on staging,** with a budget for the evaluation
-   suite: about $5 per PR that touches the coach or safety files, $25–35 per full run
-   (weekly and before every model, prompt or tool change). Until it exists, every coach test
-   runs on a stubbed client, and AI-1–AI-4 and AI-9 stay open.
-3. **The betas the spec names** (`mid-conversation-system-clear-at-2026-08-21`,
+2. **No Anthropic key in CI yet** (the owner's answer). Every coach test runs on a stubbed
+   client; the `coach-eval` job is written in S8 and skips with a clear message until an
+   `ANTHROPIC_API_KEY` secret exists (about $5 per PR that touches the coach or safety files,
+   $25–35 per full run). Until then **AI-1–AI-4 and AI-9 stay open** in `M6-GATES.md`.
+3. **The betas, behind settings: yes.** The betas the spec names (`mid-conversation-system-clear-at-2026-08-21`,
    `thinking-binding-controls-2026-08-01`, `server-side-fallback-2026-07-01`) are sent where
    the SDK accepts them, each behind a setting, with the spec's own fallback when one isn't
    available (the live context as a retained text block, `05 §4.4`).
-4. **The onboarding chat replaces the M5 profile form as the entry point after sign-up**; the
+4. **Chat first, form kept: yes.** The onboarding chat replaces the M5 profile form as the entry point after sign-up; the
    form stays under Settings and as "Skip to the form" (as decided for M5).
 
 ## Handoffs (need the owner; never faked)
@@ -83,6 +83,6 @@ AI-10, AI-11 (`prd/14 §4`), `05 §17` (FR-C1–FR-C7, §4.2, §4.6) and E2E-1.
   output-guard list, the ED screen's wording (`12 §8`).
 - **The lawyer:** the PAR-Q+ licence and terms of use (`12 §5`); the AI Act disclosure
   wording (C10, `00 §14`).
-- **An Anthropic key** in CI and on staging (decision 2).
+- **An Anthropic key** in CI and on staging (decision 2: not yet).
 - **The certified coach (O8):** 30 transcripts per release candidate (`05 §12.2`).
 - **Staging and phones** for E2E-1 and FR-C1 (first text p95 < 2 s under 20 concurrent chats).
