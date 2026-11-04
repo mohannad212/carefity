@@ -23,8 +23,10 @@ HOW IT WORKS
 4. **Each slot** is filled by `selection.choose`. Sets: the lower end of the range for
    beginners, the middle for others. Reps: the template's range. RIR from `rir_by_week`. The
    deload week (§10) cuts sets by 40 % and adds 2 RIR.
-5. **Loads:** never invented (§5 step 5). `load_kg_suggested` stays `None` here; progression
-   (M5 S4) fills it in from the user's own history.
+5. **Loads:** never invented (§5 step 5). For an exercise the user has done, progression (§9)
+   suggests one from their last session; a related exercise they've done may seed a starting
+   suggestion at 80 % (noted `starting_suggestion`). Otherwise `load_kg_suggested` is `None`.
+   The workout screen recomputes the suggestion from the latest session before each workout.
 
 Dropped slots, fallbacks and mild-injury choices are returned as `warnings` (codes the coach
 and the app explain).
@@ -36,9 +38,10 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 
-from app.engine.content import Exercise, Template
+from app.engine.content import Exercise, Slot, Template
 from app.engine.core import ENGINE_VERSION
 from app.engine.core.deload import deload_rir, deload_sets
+from app.engine.core.progression import suggest
 from app.engine.core.selection import EXERCISE_LEVELS, choose, user_level
 from app.engine.core.types import EngineInput
 
@@ -96,6 +99,10 @@ class PlanDraft:
     sessions: tuple[PlannedSession, ...]
     warnings: tuple[Warning, ...] = field(default=())
     engine_version: str = ENGINE_VERSION
+
+
+# (slot index, position, slug, slot_key, notes, suggested load)
+Pick = tuple[int, int, str, str, tuple[str, ...], float | None]
 
 
 class NoTemplate(LookupError):
@@ -181,10 +188,10 @@ def build_from_template(
 
     # Each template day is filled once and reused across weeks, so a slot keeps its exercise
     # for the whole block (progression needs that).
-    filled: dict[int, list[tuple[int, int, str, str, tuple[str, ...]]]] = {}
+    filled: dict[int, list[Pick]] = {}
     for d, day in enumerate(template.days):
         used: list[str] = []
-        picks: list[tuple[int, int, str, str, tuple[str, ...]]] = []
+        picks: list[Pick] = []
         for s, slot in enumerate(day.slots):
             slot_key = f"{template.slug}:{d}:{s}"
             path = f"days[{d}].slots[{s}]"
@@ -208,7 +215,10 @@ def build_from_template(
                 notes = tuple(f"mild_injury:{r}" for r in choice.mild_regions)
                 warnings.append(Warning("mild_injury", path, ",".join(choice.mild_regions)))
             used.append(choice.slug)
-            picks.append((s, len(picks) + 1, choice.slug, slot_key, notes))
+            load, load_note = _starting_load(inp, catalogue, choice.slug, slot, beginner)
+            if load_note:
+                notes = (*notes, load_note)
+            picks.append((s, len(picks) + 1, choice.slug, slot_key, notes, load))
         filled[d] = picks
 
     sessions: list[PlannedSession] = []
@@ -219,7 +229,7 @@ def build_from_template(
             d = ((week - 1) * per_week + i) % len(template.days)
             day = template.days[d]
             exercises = []
-            for s, position, slug, slot_key, notes in filled[d]:
+            for s, position, slug, slot_key, notes, load in filled[d]:
                 slot = day.slots[s]
                 low, high = slot.sets
                 sets = low if beginner else (low + high) // 2
@@ -237,7 +247,7 @@ def build_from_template(
                         rep_max=slot.reps[1],
                         target_rir=rir,
                         rest_seconds=slot.rest_s,
-                        load_kg_suggested=None,
+                        load_kg_suggested=load,
                         notes=notes,
                     )
                 )
@@ -262,3 +272,29 @@ def build_from_template(
         sessions=tuple(sessions),
         warnings=tuple(warnings),
     )
+
+
+def _starting_load(
+    inp: EngineInput,
+    catalogue: Mapping[str, Exercise],
+    slug: str,
+    slot: Slot,
+    beginner: bool,
+) -> tuple[float | None, str | None]:
+    """The first week's suggested load for this exercise, from the user's history only."""
+    history = inp.history.sessions
+    related = {k: v[0] for k, v in history.items() if v}
+    low, high = slot.sets
+    result = suggest(
+        catalogue[slug],
+        sets=low if beginner else (low + high) // 2,
+        rep_min=slot.reps[0],
+        rep_max=slot.reps[1],
+        target_rir=slot.rir_by_week[0],
+        history=history.get(slug, ()),
+        related=related,
+        catalogue=catalogue,
+    )
+    if result.action == "seed_related":
+        return result.load_kg, "starting_suggestion"
+    return result.load_kg, None

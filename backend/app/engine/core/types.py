@@ -10,6 +10,7 @@ the database; the core never sees a row, a session or a clock (E2). Everything i
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import date
 from typing import Literal
@@ -43,10 +44,27 @@ class Injury:
 
 
 @dataclass(frozen=True)
+class SetLog:
+    """One working set as logged (`training.workout_set`, warm-ups left out)."""
+
+    reps: int
+    load_kg: float | None
+    rir: int | None
+
+
+Session = tuple[SetLog, ...]  # the working sets of one exercise in one workout, in order
+
+
+@dataclass(frozen=True)
 class TrainingHistory:
-    """`exercise_progress` rows and the last 4 weeks of workouts; filled in from M5 S4."""
+    """`exercise_progress` and the last 4 weeks of workouts (prd/06 §2).
+
+    `sessions` holds each exercise's recent sessions, most recent first; an exercise in
+    `known_exercise_slugs` without sessions is one the user has done but not lately.
+    """
 
     known_exercise_slugs: frozenset[str] = frozenset()
+    sessions: Mapping[str, tuple[Session, ...]] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
