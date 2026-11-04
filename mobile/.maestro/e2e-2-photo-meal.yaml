@@ -1,0 +1,32 @@
+# E2E-2 (prd/14 §7.2): log a photo meal in 3 taps after + Log: Photo, shutter, Save.
+# Needs a physical phone (simulators have no camera) aimed at a plate of food. prd/14 asks for
+# a fixture recognition in a staging test mode; that mode doesn't exist yet (handed off in the
+# M4 report), so the result here is the real model's. The tap count itself is also proven in
+# Jest (tests/log/flow.test.tsx).
+appId: com.carefity.app
+---
+- runFlow: login.yaml
+- tapOn:
+    id: "tab-log"
+- tapOn:
+    id: "log-photo"            # 1
+- runFlow:
+    when:
+      visible: "Allow camera"
+    commands:
+      - tapOn: "Allow camera"
+      - tapOn: "Allow"
+- tapOn:
+    id: "log-shutter"          # 2
+- extendedWaitUntil:
+    visible: "Your meal"
+    timeout: 10000             # the p95 budget is 3.5 s (prd/08 §10)
+- runFlow:
+    when:
+      visible: "Yes"           # an uncertain item takes one more tap (a side path)
+    commands:
+      - tapOn: "Yes"
+- tapOn:
+    id: "review-save"          # 3
+- assertVisible: "Today"
+- assertNotVisible: "Nothing logged yet today"

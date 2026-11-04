@@ -1,0 +1,6 @@
+# Maestro end-to-end flows (prd/14 §7.2), run on the phone matrix (§7.3) against staging:
+#   maestro test .maestro/ -e EMAIL=... -e PASSWORD=... -e API_URL=https://staging-api...
+# They need a development or preview build of the app (EAS, prd/08 §13) pointed at staging
+# (EXPO_PUBLIC_API_URL), and a staging account that has finished onboarding.
+flows:
+  - "e2e-*.yaml"

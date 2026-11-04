@@ -52,6 +52,7 @@ jest.mock('@/offline', () => ({
   startOffline: () => mockOffline.start(),
   stopOffline: () => mockOffline.stop(),
   unsyncedChanges: async () => mockOffline.unsynced,
+  currentOffline: () => Promise.reject(new Error('no offline runtime in these tests')),
 }));
 
 let queryClient: QueryClient;
@@ -124,7 +125,9 @@ it('signs up in three steps with one register call, then lands signed in', async
 
   expect(registers()).toHaveLength(1);
   expect(registers()[0]?.body).toMatchObject({ email: 'lina@example.com', display_name: 'Lina', birth_date: '1994-03-14', consents: LEGAL });
-  expect(await screen.findByText('Hi, Lina')).toBeTruthy();
+  expect(await screen.findByRole('header', { name: 'Today' })).toBeTruthy();
+  await press('Settings');
+  expect(await screen.findByDisplayValue('Lina')).toBeTruthy();
   expect(mockOffline.start).toHaveBeenCalled();
   expect(useAuth.getState().draft.password).toBe(''); // the password doesn't linger in memory
 });
@@ -188,7 +191,7 @@ it('logs in, with one plain message for a wrong password', async () => {
   await type('Password', 'olive tree morning');
   await press('Log in');
   await settle();
-  expect(await screen.findByText('Hi, Lina')).toBeTruthy();
+  expect(await screen.findByRole('header', { name: 'Today' })).toBeTruthy();
 });
 
 it('forgot password always says a link is on its way', async () => {
@@ -207,7 +210,7 @@ it('a returning user is signed in from the keychain with no network call', async
   Object.defineProperty(mockServer.current, 'fetch', { value: async () => { throw new TypeError('offline'); } });
   await launch();
   expect(useAuth.getState().status).toBe('signedIn');
-  expect(screen.getByText("You're signed in")).toBeTruthy();
+  expect(screen.getByRole('header', { name: 'Today' })).toBeTruthy();
   expect(mockOffline.start).toHaveBeenCalled();
 });
 
@@ -232,12 +235,13 @@ it('warns before signing out when changes have not synced, and signs out on requ
   await press('Log in');
   await settle();
   mockOffline.unsynced = 2;
+  await press('Settings');
   await press('Sign out');
   await settle();
   expect(screen.getByText("2 changes on this phone haven't reached Carefity yet. Signing out deletes them.")).toBeTruthy();
   await press('Stay signed in');
   expect(useAuth.getState().status).toBe('signedIn');
-  await press('Sign out');
+  await press('Sign out'); // still on Settings
   await settle();
   await press('Sign out anyway');
   await settle();
@@ -280,6 +284,6 @@ it('a keychain that cannot be read starts signed out instead of a blank screen',
 
 it('every deep-link path names exactly one screen', () => {
   const config = linking.config as Parameters<typeof getStateFromPath>[1];
-  expect(getStateFromPath('/today', config)?.routes[0]?.name).toBe('Home');
+  expect(getStateFromPath('/today', config)?.routes[0]?.name).toBe('Tabs');
   expect(getStateFromPath('/gallery', config)?.routes[0]?.name).toBe('Gallery');
 });

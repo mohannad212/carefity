@@ -5,6 +5,7 @@ import React, { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
+import { track } from '@/analytics/posthog';
 import { useConfig } from '@/api/endpoints';
 import { Button, Checkbox, StateView } from '@/components';
 import type { AuthScreenProps } from '@/navigation/types';
@@ -41,6 +42,7 @@ export function ConsentsScreen({ navigation }: AuthScreenProps<'Consents'>) {
     setMessage(null);
     try {
       await register(authDeps, { ...useAuth.getState().draft, consents: versions });
+      track('signup_completed', { method: 'email' });
       await signedIn(queryClient);
     } catch (error) {
       const problem = describeAuthError(error);

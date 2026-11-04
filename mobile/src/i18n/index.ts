@@ -22,3 +22,8 @@ export function deviceLocale(): string {
 }
 
 export default i18n;
+
+/** The device's region (ISO 3166, e.g. "DE"), or null when the system doesn't say. */
+export function deviceRegion(): string | null {
+  return getLocales()[0]?.regionCode ?? null;
+}

@@ -398,7 +398,7 @@ export class Outbox {
   /** Sign-out: nothing of this account stays on the phone (prd/08 §4.6). */
   async clear(): Promise<void> {
     await this.db.transaction(async (tx) => {
-      await tx.exec('DELETE FROM outbox; DELETE FROM entity_cache; DELETE FROM kv;');
+      await tx.exec('DELETE FROM outbox; DELETE FROM entity_cache; DELETE FROM kv; DELETE FROM meal_preview;');
     });
   }
 }

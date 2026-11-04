@@ -1,0 +1,34 @@
+# E2E-3 (prd/14 §7.2): with no connection, log 3 meals → back online → synced, no duplicates,
+# checked through the API. Android only (Maestro toggles airplane mode on Android). Workouts
+# arrive in a later milestone; this flow covers the meal half until then.
+appId: com.carefity.app
+---
+- runFlow: login.yaml
+- runScript:
+    file: scripts/day.js
+    env: { API_URL: "${API_URL}", EMAIL: "${EMAIL}", PASSWORD: "${PASSWORD}" }
+- evalScript: ${output.before = output.meals}
+# One meal online, so the food is in Recent for the offline ones.
+- tapOn: { id: "tab-log" }
+- tapOn: { id: "log-search" }
+- tapOn: { id: "search-input" }
+- inputText: "rice"
+- tapOn: "Rice, white, cooked.*"
+- tapOn: { id: "review-save" }
+- setAirplaneMode: enabled
+- repeat:
+    times: 3
+    commands:
+      - tapOn: { id: "tab-log" }
+      - tapOn: { id: "log-search" }
+      - tapOn: "Rice, white, cooked.*"     # from Recent: no connection needed
+      - tapOn: { id: "review-save" }
+- assertVisible: "Not synced yet"
+- setAirplaneMode: disabled
+- extendedWaitUntil:
+    notVisible: "Not synced yet"
+    timeout: 60000
+- runScript:
+    file: scripts/day.js
+    env: { API_URL: "${API_URL}", EMAIL: "${EMAIL}", PASSWORD: "${PASSWORD}" }
+- assertTrue: ${output.meals == output.before + 4}

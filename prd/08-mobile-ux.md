@@ -569,6 +569,40 @@ mobile/
   `jsx-text-only` mode. It exempts constants with all-capital names, so a component must not be
   named in capitals (the rule's tests use real component names).
 
+- **The core loop as built (M4 S6, 2026-11-03).**
+  - "3 interactions" counts from the Log sheet: **Photo**, the shutter, **Save** (§4.1's
+    numbering). The `+ Log` button opens the sheet.
+  - Picking a candidate other than the suggestion needs a food id, which `RecognitionItem` has
+    only for the suggestion: the app takes the best `GET /foods/search` match for the
+    candidate's name, and opens search when there is none.
+  - A recognition is not retried under the same `Idempotency-Key`: a multipart body's boundary
+    differs on every attempt, so the server would see a reused key with another body. Each
+    attempt is its own request.
+  - Offline photos live in their own SQLite table (`photo_queue`), not the outbox, because the
+    result has to wait for the user's confirmation. "Your lunch is ready to confirm" is a card on
+    Today until `expo-notifications` arrives (with workouts' rest timer, §4.3).
+  - The optimistic insert is a `meal_preview` row (names and the `/nutrition/preview` totals) that
+    Today adds to the server's day until the meal's `PUT` succeeds. It survives restarts.
+  - In development on a phone (Expo Go or a dev build), the API is the computer running Metro,
+    port 8000; `EXPO_PUBLIC_API_URL` overrides it.
+- **The rest of M4 as built (S6 part 2, S7, S8; 2026-11-03).**
+  - Today shows edits and deletes saved on the phone before they sync, like new meals: an edit
+    replaces the server's copy of the meal, a delete hides it (`features/today/merge.ts`).
+  - Before an edit or delete, the editor stores the meal's server copy, so the queued write
+    carries the `row_version` it was edited from even for a meal the sync hasn't pulled yet.
+  - Barcode has a typed-number field as well as the scanner (screen readers, worn labels, no
+    camera access, simulators).
+  - **Quick add isn't built:** a meal item needs a `food_id`. It needs a backend decision (a
+    food-less item, or a per-user "quick add" food).
+  - Settings is reached from Today's header; Plan & billing, Notifications, Units, coach memory
+    and data export arrive with their milestones.
+  - Analytics: string property values must be codes (letters, digits, `_ - . :`), so a food name
+    can't pass under an allowed property; a device whose region is unknown needs consent.
+  - Sentry and PostHog stay off until their keys are set (`EXPO_PUBLIC_SENTRY_DSN`,
+    `EXPO_PUBLIC_POSTHOG_KEY`); PostHog's module isn't even loaded before analytics is allowed.
+  - E2E-10 runs on a build that reports an old version (`CAREFITY_REPORTED_VERSION`, the EAS
+    profile `e2e-old-version`), so staging's real version check answers `426`.
+
 ## DISCUSSION / DEFENSE QUESTIONS
 
 **Q: "Why replace axios?"**

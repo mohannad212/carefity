@@ -4,6 +4,7 @@ import React, { useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
+import { track } from '@/analytics/posthog';
 import { Button, TextField, type TextFieldRef } from '@/components';
 import type { AuthScreenProps } from '@/navigation/types';
 
@@ -31,6 +32,7 @@ export function LogInScreen({ navigation, route }: AuthScreenProps<'LogIn'>) {
     setBusy(true);
     try {
       await logIn(authDeps, email, password);
+      track('login_completed', { method: 'email' });
       await signedIn(queryClient);
     } catch (error) {
       const problem = describeAuthError(error);

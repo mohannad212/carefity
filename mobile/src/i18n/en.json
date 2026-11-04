@@ -127,7 +127,8 @@
     "notice": {
       "reused": "For your security, you were signed out. Log in again.",
       "ended": "Your session ended. Log in again.",
-      "deleting": "This account is being deleted. Contact support if that's a mistake."
+      "deleting": "This account is being deleted. Contact support if that's a mistake.",
+      "deleted": "Your account is being deleted. Everything on this phone has been removed."
     },
     "error": {
       "network": "Can't reach Carefity. Check your connection and try again.",
@@ -148,15 +149,213 @@
       }
     }
   },
-  "home": {
-    "hello": "Hi, {{name}}",
-    "helloAnon": "You're signed in",
-    "soon": "Today, logging and your plan arrive in the next steps of this build.",
+  "account": {
     "signOut": "Sign out",
     "unsyncedTitle": "Changes not synced yet",
     "unsyncedBody_one": "{{count}} change on this phone hasn't reached Carefity yet. Signing out deletes it.",
     "unsyncedBody_other": "{{count}} changes on this phone haven't reached Carefity yet. Signing out deletes them.",
     "stay": "Stay signed in",
     "signOutAnyway": "Sign out anyway"
+  },
+  "tabs": {
+    "today": "Today",
+    "train": "Train",
+    "log": "Log",
+    "logA11y": "Log food",
+    "coach": "Coach",
+    "progress": "Progress"
+  },
+  "soon": {
+    "train": {
+      "title": "Training",
+      "body": "Your plan and workouts arrive with the training update."
+    },
+    "coach": {
+      "title": "Coach",
+      "body": "Chat with your coach arrives with the coach update."
+    },
+    "progress": {
+      "title": "Progress",
+      "body": "Weight, check-ins and InBody arrive with the progress update."
+    }
+  },
+  "meal": {
+    "breakfast": "Breakfast",
+    "lunch": "Lunch",
+    "dinner": "Dinner",
+    "snack": "Snack",
+    "type": "Which meal?"
+  },
+  "today": {
+    "title": "Today",
+    "kcal": "{{kcal}} kcal",
+    "eaten": "{{kcal}} kcal eaten",
+    "noTarget": "Your calorie target appears once your plan is set.",
+    "items_one": "{{first}}",
+    "items_other": "{{first}} + {{more}} more",
+    "emptyTitle": "Nothing logged yet today",
+    "emptyBody": "Photograph your next meal and it's logged in three taps.",
+    "logMeal": "Log a meal",
+    "loadError": "Today's numbers didn't load. What you log here is still saved.",
+    "a11yMeal": "{{type}}: {{items}}, {{kcal}} kilocalories",
+    "sync": {
+      "pending": "Not synced yet",
+      "conflict": "Changed on another device",
+      "failed": "Couldn't sync"
+    },
+    "photo": {
+      "waiting": "A photo is waiting for a connection. It's recognised when you're back online.",
+      "recognising": "Recognising your photo…",
+      "ready": "Your meal photo is ready to confirm.",
+      "failed": "We couldn't read this photo.",
+      "review": "Review",
+      "retry": "Try again",
+      "discard": "Discard"
+    },
+    "history": "History",
+    "editHint": "Opens the meal to edit or delete it"
+  },
+  "log": {
+    "sheetTitle": "Log",
+    "photo": "Photo",
+    "photoDetail": "Photograph your meal",
+    "searchDetail": "Find a food by name",
+    "camera": {
+      "shutter": "Take photo",
+      "close": "Close camera",
+      "permissionTitle": "Camera access",
+      "permissionBody": "Carefity uses the camera to photograph your meals, recognise the food and estimate the portion. Photos are used only for that.",
+      "allow": "Allow camera",
+      "openSettings": "Open Settings",
+      "denied": "Camera access is off for Carefity. Turn it on in Settings to log by photo.",
+      "hint": "Fit the whole plate in the frame, from slightly above.",
+      "error": "The photo couldn't be taken. Try again."
+    },
+    "review": {
+      "title": "Your meal",
+      "recognising": "Recognising your food…",
+      "waitingTitle": "Saved on this phone",
+      "waitingBody": "You're offline, so we'll recognise this photo when you're back online. It appears on Today, ready to confirm.",
+      "failedTitle": "We couldn't read this photo",
+      "failedBody": "Try again, or find the food by name.",
+      "noFoodTitle": "No food found in this photo",
+      "noFoodBody": "Try another photo from slightly above, or find the food by name.",
+      "done": "Done",
+      "retake": "Take another",
+      "searchInstead": "Search instead",
+      "retry": "Try again",
+      "isIt": "Is this {{name}}?",
+      "yes": "Yes",
+      "change": "Change",
+      "remove": "Remove",
+      "portion": "Portion",
+      "grams": "{{grams}} g",
+      "itemKcal": "{{kcal}} kcal",
+      "total": "Total",
+      "totalKcal": "{{kcal}} kcal",
+      "macros": "Protein {{protein}} g · Carbs {{carbs}} g · Fat {{fat}} g",
+      "save": "Save",
+      "confirmFirst": "Choose the food for each item to save.",
+      "aiScans_one": "{{count}} AI scan left today",
+      "aiScans_other": "{{count}} AI scans left today",
+      "aiScansNone": "No AI scans left today: pick from the list or search.",
+      "chooseFood": "Choose the food",
+      "resolveFailed": "We couldn't match that. Pick it from search.",
+      "saveError": "This meal couldn't be saved. Try again."
+    },
+    "find": {
+      "title": "Find a food",
+      "field": "Food name",
+      "recent": "Recent",
+      "results": "Results",
+      "tooShort": "Type at least 2 letters.",
+      "none": "No foods match “{{q}}”.",
+      "per100": "{{kcal}} kcal per 100 g",
+      "brand": "{{brand}}"
+    },
+    "search": "Search",
+    "barcodeOption": "Barcode",
+    "barcodeDetail": "Scan a packaged food",
+    "barcode": {
+      "title": "Scan a barcode",
+      "named": "{{name}} ({{brand}})",
+      "permission": "Allow the camera to scan barcodes, or type the number under the bars.",
+      "type": "Or type the barcode number",
+      "lookUp": "Look up",
+      "again": "Scan again",
+      "notFound": "We don't have this product yet. Find it by name instead; we'll try to add it.",
+      "invalid": "That isn't a barcode we can read. Check the numbers under the bars.",
+      "offline": "Barcodes need a connection. Find the food by name, or try again when you're online.",
+      "error": "The lookup didn't work. Try again in a moment."
+    },
+    "edit": {
+      "title": "Edit meal",
+      "delete": "Delete meal",
+      "deleteTitle": "Delete this meal?",
+      "deleteBody": "It's removed from your day and your history. This can't be undone.",
+      "deleteConfirm": "Delete",
+      "keep": "Keep it"
+    }
+  },
+  "history": {
+    "title": "History",
+    "emptyTitle": "No meals yet",
+    "emptyBody": "Meals you log appear here, newest first."
+  },
+  "settings": {
+    "title": "Settings",
+    "account": "Account",
+    "name": "Your first name",
+    "saveName": "Save name",
+    "saveError": "That didn't save. Check your connection and try again.",
+    "email": "Email",
+    "privacy": "Privacy & consents",
+    "privacyDetail": "AI, photos and analytics",
+    "history": "Meal history",
+    "historyDetail": "Every meal you've logged",
+    "delete": "Delete account",
+    "deleteDetail": "Remove your account and data",
+    "version": "Version {{version}}",
+    "support": "Support: {{email}}"
+  },
+  "privacy": {
+    "title": "Privacy & consents",
+    "aiFallback": "Use AI for unusual foods",
+    "aiFallbackDetail": "When our model isn't sure, the photo is sent to Claude (Anthropic) to name the food. Photos with a person in them are never sent.",
+    "imagesTrain": "Help improve recognition",
+    "imagesTrainDetail": "Keep your meal photos, without location data, to train our food model. Version {{version}}.",
+    "analytics": "Product analytics",
+    "analyticsDetail": "Anonymous usage events, such as which screens you use. Never your food, body or chat data.",
+    "required": "Needed for your account",
+    "doc": {
+      "terms": "Terms of Service",
+      "privacy": "Privacy Policy",
+      "health_data": "Processing your health data"
+    },
+    "agreed": "Agreed, version {{version}}",
+    "requiredBody": "Carefity can't work without these. To withdraw them, delete your account.",
+    "withdrawTitle": "Delete your kept photos?",
+    "withdrawBody": "Turning this off deletes every meal photo we kept for training. Your logged meals stay.",
+    "withdrawConfirm": "Turn off and delete",
+    "keep": "Keep it on"
+  },
+  "deleteAccount": {
+    "title": "Delete account",
+    "what": "Your account, meals, plan, coach chats and body data are deleted. This can't be undone.",
+    "backups": "Deletion starts now. Copies in our encrypted backups are gone within 30 days.",
+    "subscription": "Deleting your account doesn't cancel your subscription. Cancel it first in the App Store or Google Play.",
+    "manage": "Manage subscription",
+    "typeToConfirm": "Type {{word}} to confirm",
+    "submit": "Delete my account",
+    "wrongPassword": "That password isn't right."
+  },
+  "update": {
+    "title": "Update Carefity",
+    "body": "This version is too old to keep working. Update to the latest version to continue.",
+    "bodyVersion": "This version is too old to keep working. Update to version {{version}} or later to continue.",
+    "open": "Open the store"
+  },
+  "system": {
+    "unavailable": "Carefity is having trouble right now. What you log is saved on this phone and syncs when it's back."
   }
 }

@@ -21,15 +21,34 @@ export type SearchResult = Schemas['SearchOut'];
 export type RecentFoods = Schemas['RecentOut'];
 export type FoodLabels = Schemas['FoodLabelsOut'];
 export type SyncChanges = Schemas['Changes'];
+export type SearchItem = Schemas['SearchItem'];
+export type RecentItem = Schemas['RecentItem'];
+export type PreviewIn = Schemas['PreviewIn'];
+export type PreviewOut = Schemas['PreviewOut'];
+export type Recognition = Schemas['RecognitionOut'];
+export type Food = Schemas['FoodOut'];
+export type ConsentState = Schemas['ConsentStateOut'];
+export type Consents = Record<string, ConsentState>;
+export type PatchMe = Schemas['PatchMeIn'];
+export type Deletion = Schemas['DeletionOut'];
+export type Reauth = Schemas['ReauthOut'];
+export type RecognitionItem = Schemas['RecognitionItem'];
 
 export const keys = {
   me: ['me'] as const,
   config: ['config'] as const,
   day: (date: string) => ['day', date] as const,
   meals: ['meals'] as const,
+  meal: (id: string) => ['meal', id] as const,
+  consents: ['consents'] as const,
   foodSearch: (q: string, branded: boolean) => ['foods', 'search', q, branded] as const,
   recentFoods: ['foods', 'recent'] as const,
   foodLabels: ['food-labels'] as const,
+  preview: (items: PreviewIn['items']) => ['nutrition-preview', items] as const,
+  /** Local only: meals saved on this phone that the server hasn't confirmed yet. */
+  pendingMeals: ['pending-meals'] as const,
+  /** Local only: meal photos waiting for recognition or confirmation. */
+  photos: ['photos'] as const,
 };
 
 const SECOND = 1000;
@@ -50,12 +69,23 @@ export const fetchers = {
     client.get<SearchResult>('/v1/foods/search', { query: { q, branded: branded || undefined } }),
   recentFoods: (client: ApiClient = api) => client.get<RecentFoods>('/v1/foods/recent'),
   foodLabels: (client: ApiClient = api) => client.get<FoodLabels>('/v1/meta/food-labels'),
+  meal: (id: string, client: ApiClient = api) => client.get<Meal>(`/v1/meals/${id}`),
+  /** A product by its barcode; `404 FOOD_NOT_FOUND` when we don't have it (prd/02 §5.6). */
+  barcode: (gtin: string, client: ApiClient = api) => client.get<Food>(`/v1/foods/barcode/${encodeURIComponent(gtin)}`),
+  consents: (client: ApiClient = api) => client.get<Consents>('/v1/me/consents'),
+  /** A read sent as POST (prd/02 §5.6); safe to retry. */
+  preview: (items: PreviewIn['items'], client: ApiClient = api) =>
+    client.request<PreviewOut>('POST', '/v1/nutrition/preview', { body: { items }, maxAttempts: 3 }),
 };
 
 /** The bootstrap call: at launch, on every return to the foreground, and after purchases. */
 export function useMe(enabled = true) {
   return useQuery({ queryKey: keys.me, queryFn: () => fetchers.me(), staleTime: MINUTE,
                     refetchOnWindowFocus: 'always', enabled });
+}
+
+export function useConsents() {
+  return useQuery({ queryKey: keys.consents, queryFn: () => fetchers.consents(), staleTime: MINUTE });
 }
 
 /** Feature switches and the minimum version; re-read on every return to the foreground. */
@@ -88,6 +118,12 @@ export function useFoodSearch(q: string, branded = false) {
 
 export function useRecentFoods() {
   return useQuery({ queryKey: keys.recentFoods, queryFn: () => fetchers.recentFoods(), staleTime: MINUTE });
+}
+
+/** Live numbers under the portion slider; the caller debounces (≤ 1 call per 250 ms). */
+export function useNutritionPreview(items: PreviewIn['items']) {
+  return useQuery({ queryKey: keys.preview(items), queryFn: () => fetchers.preview(items), enabled: items.length > 0,
+                    staleTime: 5 * MINUTE, placeholderData: (previous) => previous });
 }
 
 /** The label vocabulary for the manual correction picker; it changes with model releases. */

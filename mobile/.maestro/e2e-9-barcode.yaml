@@ -1,0 +1,17 @@
+# E2E-9 (prd/14 §7.2): a known product by barcode. On a physical phone, point the camera at
+# the product; this flow types the number instead, which runs the same lookup and works on
+# simulators. 3017620422003 is in the Open Food Facts import (staging's weekly OFF job).
+appId: com.carefity.app
+---
+- runFlow: login.yaml
+- tapOn: { id: "tab-log" }
+- tapOn: { id: "log-barcode" }
+- tapOn: { id: "barcode-input" }
+- inputText: "3017620422003"
+- tapOn: { id: "barcode-lookup" }
+- extendedWaitUntil:
+    visible: "Your meal"
+    timeout: 5000
+- assertVisible: ".*Open Food Facts.*"
+- tapOn: { id: "review-save" }
+- assertVisible: "Today"

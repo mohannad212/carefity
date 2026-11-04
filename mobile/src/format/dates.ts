@@ -23,3 +23,10 @@ export function localInstant(date: Date = new Date()): string {
 export function timeZone(): string {
   return Intl.DateTimeFormat().resolvedOptions().timeZone;
 }
+
+/** A `YYYY-MM-DD` day as the device's locale writes it, e.g. "Tuesday, 3 November". */
+export function formatDay(localDateString: string, locale?: string): string {
+  const [y, m, d] = localDateString.split('-').map(Number);
+  return new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' })
+    .format(new Date(y!, (m ?? 1) - 1, d ?? 1));
+}

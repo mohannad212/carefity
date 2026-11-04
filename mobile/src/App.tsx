@@ -1,14 +1,19 @@
-// The app root: i18n, the fonts, the query cache (persisted), the offline outbox, the theme,
-// safe areas and navigation.
+// The app root: i18n, error reporting, the fonts, the query cache (persisted), the offline
+// outbox, analytics, the theme, safe areas and navigation (with screen views tracked by route
+// name only).
 import './i18n';
 
-import React, { useEffect } from 'react';
-import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
+import React, { useEffect, useRef } from 'react';
+import { DarkTheme, DefaultTheme, NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { AnalyticsBridge } from '@/analytics/AnalyticsBridge';
+import { track } from '@/analytics/posthog';
 import { connectQueryLifecycle, createQueryClient, persistOptions } from '@/api/queryClient';
+import { initSentry } from '@/errors/sentry';
+import { ServiceBanner } from '@/features/system/ServiceBanner';
 import { linking } from '@/navigation/linking';
 import { RootNavigator } from '@/navigation/RootNavigator';
 import { followServerSignOut, restoreSession } from '@/features/auth/store';
@@ -16,7 +21,17 @@ import { ThemeProvider, useTheme } from '@/theme';
 import { useAppFonts } from '@/theme/fonts';
 
 
+initSentry();
+
+const navigationRef = createNavigationContainerRef();
+
 function Themed() {
+  const lastRoute = useRef<string | null>(null);
+  const onRoute = () => {
+    const name = navigationRef.getCurrentRoute()?.name ?? null;
+    if (name && name !== lastRoute.current) track('$screen', { $screen_name: name });
+    lastRoute.current = name;
+  };
   const theme = useTheme();
   const base = theme.scheme === 'dark' ? DarkTheme : DefaultTheme;
   const navTheme = {
@@ -25,9 +40,11 @@ function Themed() {
               text: theme.colors.onSurface, border: theme.colors.border, primary: theme.colors.accent },
   };
   return (
-    <NavigationContainer theme={navTheme} linking={linking}>
+    <NavigationContainer ref={navigationRef} theme={navTheme} linking={linking} onReady={onRoute} onStateChange={onRoute}>
       <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
+      <ServiceBanner />
       <RootNavigator />
+      <AnalyticsBridge />
     </NavigationContainer>
   );
 }
