@@ -35,6 +35,10 @@ export type AppStackParamList = {
   MealEditor: { mealId: string };
   History: undefined;
   Settings: undefined;
+  /** The training profile form (M5 S7; the M6 onboarding chat keeps it under Settings). */
+  TrainingProfile: undefined;
+  /** The workout in progress on this phone. */
+  Workout: undefined;
   Privacy: undefined;
   DeleteAccount: undefined;
   Gallery: undefined;

@@ -9,6 +9,8 @@ import { AppState } from 'react-native';
 import { api } from '@/api/client';
 import { type Day, type DaySummary, type Meal, keys } from '@/api/endpoints';
 import { deletePhotoFile, recognisePhoto } from '@/api/recognitions';
+import { track } from '@/analytics/posthog';
+import { workoutSaved } from '@/features/train/store';
 
 import { type SqlDb, appDb } from './db';
 import { Outbox } from './outbox';
@@ -53,6 +55,16 @@ export function startOffline(queryClient: QueryClient): Promise<Offline> {
       onEnqueued: () => engine?.kick(),
       events: {
         applied: (op, response) => {
+          if (op.entity === 'workout') {
+            const finished = op.method === 'PUT' && !!op.body && (JSON.parse(op.body) as { ended_at?: string | null }).ended_at != null;
+            if (workoutSaved(response, finished).length > 0 && finished) track('pr_achieved', {});
+            void queryClient.invalidateQueries({ queryKey: keys.activeWorkout }); // sessions done
+            if (finished || op.method === 'DELETE') {
+              void queryClient.invalidateQueries({ queryKey: keys.exerciseProgress });
+              void queryClient.invalidateQueries({ queryKey: keys.activePlan }); // the next loads
+            }
+            return;
+          }
           applyToCache(queryClient, response, op.method === 'DELETE' ? op.entity_id : undefined);
           if (op.entity === 'meal') {
             void removePending(db, op.entity_id).then(() => queryClient.invalidateQueries({ queryKey: keys.pendingMeals }));

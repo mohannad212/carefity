@@ -13,8 +13,6 @@ from sqlalchemy import text
 
 from app.core.uuid7 import new_id
 from app.db.session import WORKER_ROLE, Database
-from app.engine.content import load_content
-from app.engine.release import publish_templates, seed_exercises
 from app.engine.service import expire_drafts
 from tests.api.test_auth import _register
 
@@ -27,35 +25,6 @@ PROFILE = {
     "equipment": [],
     "activity_level": "light",
 }
-
-
-@pytest.fixture
-def catalogue(api_database: Database) -> Database:
-    with api_database.engine.begin() as conn:
-        conn.execute(text("DELETE FROM training.plan"))
-        conn.execute(text("DELETE FROM training.program_template"))
-        conn.execute(text("DELETE FROM training.exercise"))
-    worker = Database(api_database.engine, WORKER_ROLE)
-    content = load_content()
-    with worker.transaction() as conn:
-        seed_exercises(conn, content)
-        publish_templates(conn, content, allow_unreviewed=True, app_env="test")
-    return api_database
-
-
-@pytest.fixture
-def person(client, catalogue):  # type: ignore[no-untyped-def]
-    """A signed-in user with height and sex set, and nothing else."""
-    session = _register(client).json()
-    headers = {"Authorization": f"Bearer {session['access_token']}"}
-    me = client.get("/v1/me", headers=headers).json()["user"]
-    patched = client.patch(
-        "/v1/me",
-        headers=headers,
-        json={"row_version": me["row_version"], "height_cm": 165, "sex": "female"},
-    )
-    assert patched.status_code == 200, patched.text
-    return client, headers, uuid.UUID(session["user_id"]), catalogue
 
 
 def _weigh(client, headers, kg=70.0, when=None, **extra):  # type: ignore[no-untyped-def]

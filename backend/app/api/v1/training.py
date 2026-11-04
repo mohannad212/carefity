@@ -4,7 +4,7 @@ app/api/v1/training.py
 
 WHY THIS FILE EXISTS
 --------------------
-The training routes (prd/02 §5.10). The workout routes follow in M5 S6.
+The training routes (prd/02 §5.10).
 
 - **`GET /v1/exercises`** returns every active exercise, with an `ETag`. The app caches the
   catalogue and revalidates with `If-None-Match`, since it changes only when content is
@@ -17,24 +17,37 @@ The training routes (prd/02 §5.10). The workout routes follow in M5 S6.
   sessions, exercises and targets.
 - **`POST /v1/plans/{id}/activate`**: a draft, or a plan superseded in the last 7 days (undo).
   It supersedes the active plan and writes the plan's calorie target from today.
+- **`PUT /v1/workouts/{id}`** creates or replaces a workout with its sets, like `PUT /meals`
+  (`app/training/workouts.py`). Sending `ended_at` completes it: `exercise_progress` is updated
+  in the same transaction, and `progress_updates` names any new personal record.
+- **`GET /v1/workouts?cursor=`** (Q17), **`GET /v1/workouts/{id}`**, **`DELETE
+  /v1/workouts/{id}`** (writes a sync tombstone).
+- **`GET /v1/exercises/{id}/history?limit=10`** (Q15): the last working sets, newest first.
+  **`GET /v1/exercise-progress`** (Q16): every `exercise_progress` row.
 """
 
 from __future__ import annotations
 
+import base64
+import binascii
 import hashlib
 import json
 import uuid
-from typing import Literal
+from datetime import date, datetime
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.encoders import jsonable_encoder
-from pydantic import BaseModel
+from pydantic import AwareDatetime, BaseModel, Field, field_validator, model_validator
 from sqlalchemy import Connection, text
 
 from app.api.v1.auth import Strict
 from app.api.v1.deps import CurrentUser, current_user, user_conn
+from app.api.v1.params import ClientId
 from app.core.problems import ERROR_RESPONSES, ApiError
+from app.db.queries import training as q
 from app.engine import service
+from app.training import workouts
 
 router = APIRouter(prefix="/v1", tags=["training"], responses=ERROR_RESPONSES)
 
@@ -236,3 +249,243 @@ def activate_plan(
     plan = service.plan_out(conn, user.id, plan_id)
     assert plan is not None
     return PlanOut(**plan)
+
+
+# ---- workouts ----
+
+
+class SetIn(Strict):
+    id: uuid.UUID
+    exercise_id: uuid.UUID
+    set_no: int = Field(ge=1, le=50)
+    reps: int = Field(ge=0, le=200)
+    load_kg: float | None = Field(default=None, ge=0, le=600)
+    rir: int | None = Field(default=None, ge=0, le=10)
+    is_warmup: bool = False
+    completed_at: AwareDatetime
+
+
+class WorkoutIn(Strict):
+    plan_session_id: uuid.UUID | None = None
+    started_at: AwareDatetime
+    ended_at: AwareDatetime | None = None
+    timezone: str = Field(min_length=1, max_length=64)
+    perceived_effort: int | None = Field(default=None, ge=1, le=10)
+    notes: str | None = Field(default=None, max_length=1000)
+    source: Literal["app", "healthkit", "health_connect"] = "app"
+    row_version: int | None = Field(default=None, ge=1)
+    sets: list[SetIn] = Field(default=[], max_length=200)
+
+    @field_validator("timezone")
+    @classmethod
+    def _iana(cls, value: str) -> str:
+        from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+        try:
+            ZoneInfo(value)
+        except (ZoneInfoNotFoundError, ValueError):
+            raise ValueError("not an IANA time zone") from None
+        return value
+
+    @model_validator(mode="after")
+    def _times(self) -> WorkoutIn:
+        if self.ended_at is not None and self.ended_at < self.started_at:
+            raise ValueError("ended_at is before started_at")
+        if len({s.id for s in self.sets}) != len(self.sets):
+            raise ValueError("set ids repeat")
+        return self
+
+
+class SetOut(BaseModel):
+    id: uuid.UUID
+    exercise_id: uuid.UUID
+    set_no: int
+    reps: int
+    load_kg: float | None
+    rir: int | None
+    is_warmup: bool
+    completed_at: datetime
+
+
+class WorkoutOut(BaseModel):
+    id: uuid.UUID
+    plan_session_id: uuid.UUID | None
+    started_at: datetime
+    ended_at: datetime | None
+    local_date: date
+    perceived_effort: int | None
+    notes: str | None
+    source: str
+    created_at: datetime
+    updated_at: datetime
+    row_version: int
+    sets: list[SetOut]
+
+
+class ProgressUpdate(BaseModel):
+    exercise_id: uuid.UUID
+    new_best_e1rm_kg: float | None
+
+
+class SavedWorkoutOut(BaseModel):
+    workout: WorkoutOut
+    progress_updates: list[ProgressUpdate]
+
+
+class WorkoutPage(BaseModel):
+    items: list[WorkoutOut]
+    next_cursor: str | None
+
+
+class HistorySet(BaseModel):
+    completed_at: datetime
+    reps: int
+    load_kg: float | None
+    rir: int | None
+
+
+class HistoryOut(BaseModel):
+    exercise_id: uuid.UUID
+    sets: list[HistorySet]
+
+
+class ProgressOut(BaseModel):
+    exercise_id: uuid.UUID
+    last_performed_at: datetime
+    last_top_load_kg: float | None
+    last_top_reps: int | None
+    best_e1rm_kg: float | None
+    sessions_count: int
+
+
+class ProgressList(BaseModel):
+    progress: list[ProgressOut]
+
+
+def _workout_error(error: workouts.WorkoutError) -> ApiError:
+    return ApiError(error.code, details=jsonable_encoder(error.details))
+
+
+@router.put("/workouts/{id}", response_model=SavedWorkoutOut)
+def put_workout(
+    id: ClientId,  # noqa: A002 - the path's name
+    body: WorkoutIn,
+    response: Response,
+    user: CurrentUser = Depends(current_user),
+    conn: Connection = Depends(user_conn),
+) -> SavedWorkoutOut:
+    data = workouts.WorkoutIn(
+        **body.model_dump(exclude={"sets"}),
+        sets=[workouts.SetIn(**s.model_dump()) for s in body.sets],
+    )
+    try:
+        saved = workouts.put_workout(conn, user.id, id, data)
+    except workouts.WorkoutError as error:
+        raise _workout_error(error) from None
+    response.status_code = 201 if saved.created else 200
+    return SavedWorkoutOut(
+        workout=WorkoutOut(**saved.workout),
+        progress_updates=[ProgressUpdate(**u) for u in saved.progress_updates],
+    )
+
+
+@router.get("/workouts/{workout_id}", response_model=WorkoutOut)
+def get_workout(
+    workout_id: uuid.UUID,
+    user: CurrentUser = Depends(current_user),
+    conn: Connection = Depends(user_conn),
+) -> WorkoutOut:
+    found = workouts.get_workout(conn, user.id, workout_id)
+    if found is None:
+        raise ApiError("NOT_FOUND", details={"workout_id": str(workout_id)})
+    return WorkoutOut(**found)
+
+
+@router.delete("/workouts/{workout_id}", status_code=204)
+def delete_workout(
+    workout_id: uuid.UUID,
+    user: CurrentUser = Depends(current_user),
+    conn: Connection = Depends(user_conn),
+) -> Response:
+    if not workouts.delete_workout(conn, user.id, workout_id):
+        raise ApiError("NOT_FOUND", details={"workout_id": str(workout_id)})
+    return Response(status_code=204)
+
+
+def _encode(day: date, at: datetime) -> str:
+    raw = json.dumps({"d": day.isoformat(), "t": at.isoformat()})
+    return base64.urlsafe_b64encode(raw.encode()).decode().rstrip("=")
+
+
+def _decode(cursor: str) -> tuple[date, datetime]:
+    try:
+        raw = json.loads(base64.urlsafe_b64decode(cursor + "=" * (-len(cursor) % 4)))
+        return date.fromisoformat(raw["d"]), datetime.fromisoformat(raw["t"])
+    except (ValueError, KeyError, TypeError, binascii.Error):
+        raise ApiError(
+            "VALIDATION_ERROR", details={"fields": [{"field": "cursor", "issue": "invalid"}]}
+        ) from None
+
+
+@router.get("/workouts", response_model=WorkoutPage)
+def list_workouts(
+    cursor: str | None = None,
+    limit: Annotated[int, Query(ge=1, le=50)] = 20,
+    user: CurrentUser = Depends(current_user),
+    conn: Connection = Depends(user_conn),
+) -> WorkoutPage:
+    rows = q.workout_history(conn, user.id, limit + 1, _decode(cursor) if cursor else None)
+    page, more = rows[:limit], len(rows) > limit
+    full = [workouts.get_workout(conn, user.id, r.id) for r in page]
+    last = page[-1] if page else None
+    return WorkoutPage(
+        items=[WorkoutOut(**w) for w in full if w is not None],
+        next_cursor=_encode(last.local_date, last.started_at) if more and last else None,
+    )
+
+
+@router.get("/exercises/{exercise_id}/history", response_model=HistoryOut)
+def exercise_history(
+    exercise_id: uuid.UUID,
+    limit: Annotated[int, Query(ge=1, le=50)] = 10,
+    user: CurrentUser = Depends(current_user),
+    conn: Connection = Depends(user_conn),
+) -> HistoryOut:
+    rows = q.last_sets(conn, user.id, exercise_id, limit)
+    return HistoryOut(
+        exercise_id=exercise_id,
+        sets=[
+            HistorySet(
+                completed_at=r.completed_at,
+                reps=r.reps,
+                load_kg=float(r.load_kg) if r.load_kg is not None else None,
+                rir=r.rir,
+            )
+            for r in rows
+        ],
+    )
+
+
+@router.get("/exercise-progress", response_model=ProgressList)
+def exercise_progress(
+    user: CurrentUser = Depends(current_user), conn: Connection = Depends(user_conn)
+) -> ProgressList:
+    rows = conn.execute(
+        text("""SELECT exercise_id, last_performed_at, last_top_load_kg, last_top_reps,
+                       best_e1rm_kg, sessions_count
+                  FROM training.exercise_progress WHERE user_id = :u ORDER BY exercise_id"""),
+        {"u": user.id},
+    )
+    return ProgressList(
+        progress=[
+            ProgressOut(
+                exercise_id=r.exercise_id,
+                last_performed_at=r.last_performed_at,
+                last_top_load_kg=float(r.last_top_load_kg) if r.last_top_load_kg else None,
+                last_top_reps=r.last_top_reps,
+                best_e1rm_kg=float(r.best_e1rm_kg) if r.best_e1rm_kg is not None else None,
+                sessions_count=r.sessions_count,
+            )
+            for r in rows
+        ]
+    )

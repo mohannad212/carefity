@@ -1,6 +1,6 @@
 # E2E-3 (prd/14 §7.2): with no connection, log 3 meals → back online → synced, no duplicates,
-# checked through the API. Android only (Maestro toggles airplane mode on Android). Workouts
-# arrive in a later milestone; this flow covers the meal half until then.
+# checked through the API. Android only (Maestro toggles airplane mode on Android). The workout
+# half is E2E-6 (`e2e-6-workout.yaml`).
 appId: com.carefity.app
 ---
 - runFlow: login.yaml

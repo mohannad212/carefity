@@ -598,6 +598,30 @@ mobile/
     and data export arrive with their milestones.
   - Analytics: string property values must be codes (letters, digits, `_ - . :`), so a food name
     can't pass under an allowed property; a device whose region is unknown needs consent.
+- **Training as built (M5 S7, 2026-11-04).**
+  - The profile form (Settings → Training profile, and Train's "Set up my plan") stands in for
+    the M6 onboarding chat. Height and sex go to `PATCH /me`, a weigh-in to `PUT /weights/{id}`,
+    the rest to `PUT /me/profile`. It needs the network: the plan is built from it at once.
+    With no plan yet, saving also builds and activates one; a later change the server says
+    affects the plan (`plan_update_suggested`) puts "Rebuild my plan" on Train.
+  - The session in progress lives in SQLite (`kv`, `workout.active`), so it survives the app
+    being killed. Every change (a set logged, removed, the finish) queues the whole workout as
+    one `PUT /workouts/{id}`; nothing is sent for a session discarded before its first set.
+    Offline, the first PUT has been tried, so it can't change under its key; every later edit
+    collapses into the one PUT behind it, which carries `ended_at`. A whole offline session is
+    two requests.
+  - The rest timer is an end time plus one local notification (`expo-notifications`, default
+    sound) scheduled for it, so the OS rings it in the background or with the app killed; in
+    front the notification shows as a banner with its sound and the app adds a haptic
+    (`expo-haptics`). +15 s and Skip reschedule or cancel it. No audio file is bundled.
+  - Suggested loads are the plan's `load_kg_suggested`, else the last top set from
+    `/exercise-progress`. The active plan, the profile and exercise progress are persisted with
+    the query cache, and Today and Train read progress early, so a session can start with no
+    signal.
+  - Records come from the finishing PUT's `progress_updates`, whenever the outbox gets the
+    answer; the celebration sheet shows over any screen. A finished workout refetches the plan
+    and progress (the next loads).
+  - Free workouts (no plan session) aren't offered yet: they need an exercise picker.
   - Sentry and PostHog stay off until their keys are set (`EXPO_PUBLIC_SENTRY_DSN`,
     `EXPO_PUBLIC_POSTHOG_KEY`); PostHog's module isn't even loaded before analytics is allowed.
   - E2E-10 runs on a build that reports an old version (`CAREFITY_REPORTED_VERSION`, the EAS

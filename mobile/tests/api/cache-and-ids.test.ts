@@ -13,6 +13,11 @@ describe('shouldPersist', () => {
     [['day', '2026-11-03'], true],
     [['day', '2026-11-02'], false],
     [['meals'], false],
+    [['profile'], true],
+    [['plan', 'active'], true],
+    [['plan', 'p1'], false],
+    [['exercise-progress'], true],
+    [['workout', 'active'], false],
     [['foods', 'search', 'egg', false], false],
   ])('%j → %p', (queryKey, expected) => {
     expect(shouldPersist({ queryKey, state: ok }, '2026-11-03')).toBe(expected);

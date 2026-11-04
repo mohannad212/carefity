@@ -1,0 +1,40 @@
+# E2E-6 (prd/14 §7.2): a workout session offline with the rest timer. Android only (Maestro
+# toggles airplane mode on Android). The staging account needs a training profile and an
+# active plan (Train → Set up my plan once, or `scripts/workouts.js` shows none yet).
+# Offline: start the next session, log sets with the steppers, see the rest timer start by
+# itself, extend and skip it, finish. Back online: the workout reaches the server once, ended,
+# with the sets logged, checked through the API.
+appId: com.carefity.app
+---
+- runFlow: login.yaml
+- runScript:
+    file: scripts/workouts.js
+    env: { API_URL: "${API_URL}", EMAIL: "${EMAIL}", PASSWORD: "${PASSWORD}" }
+- evalScript: ${output.before = output.workouts}
+- tapOn: "Train"
+- assertVisible: "Daily targets"           # the plan and its targets are cached for offline
+- setAirplaneMode: enabled
+- tapOn: "Start .*"
+- assertVisible: "Offline. Every set is saved on this phone and syncs later."
+- tapOn: "Log set 1"
+- assertVisible: ".* left"                 # the rest timer started on its own
+- tapOn: "+15 s"
+- tapOn: "Skip rest"
+- tapOn: "More Reps"
+- tapOn: "Log set 2"
+- tapOn: "Skip rest"
+- tapOn: "Finish workout"
+- tapOn: "Finish"
+- assertVisible: "Daily targets"
+- setAirplaneMode: disabled
+# The outbox sends when the network returns; give it time (an optional wait never fails).
+- extendedWaitUntil:
+    visible: "never shown"
+    timeout: 20000
+    optional: true
+- runScript:
+    file: scripts/workouts.js
+    env: { API_URL: "${API_URL}", EMAIL: "${EMAIL}", PASSWORD: "${PASSWORD}" }
+- assertTrue: ${output.workouts == output.before + 1}
+- assertTrue: ${output.lastEnded == true}
+- assertTrue: ${output.lastSets >= 2}
