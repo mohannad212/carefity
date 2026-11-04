@@ -1,6 +1,45 @@
 {
   "components": {
     "schemas": {
+      "AffectedExercise": {
+        "properties": {
+          "effect": {
+            "enum": [
+              "excluded",
+              "loads_mild_injury"
+            ],
+            "title": "Effect",
+            "type": "string"
+          },
+          "exercise_id": {
+            "format": "uuid",
+            "title": "Exercise Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "plan_exercise_id": {
+            "format": "uuid",
+            "title": "Plan Exercise Id",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "plan_exercise_id",
+          "exercise_id",
+          "slug",
+          "name",
+          "effect"
+        ],
+        "title": "AffectedExercise",
+        "type": "object"
+      },
       "Body_create_recognition_v1_recognitions_post": {
         "properties": {
           "capture": {
@@ -946,6 +985,45 @@
         "title": "FoodPatch",
         "type": "object"
       },
+      "GenerateIn": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "enum": [
+              "onboarding",
+              "user_request",
+              "goal_changed"
+            ],
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "GenerateIn",
+        "type": "object"
+      },
+      "GenerateOut": {
+        "properties": {
+          "job_id": {
+            "format": "uuid",
+            "title": "Job Id",
+            "type": "string"
+          },
+          "plan_id": {
+            "format": "uuid",
+            "title": "Plan Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "job_id",
+          "plan_id"
+        ],
+        "title": "GenerateOut",
+        "type": "object"
+      },
       "IngredientIn": {
         "additionalProperties": false,
         "properties": {
@@ -985,6 +1063,205 @@
           "quantity_g"
         ],
         "title": "IngredientOut",
+        "type": "object"
+      },
+      "InjuriesOut": {
+        "properties": {
+          "injuries": {
+            "items": {
+              "$ref": "#/components/schemas/InjuryOut"
+            },
+            "title": "Injuries",
+            "type": "array"
+          }
+        },
+        "required": [
+          "injuries"
+        ],
+        "title": "InjuriesOut",
+        "type": "object"
+      },
+      "InjuryIn": {
+        "additionalProperties": false,
+        "properties": {
+          "body_region": {
+            "enum": [
+              "neck",
+              "shoulder",
+              "elbow",
+              "wrist",
+              "upper_back",
+              "lower_back",
+              "hip",
+              "knee",
+              "ankle",
+              "other"
+            ],
+            "title": "Body Region",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "resolved_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved On"
+          },
+          "severity": {
+            "enum": [
+              "mild",
+              "moderate",
+              "severe"
+            ],
+            "title": "Severity",
+            "type": "string"
+          },
+          "side": {
+            "anyOf": [
+              {
+                "enum": [
+                  "left",
+                  "right",
+                  "both"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Side"
+          },
+          "source": {
+            "default": "settings",
+            "enum": [
+              "onboarding",
+              "coach_chat",
+              "settings"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "started_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started On"
+          }
+        },
+        "required": [
+          "body_region",
+          "severity"
+        ],
+        "title": "InjuryIn",
+        "type": "object"
+      },
+      "InjuryOut": {
+        "properties": {
+          "body_region": {
+            "title": "Body Region",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "resolved_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved On"
+          },
+          "severity": {
+            "title": "Severity",
+            "type": "string"
+          },
+          "side": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Side"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "started_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started On"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "body_region",
+          "side",
+          "severity",
+          "note",
+          "started_on",
+          "resolved_on",
+          "source",
+          "updated_at"
+        ],
+        "title": "InjuryOut",
         "type": "object"
       },
       "JobError": {
@@ -1955,6 +2232,359 @@
         "title": "Per100gIn",
         "type": "object"
       },
+      "PlanExerciseOut": {
+        "properties": {
+          "exercise_id": {
+            "format": "uuid",
+            "title": "Exercise Id",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "load_kg_suggested": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Load Kg Suggested"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "rep_max": {
+            "title": "Rep Max",
+            "type": "integer"
+          },
+          "rep_min": {
+            "title": "Rep Min",
+            "type": "integer"
+          },
+          "rest_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rest Seconds"
+          },
+          "sets": {
+            "title": "Sets",
+            "type": "integer"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "target_rir": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Rir"
+          }
+        },
+        "required": [
+          "id",
+          "position",
+          "exercise_id",
+          "slug",
+          "name",
+          "sets",
+          "rep_min",
+          "rep_max",
+          "target_rir",
+          "rest_seconds",
+          "load_kg_suggested",
+          "notes"
+        ],
+        "title": "PlanExerciseOut",
+        "type": "object"
+      },
+      "PlanOut": {
+        "properties": {
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "ends_on": {
+            "title": "Ends On",
+            "type": "string"
+          },
+          "engine_version": {
+            "title": "Engine Version",
+            "type": "string"
+          },
+          "generated_by": {
+            "title": "Generated By",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "starter",
+              "personalised"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "rationale": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rationale"
+          },
+          "row_version": {
+            "title": "Row Version",
+            "type": "integer"
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/PlanSessionOut"
+            },
+            "title": "Sessions",
+            "type": "array"
+          },
+          "starts_on": {
+            "title": "Starts On",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "active",
+              "superseded",
+              "completed",
+              "abandoned"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "supersedes_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supersedes Id"
+          },
+          "targets": {
+            "$ref": "#/components/schemas/PlanTargets"
+          },
+          "template": {
+            "$ref": "#/components/schemas/TemplateRef"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/PlanWarning"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "kind",
+          "template",
+          "starts_on",
+          "ends_on",
+          "generated_by",
+          "engine_version",
+          "rationale",
+          "targets",
+          "warnings",
+          "supersedes_id",
+          "created_at",
+          "updated_at",
+          "row_version",
+          "sessions"
+        ],
+        "title": "PlanOut",
+        "type": "object"
+      },
+      "PlanSessionOut": {
+        "properties": {
+          "day_no": {
+            "title": "Day No",
+            "type": "integer"
+          },
+          "exercises": {
+            "items": {
+              "$ref": "#/components/schemas/PlanExerciseOut"
+            },
+            "title": "Exercises",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_deload": {
+            "title": "Is Deload",
+            "type": "boolean"
+          },
+          "scheduled_on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scheduled On"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "week_no": {
+            "title": "Week No",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "week_no",
+          "day_no",
+          "scheduled_on",
+          "title",
+          "is_deload",
+          "exercises"
+        ],
+        "title": "PlanSessionOut",
+        "type": "object"
+      },
+      "PlanTargets": {
+        "properties": {
+          "carbs_g": {
+            "title": "Carbs G",
+            "type": "integer"
+          },
+          "fat_g": {
+            "title": "Fat G",
+            "type": "integer"
+          },
+          "fibre_g": {
+            "title": "Fibre G",
+            "type": "integer"
+          },
+          "goal_used": {
+            "title": "Goal Used",
+            "type": "string"
+          },
+          "kcal": {
+            "title": "Kcal",
+            "type": "integer"
+          },
+          "method": {
+            "title": "Method",
+            "type": "string"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "protein_g": {
+            "title": "Protein G",
+            "type": "integer"
+          },
+          "realistic_target_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Realistic Target Date"
+          }
+        },
+        "required": [
+          "kcal",
+          "protein_g",
+          "carbs_g",
+          "fat_g",
+          "fibre_g",
+          "method",
+          "goal_used",
+          "realistic_target_date",
+          "notes"
+        ],
+        "title": "PlanTargets",
+        "type": "object"
+      },
+      "PlanWarning": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "path",
+          "detail"
+        ],
+        "title": "PlanWarning",
+        "type": "object"
+      },
       "PlatformVersions": {
         "properties": {
           "android": {
@@ -2171,6 +2801,320 @@
           "request_id"
         ],
         "title": "ProblemDetail",
+        "type": "object"
+      },
+      "ProfileIn": {
+        "additionalProperties": false,
+        "properties": {
+          "activity_level": {
+            "enum": [
+              "sedentary",
+              "light",
+              "moderate",
+              "active",
+              "very_active"
+            ],
+            "title": "Activity Level",
+            "type": "string"
+          },
+          "coaching_style": {
+            "default": "balanced",
+            "enum": [
+              "gentle",
+              "balanced",
+              "direct"
+            ],
+            "title": "Coaching Style",
+            "type": "string"
+          },
+          "diet_pattern": {
+            "anyOf": [
+              {
+                "enum": [
+                  "omnivore",
+                  "vegetarian",
+                  "vegan",
+                  "pescatarian",
+                  "halal",
+                  "kosher",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Diet Pattern"
+          },
+          "equipment": {
+            "default": [],
+            "items": {
+              "enum": [
+                "bands",
+                "dumbbells",
+                "kettlebell",
+                "bench",
+                "pull_up_bar",
+                "barbell",
+                "rack",
+                "machines",
+                "cables",
+                "bike",
+                "rower"
+              ],
+              "type": "string"
+            },
+            "title": "Equipment",
+            "type": "array"
+          },
+          "experience": {
+            "enum": [
+              "none",
+              "beginner",
+              "intermediate",
+              "advanced"
+            ],
+            "title": "Experience",
+            "type": "string"
+          },
+          "goal": {
+            "enum": [
+              "lose_fat",
+              "build_muscle",
+              "recomp",
+              "get_fit",
+              "maintain"
+            ],
+            "title": "Goal",
+            "type": "string"
+          },
+          "row_version": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Row Version"
+          },
+          "session_minutes": {
+            "maximum": 180.0,
+            "minimum": 15.0,
+            "title": "Session Minutes",
+            "type": "integer"
+          },
+          "target_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Date"
+          },
+          "target_weight_kg": {
+            "anyOf": [
+              {
+                "maximum": 300.0,
+                "minimum": 30.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Weight Kg"
+          },
+          "training_days_per_week": {
+            "maximum": 7.0,
+            "minimum": 1.0,
+            "title": "Training Days Per Week",
+            "type": "integer"
+          },
+          "training_location": {
+            "enum": [
+              "gym",
+              "home",
+              "both"
+            ],
+            "title": "Training Location",
+            "type": "string"
+          },
+          "training_weekdays": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Training Weekdays"
+          }
+        },
+        "required": [
+          "goal",
+          "experience",
+          "training_days_per_week",
+          "session_minutes",
+          "training_location",
+          "activity_level"
+        ],
+        "title": "ProfileIn",
+        "type": "object"
+      },
+      "ProfileOut": {
+        "properties": {
+          "activity_level": {
+            "enum": [
+              "sedentary",
+              "light",
+              "moderate",
+              "active",
+              "very_active"
+            ],
+            "title": "Activity Level",
+            "type": "string"
+          },
+          "coaching_style": {
+            "title": "Coaching Style",
+            "type": "string"
+          },
+          "diet_pattern": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Diet Pattern"
+          },
+          "equipment": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Equipment",
+            "type": "array"
+          },
+          "experience": {
+            "enum": [
+              "none",
+              "beginner",
+              "intermediate",
+              "advanced"
+            ],
+            "title": "Experience",
+            "type": "string"
+          },
+          "goal": {
+            "enum": [
+              "lose_fat",
+              "build_muscle",
+              "recomp",
+              "get_fit",
+              "maintain"
+            ],
+            "title": "Goal",
+            "type": "string"
+          },
+          "onboarding_completed": {
+            "title": "Onboarding Completed",
+            "type": "boolean"
+          },
+          "row_version": {
+            "title": "Row Version",
+            "type": "integer"
+          },
+          "session_minutes": {
+            "title": "Session Minutes",
+            "type": "integer"
+          },
+          "target_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Date"
+          },
+          "target_weight_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Weight Kg"
+          },
+          "training_days_per_week": {
+            "title": "Training Days Per Week",
+            "type": "integer"
+          },
+          "training_location": {
+            "enum": [
+              "gym",
+              "home",
+              "both"
+            ],
+            "title": "Training Location",
+            "type": "string"
+          },
+          "training_weekdays": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Training Weekdays"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "goal",
+          "target_weight_kg",
+          "target_date",
+          "experience",
+          "training_days_per_week",
+          "training_weekdays",
+          "session_minutes",
+          "training_location",
+          "equipment",
+          "activity_level",
+          "diet_pattern",
+          "coaching_style",
+          "onboarding_completed",
+          "updated_at",
+          "row_version"
+        ],
+        "title": "ProfileOut",
         "type": "object"
       },
       "ReauthIn": {
@@ -2541,6 +3485,26 @@
         "title": "SafetyOut",
         "type": "object"
       },
+      "SavedInjuryOut": {
+        "properties": {
+          "affected_exercises": {
+            "items": {
+              "$ref": "#/components/schemas/AffectedExercise"
+            },
+            "title": "Affected Exercises",
+            "type": "array"
+          },
+          "injury": {
+            "$ref": "#/components/schemas/InjuryOut"
+          }
+        },
+        "required": [
+          "injury",
+          "affected_exercises"
+        ],
+        "title": "SavedInjuryOut",
+        "type": "object"
+      },
       "SavedMealOut": {
         "properties": {
           "day_summary": {
@@ -2555,6 +3519,23 @@
           "day_summary"
         ],
         "title": "SavedMealOut",
+        "type": "object"
+      },
+      "SavedProfileOut": {
+        "properties": {
+          "plan_update_suggested": {
+            "title": "Plan Update Suggested",
+            "type": "boolean"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/ProfileOut"
+          }
+        },
+        "required": [
+          "profile",
+          "plan_update_suggested"
+        ],
+        "title": "SavedProfileOut",
         "type": "object"
       },
       "SearchItem": {
@@ -2738,6 +3719,36 @@
         "title": "Targets",
         "type": "object"
       },
+      "TemplateRef": {
+        "properties": {
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "slug",
+          "version",
+          "title"
+        ],
+        "title": "TemplateRef",
+        "type": "object"
+      },
       "TokenIn": {
         "additionalProperties": false,
         "properties": {
@@ -2785,6 +3796,25 @@
           "fiber_g"
         ],
         "title": "Totals",
+        "type": "object"
+      },
+      "TrendPoint": {
+        "properties": {
+          "local_date": {
+            "format": "date",
+            "title": "Local Date",
+            "type": "string"
+          },
+          "trend_weight_kg": {
+            "title": "Trend Weight Kg",
+            "type": "number"
+          }
+        },
+        "required": [
+          "local_date",
+          "trend_weight_kg"
+        ],
+        "title": "TrendPoint",
         "type": "object"
       },
       "Usage": {
@@ -2973,6 +4003,136 @@
           "row_version"
         ],
         "title": "UserOut",
+        "type": "object"
+      },
+      "WeightIn": {
+        "additionalProperties": false,
+        "properties": {
+          "external_id": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Id"
+          },
+          "measured_at": {
+            "format": "date-time",
+            "title": "Measured At",
+            "type": "string"
+          },
+          "source": {
+            "default": "manual",
+            "enum": [
+              "manual",
+              "healthkit",
+              "health_connect"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "timezone": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Timezone",
+            "type": "string"
+          },
+          "weight_kg": {
+            "maximum": 350.0,
+            "minimum": 25.0,
+            "title": "Weight Kg",
+            "type": "number"
+          }
+        },
+        "required": [
+          "measured_at",
+          "timezone",
+          "weight_kg"
+        ],
+        "title": "WeightIn",
+        "type": "object"
+      },
+      "WeightOut": {
+        "properties": {
+          "external_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Id"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "local_date": {
+            "format": "date",
+            "title": "Local Date",
+            "type": "string"
+          },
+          "measured_at": {
+            "format": "date-time",
+            "title": "Measured At",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "weight_kg": {
+            "title": "Weight Kg",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "measured_at",
+          "local_date",
+          "weight_kg",
+          "source",
+          "external_id",
+          "updated_at"
+        ],
+        "title": "WeightOut",
+        "type": "object"
+      },
+      "WeightsOut": {
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/WeightOut"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "trend": {
+            "items": {
+              "$ref": "#/components/schemas/TrendPoint"
+            },
+            "title": "Trend",
+            "type": "array"
+          }
+        },
+        "required": [
+          "entries",
+          "trend"
+        ],
+        "title": "WeightsOut",
         "type": "object"
       },
       "app__api__v1__auth__DeviceIn": {
@@ -4920,6 +6080,332 @@
         ]
       }
     },
+    "/v1/me/injuries": {
+      "get": {
+        "operationId": "list_injuries_v1_me_injuries_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InjuriesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "An error with a stable code (prd/02 \u00a73.2)"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A server or dependency error"
+          }
+        },
+        "summary": "List Injuries",
+        "tags": [
+          "profile"
+        ]
+      }
+    },
+    "/v1/me/injuries/{id}": {
+      "put": {
+        "operationId": "put_injury_v1_me_injuries__id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InjuryIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedInjuryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "An error with a stable code (prd/02 \u00a73.2)"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A server or dependency error"
+          }
+        },
+        "summary": "Put Injury",
+        "tags": [
+          "profile"
+        ]
+      }
+    },
+    "/v1/me/injuries/{injury_id}": {
+      "delete": {
+        "operationId": "delete_injury_v1_me_injuries__injury_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "injury_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Injury Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "An error with a stable code (prd/02 \u00a73.2)"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A server or dependency error"
+          }
+        },
+        "summary": "Delete Injury",
+        "tags": [
+          "profile"
+        ]
+      }
+    },
+    "/v1/me/profile": {
+      "get": {
+        "operationId": "get_profile_v1_me_profile_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "An error with a stable code (prd/02 \u00a73.2)"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A server or dependency error"
+          }
+        },
+        "summary": "Get Profile",
+        "tags": [
+          "profile"
+        ]
+      },
+      "put": {
+        "operationId": "put_profile_v1_me_profile_put",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedProfileOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "An error with a stable code (prd/02 \u00a73.2)"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A server or dependency error"
+          }
+        },
+        "summary": "Put Profile",
+        "tags": [
+          "profile"
+        ]
+      }
+    },
     "/v1/meals": {
       "get": {
         "operationId": "list_meals_v1_meals_get",
@@ -5384,6 +6870,272 @@
         ]
       }
     },
+    "/v1/plans/active": {
+      "get": {
+        "operationId": "active_plan_v1_plans_active_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "An error with a stable code (prd/02 \u00a73.2)"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A server or dependency error"
+          }
+        },
+        "summary": "Active Plan",
+        "tags": [
+          "training"
+        ]
+      }
+    },
+    "/v1/plans/generate": {
+      "post": {
+        "operationId": "generate_plan_v1_plans_generate_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenerateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenerateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "An error with a stable code (prd/02 \u00a73.2)"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A server or dependency error"
+          }
+        },
+        "summary": "Generate Plan",
+        "tags": [
+          "training"
+        ]
+      }
+    },
+    "/v1/plans/{plan_id}": {
+      "get": {
+        "operationId": "get_plan_v1_plans__plan_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plan_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Plan Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "An error with a stable code (prd/02 \u00a73.2)"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A server or dependency error"
+          }
+        },
+        "summary": "Get Plan",
+        "tags": [
+          "training"
+        ]
+      }
+    },
+    "/v1/plans/{plan_id}/activate": {
+      "post": {
+        "operationId": "activate_plan_v1_plans__plan_id__activate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plan_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Plan Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "An error with a stable code (prd/02 \u00a73.2)"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A server or dependency error"
+          }
+        },
+        "summary": "Activate Plan",
+        "tags": [
+          "training"
+        ]
+      }
+    },
     "/v1/recognitions": {
       "post": {
         "operationId": "create_recognition_v1_recognitions_post",
@@ -5537,6 +7289,178 @@
         "summary": "Changes",
         "tags": [
           "sync"
+        ]
+      }
+    },
+    "/v1/weights": {
+      "get": {
+        "operationId": "list_weights_v1_weights_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeightsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "An error with a stable code (prd/02 \u00a73.2)"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A server or dependency error"
+          }
+        },
+        "summary": "List Weights",
+        "tags": [
+          "profile"
+        ]
+      }
+    },
+    "/v1/weights/{id}": {
+      "put": {
+        "operationId": "put_weight_v1_weights__id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WeightIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeightOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "An error with a stable code (prd/02 \u00a73.2)"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A server or dependency error"
+          }
+        },
+        "summary": "Put Weight",
+        "tags": [
+          "profile"
         ]
       }
     }

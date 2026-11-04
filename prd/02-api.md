@@ -176,6 +176,7 @@ value. It replaces the rest.
 | `COACHING_PAUSED` | 403 | Paused by a safety event (FR-C5). `details.resources_url` | The safety screen, never a paywall |
 | `MESSAGE_TOO_LONG` | 422 | `details.max_chars` (4,000) | |
 | **Plans and body** | | | |
+| `PROFILE_REQUIRED` | 409 | The plan engine needs more about the user first. `details.missing[]`: `profile` \| `height_cm` \| `weight` (M5 S5) | Open the profile form or the weigh-in |
 | `PLAN_NOT_ACTIVATABLE` | 409 | Not a draft, and not superseded within the last 7 days | |
 | `PLAN_VALIDATION_FAILED` | 422 | The rules engine rejected a change. `details.violations[]` | Show what can't be done and why |
 | `PHOTO_REJECTED` | 422 | `details.reason`: `nudity` \| `no_person` \| `multiple_people` \| `pose_invalid` \| `too_dark` \| `too_tilted`. **Nothing is stored.** | Capture guidance for the specific reason |

@@ -600,6 +600,19 @@ backend/scripts/publish_templates.py · seed_exercises.py
     reps alone decide.
   - **A related exercise** means the same pattern and the same equipment class (barbell,
     dumbbells, kettlebell, machine/cable).
+- **The service and the plan API (M5 S5).**
+  - **Gym equipment:** a user who trains at the gym (`gym` or `both`) is planned as having
+    every piece of equipment. `profile.equipment` describes what they have at home.
+  - **The first plan is free:** `plan_regen` counts *re*generations, so a user's first plan
+    ever uses no quota. Every later `POST /plans/generate` uses one unit.
+  - **`training_weekdays`, when given, lists exactly `training_days_per_week` days.**
+  - **Until personalisation (S9), Pro users get the starter plan too.**
+  - **The starter plan is ready at once**, so `POST /plans/generate` records its job as
+    already `succeeded`. The response keeps the `202 {job_id, plan_id}` shape that the
+    personalised plan needs.
+  - **Activation moves a plan that would start in the past forward by whole weeks**, so its
+    weekdays stay the same. The target is written with `effective_from` = today (local).
+  - **Drafts older than 7 days are deleted** by the daily `expire_plan_drafts` cron job.
 
 ---
 
