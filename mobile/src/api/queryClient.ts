@@ -3,8 +3,9 @@
 // - **Foreground:** queries marked `refetchOnWindowFocus` refetch when the app returns to the
 //   foreground, through AppState (React Native has no window focus).
 // - **Online:** NetInfo drives TanStack's online state, so paused queries resume.
-// - **Persisted:** only `me`, `config` and today's `day` go to AsyncStorage, so the app opens
-//   on real numbers before the network answers. The health data in it is protected by the OS
+// - **Persisted:** only `me`, `config`, today's `day`, and what a workout needs offline (the
+//   training profile, the active plan and exercise progress) go to AsyncStorage, so the app
+//   opens on real numbers before the network answers and a session can start on a plane. The health data in it is protected by the OS
 //   app sandbox and removed on sign-out and account deletion (prd/08 §4.6).
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import NetInfo from '@react-native-community/netinfo';
@@ -32,11 +33,14 @@ export function createQueryClient(): QueryClient {
   });
 }
 
-/** Which queries survive a restart: `me`, `config`, and today's `day`. */
+const PERSISTED_ROOTS = new Set(['me', 'config', 'profile', 'plan', 'exercise-progress']);
+
+/** Which queries survive a restart: `me`, `config`, today's `day` and the training reads. */
 export function shouldPersist(query: Pick<Query, 'queryKey' | 'state'>, today: string = localDate()): boolean {
   if (query.state.status !== 'success') return false;
   const [root, arg] = query.queryKey;
-  return root === 'me' || root === 'config' || (root === 'day' && arg === today);
+  if (root === 'plan') return arg === 'active';
+  return PERSISTED_ROOTS.has(root as string) || (root === 'day' && arg === today);
 }
 
 export const persister = createAsyncStoragePersister({ storage: AsyncStorage, key: PERSIST_KEY });

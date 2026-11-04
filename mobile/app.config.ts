@@ -25,7 +25,8 @@ const config: ExpoConfig = {
     package: 'com.carefity.app',
     permissions: ['CAMERA'],
   },
-  plugins: ['expo-secure-store', 'expo-sqlite', 'expo-localization'],
+  // expo-notifications: the rest timer's local notification (prd/08 §4.3); no push yet (M6).
+  plugins: ['expo-secure-store', 'expo-sqlite', 'expo-localization', 'expo-notifications'],
 };
 
 export default config;

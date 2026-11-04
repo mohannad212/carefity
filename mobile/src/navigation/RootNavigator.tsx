@@ -29,6 +29,8 @@ import { PrivacyScreen } from '@/features/settings/PrivacyScreen';
 import { SettingsScreen } from '@/features/settings/SettingsScreen';
 import { UpdateRequiredScreen } from '@/features/system/UpdateRequiredScreen';
 import { AppTabs } from '@/features/tabs/AppTabs';
+import { ProfileScreen } from '@/features/train/ProfileScreen';
+import { WorkoutScreen } from '@/features/train/WorkoutScreen';
 import { WelcomeScreen } from '@/features/welcome/WelcomeScreen';
 import { useTheme } from '@/theme';
 
@@ -101,6 +103,8 @@ function AppStack() {
       <App.Screen name="MealEditor" component={MealEditorScreen} options={modalWithClose} />
       <App.Screen name="History" component={HistoryScreen} options={pushed} />
       <App.Screen name="Settings" component={SettingsScreen} options={pushed} />
+      <App.Screen name="TrainingProfile" component={ProfileScreen} options={pushed} />
+      <App.Screen name="Workout" component={WorkoutScreen} options={(props) => ({ ...modalWithClose(props), gestureEnabled: false })} />
       <App.Screen name="Privacy" component={PrivacyScreen} options={pushed} />
       <App.Screen name="DeleteAccount" component={DeleteAccountScreen} options={pushed} />
       {__DEV__ ? <App.Screen name="Gallery" component={GalleryScreen} /> : null}

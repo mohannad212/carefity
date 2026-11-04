@@ -1,18 +1,22 @@
 // Today (prd/08 §3): the calorie ring, the macros and today's meals, plus meal photos waiting
 // for a connection or for confirmation. Changes saved on this phone show at once, before the
 // server has them (`merge.ts`), marked "Not synced yet" until it does. A meal opens the meal
-// editor. The header leads to History and Settings. The day's session and the coach card
-// arrive with their milestones.
+// editor. The header leads to History and Settings. Today's planned workout (or the one in
+// progress) has a card with Start or Resume; the ring's targets are the active plan's. The
+// coach card arrives with M6.
 import React, { useMemo } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { useDay } from '@/api/endpoints';
+import { useActivePlan, useDay, useExerciseProgress } from '@/api/endpoints';
 import { AppText, Button, CalorieRing, MacroBar, Screen, SkeletonList } from '@/components';
 import { MEAL_TYPES, type MealType } from '@/features/log/draft';
 import { usePendingMeals, usePhotos } from '@/features/log/hooks';
 import { discardPhoto, retryPhoto } from '@/features/log/service';
 import { useLog } from '@/features/log/store';
+import { useActiveWorkout, useDoneSessions } from '@/features/train/hooks';
+import { sessionOn } from '@/features/train/service';
+import { useStartSession } from '@/features/train/useStart';
 import { localDate } from '@/format/dates';
 import { formatInt } from '@/format/numbers';
 import type { QueuedPhoto } from '@/offline/photos';
@@ -53,6 +57,8 @@ export function TodayScreen({ navigation }: TabScreenProps<'Today'>) {
             <Button variant="secondary" label={t('state.retry')} onPress={() => void day.refetch()} />
           </View>
         ) : null}
+
+        <SessionCard date={date} onResume={() => navigation.navigate('Workout')} />
 
         {queued.map((p) => (
           <PhotoCard key={p.photo_id} photo={p} onReview={() => navigation.navigate('Review', { draftId: p.photo_id, photoId: p.photo_id })} />
@@ -141,6 +147,32 @@ function MealRow({ row, onOpen }: { row: DayRow; onOpen: (id: string) => void })
       </View>
       {kcal != null ? <AppText variant="label" numeric>{t('today.kcal', { kcal })}</AppText> : null}
     </Pressable>
+  );
+}
+
+function SessionCard({ date, onResume }: { date: string; onResume: () => void }) {
+  const { t } = useTranslation();
+  const { colors, radii, spacing } = useTheme();
+  const plan = useActivePlan();
+  const active = useActiveWorkout();
+  const done = useDoneSessions();
+  const start = useStartSession();
+  useExerciseProgress(); // "last time" for the session, read now in case the gym has no signal
+  const session = sessionOn(plan.data, date);
+  if (!active.data && (!session || done.data?.has(session.id))) return null;
+  const title = active.data
+    ? plan.data?.sessions.find((s) => s.id === active.data?.plan_session_id)?.title ?? t('workout.free')
+    : session!.title;
+  return (
+    <View style={{ gap: spacing.sm, padding: spacing.lg, borderRadius: radii.md, backgroundColor: colors.surface }}>
+      <AppText variant="label" color="onSurfaceMuted" accessibilityRole="header">{t('today.session.title')}</AppText>
+      <AppText variant="headline">{title}</AppText>
+      {!active.data && session ? (
+        <AppText variant="caption" color="onSurfaceMuted">{t('today.session.exercises', { count: session.exercises.length })}</AppText>
+      ) : null}
+      <Button label={active.data ? t('today.session.resume') : t('today.session.start')}
+              onPress={active.data ? onResume : () => void start(session)} />
+    </View>
   );
 }
 

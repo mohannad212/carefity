@@ -10,6 +10,7 @@ export { MacroBar, type Macro } from './MacroBar';
 export { RangeSlider, clampToStep, valueAt } from './RangeSlider';
 export { Screen } from './Screen';
 export { Sheet } from './Sheet';
+export { Stepper, type StepperProps } from './Stepper';
 export { ErrorState, OfflineState, Skeleton, SkeletonList, StateView, type ScreenState } from './states';
 export { TextField, type TextFieldRef } from './TextField';
 export { Toggle } from './Toggle';

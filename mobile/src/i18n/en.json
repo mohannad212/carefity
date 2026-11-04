@@ -166,10 +166,6 @@
     "progress": "Progress"
   },
   "soon": {
-    "train": {
-      "title": "Training",
-      "body": "Your plan and workouts arrive with the training update."
-    },
     "coach": {
       "title": "Coach",
       "body": "Chat with your coach arrives with the coach update."
@@ -213,7 +209,14 @@
       "discard": "Discard"
     },
     "history": "History",
-    "editHint": "Opens the meal to edit or delete it"
+    "editHint": "Opens the meal to edit or delete it",
+    "session": {
+      "title": "Today's workout",
+      "start": "Start workout",
+      "resume": "Resume workout",
+      "exercises_one": "{{count}} exercise",
+      "exercises_other": "{{count}} exercises"
+    }
   },
   "log": {
     "sheetTitle": "Log",
@@ -316,7 +319,9 @@
     "delete": "Delete account",
     "deleteDetail": "Remove your account and data",
     "version": "Version {{version}}",
-    "support": "Support: {{email}}"
+    "support": "Support: {{email}}",
+    "training": "Training profile",
+    "trainingDetail": "Goal, training days, equipment, body"
   },
   "privacy": {
     "title": "Privacy & consents",
@@ -357,5 +362,162 @@
   },
   "system": {
     "unavailable": "Carefity is having trouble right now. What you log is saved on this phone and syncs when it's back."
+  },
+  "train": {
+    "title": "Training",
+    "setUpTitle": "Set up your plan",
+    "setUpBody": "Tell us your goal, how often you can train and what you have, and we build your first plan and your daily targets.",
+    "setUp": "Set up my plan",
+    "buildTitle": "Your profile is ready",
+    "buildBody": "Build your first plan from it. It takes a few seconds.",
+    "build": "Build my plan",
+    "rebuildTitle": "Your profile changed",
+    "rebuildBody": "Rebuild your plan so it matches. Your workouts so far are kept.",
+    "rebuild": "Rebuild my plan",
+    "buildError": "The plan couldn't be built. Check your connection and try again.",
+    "missing": "We still need your {{fields}} to build the plan.",
+    "missingField": {
+      "profile": "training profile",
+      "height_cm": "height",
+      "weight": "weight"
+    },
+    "invalid": "No plan fits these answers yet: {{reason}}",
+    "loadError": "Your plan didn't load. Pull to try again.",
+    "week": "Week {{week}}",
+    "deload": "Lighter week",
+    "next": "Next",
+    "unscheduled": "Any day",
+    "startNext": "Start {{title}}",
+    "resume": "Resume your workout",
+    "targetsTitle": "Daily targets",
+    "targets": "{{kcal}} kcal · protein {{protein}} g · carbs {{carbs}} g · fat {{fat}} g",
+    "targetsMethod": "Worked out with {{method}}.",
+    "targetDate": "At a steady pace you reach your goal weight around {{date}}.",
+    "editProfile": "Edit training profile",
+    "sets": "{{sets}} × {{min}}–{{max}} reps",
+    "setsFixed": "{{sets}} × {{min}} reps",
+    "load": "{{load}} kg",
+    "rest": {
+      "title": "Rest",
+      "left": "{{time}} left",
+      "done": "Rest over. Next set.",
+      "extend": "+15 s",
+      "skip": "Skip rest",
+      "doneTitle": "Rest over",
+      "doneBody": "Time for your next set.",
+      "a11y": "Rest, {{seconds}} seconds left"
+    },
+    "doneA11y": "done",
+    "startHint": "Starts this workout"
+  },
+  "workout": {
+    "title": "Workout",
+    "free": "Workout",
+    "set": "Set {{n}}",
+    "setDone": "Set {{n}}: {{reps}} reps",
+    "setDoneLoad": "Set {{n}}: {{reps}} × {{load}} kg",
+    "setRir": "{{rir}} in reserve",
+    "reps": "Reps",
+    "load": "Load (kg)",
+    "rir": "Reps in reserve",
+    "rirEmpty": "Skip",
+    "logSet": "Log set {{n}}",
+    "allSetsDone": "All sets done",
+    "extraSet": "Log an extra set",
+    "removeSet": "Remove set {{n}}",
+    "suggested": "Suggested {{load}} kg",
+    "lastTime": "Last time {{reps}} × {{load}} kg",
+    "lastTimeReps": "Last time {{reps}} reps",
+    "finish": "Finish workout",
+    "finishTitle": "Finish this workout?",
+    "finishBody_one": "{{count}} set logged. It syncs when you’re online.",
+    "finishBody_other": "{{count}} sets logged. It syncs when you’re online.",
+    "finishConfirm": "Finish",
+    "keepGoing": "Keep going",
+    "discard": "Discard workout",
+    "discardTitle": "Discard this workout?",
+    "discardBody": "The sets you logged in it are deleted.",
+    "discardConfirm": "Discard",
+    "offline": "Offline. Every set is saved on this phone and syncs later.",
+    "empty": "No exercises in this session.",
+    "done": "Workout saved.",
+    "noLoad": "None"
+  },
+  "records": {
+    "title_one": "New personal record",
+    "title_other": "{{count}} new personal records",
+    "line": "{{name}}: estimated best {{kg}} kg",
+    "unknown": "An exercise",
+    "close": "Nice"
+  },
+  "profileForm": {
+    "title": "Training profile",
+    "intro": "This builds your plan and your daily targets. You can change it any time.",
+    "goal": "Your goal",
+    "goals": {
+      "lose_fat": "Lose fat",
+      "build_muscle": "Build muscle",
+      "recomp": "Lose fat, keep muscle",
+      "get_fit": "Get fitter",
+      "maintain": "Stay where I am"
+    },
+    "experience": "Training experience",
+    "experiences": {
+      "none": "None",
+      "beginner": "Beginner",
+      "intermediate": "Intermediate",
+      "advanced": "Advanced"
+    },
+    "days": "Training days a week",
+    "minutes": "Minutes a session",
+    "minutesValue": "{{n}} min",
+    "location": "Where you train",
+    "locations": {
+      "gym": "Gym",
+      "home": "Home",
+      "both": "Both"
+    },
+    "equipment": "Equipment you have",
+    "equipmentHelp": "At a gym we assume the usual machines. Tick what you have at home.",
+    "equipments": {
+      "bands": "Resistance bands",
+      "dumbbells": "Dumbbells",
+      "kettlebell": "Kettlebell",
+      "bench": "Bench",
+      "pull_up_bar": "Pull-up bar",
+      "barbell": "Barbell",
+      "rack": "Squat rack",
+      "machines": "Machines",
+      "cables": "Cables",
+      "bike": "Exercise bike",
+      "rower": "Rowing machine"
+    },
+    "activity": "Daily activity outside training",
+    "activities": {
+      "sedentary": "Mostly sitting",
+      "light": "Light",
+      "moderate": "Moderate",
+      "active": "Active",
+      "very_active": "Very active"
+    },
+    "body": "About you",
+    "height": "Height (cm)",
+    "weight": "Weight today (kg)",
+    "weightHelp": "Leave empty to keep your last weigh-in.",
+    "sex": "Sex, for the energy formula",
+    "sexes": {
+      "female": "Female",
+      "male": "Male",
+      "unstated": "Prefer not to say"
+    },
+    "targetWeight": "Goal weight (kg, optional)",
+    "save": "Save",
+    "saveAndBuild": "Save and build my plan",
+    "saveError": "That didn't save. Check your connection and try again.",
+    "invalidHeight": "Enter a height between 100 and 250 cm.",
+    "invalidWeight": "Enter a weight between 25 and 350 kg.",
+    "invalidTarget": "Enter a goal weight between 30 and 300 kg.",
+    "needWeight": "We need your weight once to work out your targets.",
+    "saved": "Saved."
   }
 }

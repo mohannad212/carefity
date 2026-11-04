@@ -7,6 +7,7 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import type { components } from '@/types/api.gen';
 
 import { type ApiClient, api } from './client';
+import { ApiError } from './errors';
 import { observeServerTime } from './ids';
 
 export type Schemas = components['schemas'];
@@ -33,6 +34,20 @@ export type PatchMe = Schemas['PatchMeIn'];
 export type Deletion = Schemas['DeletionOut'];
 export type Reauth = Schemas['ReauthOut'];
 export type RecognitionItem = Schemas['RecognitionItem'];
+export type Profile = Schemas['ProfileOut'];
+export type ProfileIn = Schemas['ProfileIn'];
+export type SavedProfile = Schemas['SavedProfileOut'];
+export type Plan = Schemas['PlanOut'];
+export type PlanSession = Schemas['PlanSessionOut'];
+export type PlanExercise = Schemas['PlanExerciseOut'];
+export type GenerateOut = Schemas['GenerateOut'];
+export type Workout = Schemas['WorkoutOut'];
+export type WorkoutIn = Schemas['WorkoutIn'];
+export type WorkoutSetIn = Schemas['SetIn'];
+export type SavedWorkout = Schemas['SavedWorkoutOut'];
+export type ProgressUpdate = Schemas['ProgressUpdate'];
+export type ExerciseProgress = Schemas['ProgressOut'];
+export type WeightIn = Schemas['WeightIn'];
 
 export const keys = {
   me: ['me'] as const,
@@ -49,6 +64,11 @@ export const keys = {
   pendingMeals: ['pending-meals'] as const,
   /** Local only: meal photos waiting for recognition or confirmation. */
   photos: ['photos'] as const,
+  profile: ['profile'] as const,
+  activePlan: ['plan', 'active'] as const,
+  exerciseProgress: ['exercise-progress'] as const,
+  /** Local only: the workout in progress on this phone. */
+  activeWorkout: ['workout', 'active'] as const,
 };
 
 const SECOND = 1000;
@@ -73,10 +93,26 @@ export const fetchers = {
   /** A product by its barcode; `404 FOOD_NOT_FOUND` when we don't have it (prd/02 §5.6). */
   barcode: (gtin: string, client: ApiClient = api) => client.get<Food>(`/v1/foods/barcode/${encodeURIComponent(gtin)}`),
   consents: (client: ApiClient = api) => client.get<Consents>('/v1/me/consents'),
+  /** The training profile; null until the user has filled it in (`404 NOT_FOUND`). */
+  profile: (client: ApiClient = api) => orNull(client.get<Profile>('/v1/me/profile')),
+  /** The active plan; null when there is none yet. */
+  activePlan: (client: ApiClient = api) => orNull(client.get<Plan>('/v1/plans/active')),
+  exerciseProgress: async (client: ApiClient = api) =>
+    (await client.get<Schemas['ProgressList']>('/v1/exercise-progress')).progress,
   /** A read sent as POST (prd/02 §5.6); safe to retry. */
   preview: (items: PreviewIn['items'], client: ApiClient = api) =>
     client.request<PreviewOut>('POST', '/v1/nutrition/preview', { body: { items }, maxAttempts: 3 }),
 };
+
+/** A read whose `404 NOT_FOUND` means "not there yet", not an error. */
+async function orNull<T>(read: Promise<T>): Promise<T | null> {
+  try {
+    return await read;
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return null;
+    throw error;
+  }
+}
 
 /** The bootstrap call: at launch, on every return to the foreground, and after purchases. */
 export function useMe(enabled = true) {
@@ -129,4 +165,18 @@ export function useNutritionPreview(items: PreviewIn['items']) {
 /** The label vocabulary for the manual correction picker; it changes with model releases. */
 export function useFoodLabels() {
   return useQuery({ queryKey: keys.foodLabels, queryFn: () => fetchers.foodLabels(), staleTime: 24 * 60 * MINUTE });
+}
+
+export function useProfile() {
+  return useQuery({ queryKey: keys.profile, queryFn: () => fetchers.profile(), staleTime: 5 * MINUTE });
+}
+
+/** The active plan; kept for offline use, so a session can start on a plane. */
+export function useActivePlan() {
+  return useQuery({ queryKey: keys.activePlan, queryFn: () => fetchers.activePlan(), staleTime: 5 * MINUTE });
+}
+
+/** Last top set and best e1RM per exercise: the "last time" line and the suggested loads. */
+export function useExerciseProgress() {
+  return useQuery({ queryKey: keys.exerciseProgress, queryFn: () => fetchers.exerciseProgress(), staleTime: MINUTE });
 }
