@@ -623,6 +623,42 @@ backend/scripts/publish_templates.py · seed_exercises.py
     second write would drop the first (a test reproduces exactly that).
   - **A personal record** (`progress_updates[].new_best_e1rm_kg`) is a raised best; a first
     session sets the baseline and isn't celebrated.
+- **Weekly metrics, adaptive targets and block ends (M5 S8).**
+  - **The adaptive slope is fitted to the daily weigh-in means, not to the trend weight**
+    (§3.6). The EWMA lags a steady loss by about 10 days, so in a user's first weeks its slope
+    over 21 days is ~40 % short, and the estimate misses by more than §14.4 allows. A
+    least-squares line through the raw means is unbiased and already smooths the daily noise.
+    The trend weight is still what's shown and stored (`trend_daily.trend_weight_kg`).
+  - **§14.4 is a statistical claim.** With ±10 % logging noise, 15 % under-logging and daily
+    weigh-ins scattered by 0.2 kg, ≥ 93 % of synthetic users land within ±7 % of the
+    effective TDEE after 21 days (median error ~2 %). Twenty-one noisy weigh-ins leave a slope
+    error of ~45 kcal/day, so a few always land outside; with 0.3 kg of scatter it's 87–95 %.
+    The ±150 kcal/week limit is what keeps those few from moving the target far.
+  - **When the adaptive estimate moves the target, the §8 calorie rows are skipped that
+    week.** Both read the same weight trend; applying both would count it twice. The
+    non-calorie rows (fewer days, deload, swap) still apply.
+  - **The +100–150 / −100–150 ranges:** +100 when losing faster than 1.25 × the target rate,
+    +150 above 1.5 ×; −100 when losing less than half the target rate, −150 when gaining;
+    `build_muscle` with no gain over 3 weeks +100, +150 when losing.
+  - **Weekly changes are made in place, with their own undo**, not as a new plan version: a
+    calorie change is a `nutrition.target` from Monday (`method = 'adaptive'`), a deload
+    brought forward edits next week's sessions. A new plan version would give every session
+    a new id, and the sessions already done this block would stop counting as done.
+    `POST /v1/coach/weekly-reviews/{week_start}/undo` (7 days) deletes the target row and
+    restores the sets, RIR and flag recorded in the review's `changes`.
+  - **Activating a superseded plan (the plan-level undo) keeps its dates**; only a draft moves
+    forward to start today or later. Activation also drops targets dated after today, which
+    belonged to the plan being left.
+  - **Which week:** the 7 local days ending on the user's latest Sunday, so a user already in
+    Monday when the 22:00 UTC job runs gets the week that just ended. A reviewed week is never
+    redone.
+  - **The A/B rotation** shifts the day order by one every second block (blocks 1–2 start on
+    day A, 3–4 on day B). A block that fails validation, or whose template is no longer
+    published, leaves the old plan active and is counted as skipped.
+  - **Targets at a block end:** a free user's are a new formula baseline from the current
+    weight; a Pro user's adaptive target carries over.
+  - **Until M6,** every review is the `template` kind (`content/reviews/weekly_v1.yaml`); Pro's
+    AI-written text arrives with the Batch API work.
 
 ---
 

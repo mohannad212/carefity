@@ -368,3 +368,34 @@ def test_an_injury_drop_makes_the_volume_shortfall_soft() -> None:
     assert report.ok
     assert any(v.rule == "V7" for v in report.soft)
     assert any(v.rule == "V17" for v in report.soft)
+
+
+# ---- the next block (prd/06 §10, M5 S8) ----
+
+
+def test_the_next_block_starts_the_day_after_and_rotates_every_second_block() -> None:
+    from app.engine.core.plan_builder import block_day_offset, build_next_block
+
+    template = next(t for t in TEMPLATES if len(t.days) >= 2)
+    inp = user(training_days_per_week=template.days_per_week)
+    first = build_from_template(inp, template, EX, FALLBACKS, user_key="u1")
+    starts = first.ends_on + timedelta(days=1)
+    assert [block_day_offset(n, 2) for n in range(1, 7)] == [0, 0, 1, 1, 0, 0]
+    second = build_next_block(
+        inp, template, EX, FALLBACKS, user_key="u1", starts_on=starts, block_no=2
+    )
+    third = build_next_block(
+        inp, template, EX, FALLBACKS, user_key="u1", starts_on=starts, block_no=3
+    )
+    assert second.starts_on == starts and second.ends_on == starts + timedelta(
+        days=template.weeks * 7 - 1
+    )
+    assert second.sessions[0].scheduled_on >= starts
+    # Block 2 repeats block 1's day order; block 3 starts on the template's second day.
+    assert [s.template_day for s in second.sessions] == [s.template_day for s in first.sessions]
+    assert third.sessions[0].template_day == 1
+    # The same slots keep the same exercises (progression needs that).
+    assert {e.slug for s in third.sessions for e in s.exercises} == {
+        e.slug for s in first.sessions for e in s.exercises
+    }
+    assert validate(inp, plan=third, template=template, catalogue=EX).ok

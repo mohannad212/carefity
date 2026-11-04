@@ -178,6 +178,7 @@ value. It replaces the rest.
 | **Plans and body** | | | |
 | `PROFILE_REQUIRED` | 409 | The plan engine needs more about the user first. `details.missing[]`: `profile` \| `height_cm` \| `weight` (M5 S5) | Open the profile form or the weigh-in |
 | `PLAN_NOT_ACTIVATABLE` | 409 | Not a draft, and not superseded within the last 7 days | |
+| `UNDO_NOT_AVAILABLE` | 409 | A weekly review's changes can't be undone: `details.reason` `nothing_to_undo` (none, or already undone) \| `expired` (after 7 days) (M5 S8) | Hide the undo |
 | `PLAN_VALIDATION_FAILED` | 422 | The rules engine rejected a change. `details.violations[]` | Show what can't be done and why |
 | `PHOTO_REJECTED` | 422 | `details.reason`: `nudity` \| `no_person` \| `multiple_people` \| `pose_invalid` \| `too_dark` \| `too_tilted`. **Nothing is stored.** | Capture guidance for the specific reason |
 | `CHECKIN_INCOMPLETE` | 409 | `details.missing_views` | Ask for the missing photos |
@@ -423,6 +424,7 @@ return `403 REAUTH_REQUIRED`.
 | GET | `/coach/memory` | A | | | P1 |
 | DELETE | `/coach/memory/{id}` | A | K | | P1 |
 | GET | `/coach/weekly-reviews` · `/coach/weekly-reviews/{week_start}` | A | | | P1 |
+| POST | `/coach/weekly-reviews/{week_start}/undo` | A | K | | P1 |
 | POST | `/plans/generate` | A | K | `plan_regen` | P1 |
 | GET | `/plans/active` · `/plans/{id}` · `/plans` | A | | | P1 |
 | POST | `/plans/{id}/activate` | A | K | | P1 |
@@ -766,7 +768,10 @@ data: {"code": "COACH_UNAVAILABLE", "message": "…", "quota_refunded": true}
 - **`GET /coach/memory`** shows the active memory facts: what the coach remembers about
   the user. **`DELETE /coach/memory/{id}`** lets the user remove one.
 - **`GET /coach/weekly-reviews`** and **`/coach/weekly-reviews/{week_start}`** return
-  `{week_start, kind: "template"|"ai", metrics, body_text, changes}`.
+  `{week_start, kind: "template"|"ai", metrics, body_text, changes, undone_at, undo_until}`.
+  **`POST /coach/weekly-reviews/{week_start}/undo`** takes back that week's changes (a new
+  calorie target, a deload brought forward) within 7 days; `409 UNDO_NOT_AVAILABLE` otherwise
+  (M5 S8). `undo_until` is null when there's nothing left to undo.
 
 ### 5.10 Plans and training
 

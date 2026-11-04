@@ -153,7 +153,9 @@ def _deadline(inp: EngineInput, allowed: float) -> tuple[float, date | None, str
     return allowed, inp.today + timedelta(days=math.ceil(weeks_needed * 7)), "target_date_too_soon"
 
 
-def compute_energy(inp: EngineInput) -> Energy:
+def compute_energy(inp: EngineInput, tdee_override: float | None = None) -> Energy:
+    """The energy chain. `tdee_override` is the adaptive estimate (§3.6): the goal adjustment
+    and every limit of §3.5 then apply to it instead of to the formula's TDEE."""
     notes: list[str] = []
     resting, method = bmr(inp)
 
@@ -162,7 +164,7 @@ def compute_energy(inp: EngineInput) -> Energy:
     if _LEVEL_ORDER.index(implied) > _LEVEL_ORDER.index(level):
         level = implied
         notes.append("activity_level_raised_for_training_days")
-    tdee = resting * PAL[level]
+    tdee = resting * PAL[level] if tdee_override is None else tdee_override
 
     goal: Goal = inp.goal
     if goal in ("lose_fat", "recomp"):
