@@ -177,8 +177,11 @@ def restrictions_from_events(conn: Connection, user_id: uuid.UUID) -> set[str]:
 
 
 def age_on(birth_date: date, today: date) -> int:
-    return today.year - birth_date.year - ((today.month, today.day) < (birth_date.month,
-                                                                      birth_date.day))
+    return (
+        today.year
+        - birth_date.year
+        - ((today.month, today.day) < (birth_date.month, birth_date.day))
+    )
 
 
 def confirm_age(

@@ -325,6 +325,7 @@ def propose_target_change(
 
 # ---- safety ----
 
+
 def flag_safety(
     conn: Connection, user: ToolUser, args: FlagSafety, now: datetime
 ) -> tuple[dict[str, Any], dict[str, Any]]:

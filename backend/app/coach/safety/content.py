@@ -45,7 +45,7 @@ class UnreviewedSafetyContent(RuntimeError):
 
 
 def _numbers(text: str) -> str:
-    """"1,200" -> "1200"; "2.5" -> "2point5", so a decimal is neither a clause end nor a
+    """ "1,200" -> "1200"; "2.5" -> "2point5", so a decimal is neither a clause end nor a
     different number ("2.5 days" must not read as "25 days")."""
     return _DECIMAL.sub("point", _THOUSANDS.sub("", text))
 

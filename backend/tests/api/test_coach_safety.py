@@ -51,9 +51,7 @@ def safe(person, app):  # type: ignore[no-untyped-def]
     def use(*steps: Any, classifier: Any = "genuine", tools: Any = None) -> ScriptedModel:
         model = ScriptedModel(*steps)
         app.state.coach_model = model
-        app.state.safety_classifier = (
-            StubClassifier() if classifier == "genuine" else classifier
-        )
+        app.state.safety_classifier = StubClassifier() if classifier == "genuine" else classifier
         if tools is not None:
             app.state.coach_tools = tools
         return model

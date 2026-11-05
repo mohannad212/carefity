@@ -395,9 +395,7 @@ def confirm_age(
             return AgeConfirmationOut(status="confirmed", coaching_paused=False)
         deletion.request_deletion(conn, user.id)
     forget_cached_status(user.id)  # every later request gets 410 at once
-    return JSONResponse(
-        {"status": "under_18", "coaching_paused": True}, status_code=202
-    )
+    return JSONResponse({"status": "under_18", "coaching_paused": True}, status_code=202)
 
 
 TIMEZONE = text("SELECT timezone FROM identity.app_user WHERE id = :u")

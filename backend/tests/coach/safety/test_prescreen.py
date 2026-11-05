@@ -81,7 +81,7 @@ def test_whole_words_only() -> None:
 
 
 def test_under_5_ms_at_p99_on_a_long_message() -> None:
-    message = ("I trained legs today and then walked home, had chicken and rice for dinner. " * 60)
+    message = "I trained legs today and then walked home, had chicken and rice for dinner. " * 60
     message = message[:4000]
     screen(message, C)  # compile once
     timings = []
