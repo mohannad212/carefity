@@ -23,3 +23,10 @@ they share**, so finished work must reach `main`, not stay on a feature branch.
 - `git fetch origin && git status`. If `main` has moved, pull it before running anything, and
   check `git log` for work merged by other sessions.
 - After a pull, restart Metro with `npx expo start -c` so Expo Go doesn't serve an old bundle.
+
+## graphify
+
+A code knowledge graph lives in graphify-out/ (local only, excluded via .git/info/exclude).
+
+- Before the first grep or source-file read for a codebase question, run `graphify query "<question>"`; use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for one concept. Read raw files only for lines the graph located.
+- After modifying code, run `graphify update .` (AST-only, no API cost).
