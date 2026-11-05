@@ -46,7 +46,8 @@ from app.api.v1.middleware import (
     UserRateLimitMiddleware,
 )
 from app.coach.model import ClaudeCoachModel, CoachModel
-from app.coach.tools.base import NoTools, Toolbox
+from app.coach.tools.base import Toolbox
+from app.coach.tools.registry import CoachToolbox
 from app.config import settings
 from app.core.logging import RequestIdMiddleware
 from app.core.problems import install_problem_handlers
@@ -92,7 +93,7 @@ def install_v1(
     app.state.coach_model = coach_model or (
         ClaudeCoachModel() if settings.anthropic_api_key else None
     )
-    app.state.coach_tools = coach_tools or NoTools()
+    app.state.coach_tools = coach_tools or CoachToolbox()
     app.state.inference = inference or InferenceClient(httpx.Client())
     # None when no Anthropic key is configured: the fallback reports "unavailable".
     app.state.fallback = (

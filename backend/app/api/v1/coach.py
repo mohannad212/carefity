@@ -37,7 +37,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import Connection
 
 from app.api.v1.deps import CurrentUser, current_user, database, user_conn
-from app.coach import service, store
+from app.coach import actions, proposals, service, store
 from app.coach.model import CoachModel
 from app.coach.service import Accepted, Replay
 from app.coach.tools.base import Toolbox
@@ -264,4 +264,81 @@ def message_feedback(
     conn: Connection = Depends(user_conn),
 ) -> Response:
     store.feedback(conn, user.id, message_id, body.kind, body.reason, body.note)
+    return Response(status_code=204)
+
+
+# ---- proposals and undo (M6 S3) ----
+
+
+class CoachProposalOut(BaseModel):
+    id: str
+    kind: Literal["swap_exercise", "adjust_sets", "move_session", "deload_week", "target_change"]
+    summary: str
+    reason: str | None
+    status: Literal["pending", "accepted", "declined", "expired", "undone"]
+    plan_id: str | None
+    created_at: str | None
+    expires_at: str | None
+    decided_at: str | None
+    undo_until: str | None
+
+
+class CoachProposalsOut(BaseModel):
+    proposals: list[CoachProposalOut]
+
+
+class CoachUndoIn(BaseModel):
+    type: actions.Kind
+    id: uuid.UUID
+
+
+@router.get("/coach/proposals", response_model=CoachProposalsOut)
+def list_proposals(
+    status: Literal["pending", "accepted", "declined", "expired", "undone"] | None = None,
+    user: CurrentUser = Depends(current_user),
+    conn: Connection = Depends(user_conn),
+) -> CoachProposalsOut:
+    rows = proposals.list_(conn, user.id, status)
+    return CoachProposalsOut(proposals=[CoachProposalOut(**p) for p in rows])
+
+
+@router.post("/coach/proposals/{proposal_id}/accept", response_model=CoachProposalOut)
+def accept_proposal(
+    proposal_id: uuid.UUID,
+    user: CurrentUser = Depends(current_user),
+    conn: Connection = Depends(user_conn),
+) -> CoachProposalOut:
+    """Re-check the change against the plan as it is now, and apply it in place (C3)."""
+    return CoachProposalOut(
+        **proposals.accept(conn, user.id, user.tier, proposal_id, datetime.now(UTC))
+    )
+
+
+@router.post("/coach/proposals/{proposal_id}/decline", response_model=CoachProposalOut)
+def decline_proposal(
+    proposal_id: uuid.UUID,
+    user: CurrentUser = Depends(current_user),
+    conn: Connection = Depends(user_conn),
+) -> CoachProposalOut:
+    return CoachProposalOut(**proposals.decline(conn, user.id, proposal_id, datetime.now(UTC)))
+
+
+@router.post("/coach/proposals/{proposal_id}/undo", response_model=CoachProposalOut)
+def undo_proposal(
+    proposal_id: uuid.UUID,
+    user: CurrentUser = Depends(current_user),
+    conn: Connection = Depends(user_conn),
+) -> CoachProposalOut:
+    """Within 7 days of accepting; `409 UNDO_NOT_AVAILABLE` otherwise."""
+    return CoachProposalOut(**proposals.undo(conn, user.id, proposal_id, datetime.now(UTC)))
+
+
+@router.post("/coach/undo", status_code=204)
+def undo_action(
+    body: CoachUndoIn,
+    user: CurrentUser = Depends(current_user),
+    conn: Connection = Depends(user_conn),
+) -> Response:
+    """The Undo on a chip, within 5 minutes of the coach's write."""
+    actions.undo(conn, user.id, body.type, body.id, datetime.now(UTC))
     return Response(status_code=204)

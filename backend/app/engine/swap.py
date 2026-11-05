@@ -29,7 +29,7 @@ HOW IT WORKS
 from __future__ import annotations
 
 import uuid
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Any, Literal
 from zoneinfo import ZoneInfo
@@ -164,6 +164,18 @@ def _draft(
     )
 
 
+@dataclass(frozen=True)
+class Swapped:
+    plan_id: uuid.UUID
+    old_slug: str
+    new_slug: str
+    new_name: str
+    old_name: str
+    sessions: int  # how many sessions get the new exercise
+    # Each changed row as it was, for an undo: {id, exercise_id, load_kg_suggested, notes}.
+    previous: list[dict[str, Any]]
+
+
 def swap_exercise(
     conn: Connection,
     user_id: uuid.UUID,
@@ -172,8 +184,9 @@ def swap_exercise(
     reason: Reason,
     replacement_id: uuid.UUID | None,
     now: datetime | None = None,
-) -> uuid.UUID:
-    """Swap the exercise; returns the plan id. Raises the API's errors."""
+    dry_run: bool = False,
+) -> Swapped:
+    """Swap the exercise (or, with `dry_run`, only check it). Raises the API's errors."""
     if tier != "pro":
         raise ApiError("PRO_REQUIRED", details={"feature": "swap_exercise"})
     now = now or datetime.now(ZoneInfo("UTC"))
@@ -266,6 +279,27 @@ def swap_exercise(
     if not report.ok:
         raise ApiError("PLAN_VALIDATION_FAILED", details={"violations": _violations(report)})
 
+    swapped = Swapped(
+        plan_id=plan_id,
+        old_slug=target.slug,
+        new_slug=choice.slug,
+        new_name=choice.name,
+        old_name=current.name,
+        sessions=len(affected),
+        previous=[
+            {
+                "id": str(r.id),
+                "exercise_id": str(exercise_ids[r.slug]),
+                "load_kg_suggested": (
+                    float(r.load_kg_suggested) if r.load_kg_suggested is not None else None
+                ),
+                "notes": r.notes,
+            }
+            for r in affected
+        ],
+    )
+    if dry_run:
+        return swapped
     for r in affected:
         conn.execute(
             UPDATE,
@@ -278,7 +312,7 @@ def swap_exercise(
             },
         )
     conn.execute(BUMP, {"u": user_id, "p": plan_id})
-    return plan_id
+    return swapped
 
 
 def _invalid(message: str) -> ApiError:

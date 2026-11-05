@@ -723,6 +723,34 @@ backend/content/safety/ · content/screenings/ · content/reviews/
     shared prefix (system + tools, 4 characters a token).
   - **Clearing the chat keeps epoch 0** (onboarding) and resets the summary; the next
     message opens a fresh epoch with a new snapshot.
+- **The tools (M6 S3, 2026-11-05).**
+  - **There are 16 tools**, the rows of §6's table (the M6 plan said 15).
+  - **A proposal is its own row (`coach.proposal`, migration 0009), not a draft plan.** `02
+    §5.9` sketched accepting a draft with `POST /plans/{id}/activate`, but M5 made every plan
+    change in place: a new plan version gives each session a new id, and the sessions already
+    done this block would stop counting as done. So the engine checks the change when it's
+    proposed and again when it's accepted (`POST /v1/coach/proposals/{id}/accept`), applies it
+    in place (`engine/swap.py`, `engine/edits.py`), and keeps what it replaced, so
+    `POST …/{id}/undo` restores it within 7 days. A proposal expires after 7 days, or as soon
+    as its plan is no longer the active one. `…/{id}/decline` closes it.
+  - **`propose_target_change`** moves the calories 100 kcal from the current target and
+    splits the macros with the engine's own rule (`compute_targets`), so the floors and the
+    restrictions (`no_weight_loss_targets`, `pregnancy_mode`) hold. It takes effect from the
+    day it's accepted, `method = 'manual'`, with the formula's inputs (F15).
+  - **A chip's Undo** is `POST /v1/coach/undo {type, id}` for 5 minutes after the coach's
+    write: a weight, an injury, its resolution, a food exclusion or a memory fact. Only rows
+    the coach wrote qualify (`source = 'coach_chat'`, a manual weight).
+  - **F19:** `get_trends` keeps GP2's macro-gap arithmetic (each macro's share of calories on
+    the average logged day, gaps in percentage points, largest first) and compares it with the
+    user's own target rather than GP2's per-goal table. It needs a target and 3 logged days.
+  - **`schedule_checkin`** writes one `coach_checkin` notification a local day at most, up to
+    14 days ahead; the worker still applies the caps and quiet hours (`10` N3, N9). Migration
+    0009 lets the API insert into `ops.notification` (row-level security keeps it to the
+    user's own rows).
+  - **`flag_safety`** records the `coach.safety_event` (`detector = 'model_flag'`,
+    `resources_shown`); acting on it (templates, restrictions, pauses) is S4.
+  - **Free users see the Pro tools** (one tool set for everyone, C4) and get
+    `{"error": "pro_required"}` as a normal result.
 
 ---
 

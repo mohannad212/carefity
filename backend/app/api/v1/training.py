@@ -268,15 +268,15 @@ def swap_exercise(
     conn: Connection = Depends(user_conn),
 ) -> SwapOut:
     """Pro: swap one exercise in the active plan; `403 PRO_REQUIRED` for free (prd/02 §5.10)."""
-    plan_id = swap.swap_exercise(
+    swapped = swap.swap_exercise(
         conn, user.id, user.tier, body.plan_exercise_id, body.reason, body.replacement_exercise_id
     )
-    plan = service.plan_out(conn, user.id, plan_id)
+    plan = service.plan_out(conn, user.id, swapped.plan_id)
     assert plan is not None
-    swapped = next(
+    row = next(
         e for s in plan["sessions"] for e in s["exercises"] if e["id"] == body.plan_exercise_id
     )
-    return SwapOut(plan_exercise=PlanExerciseOut(**swapped))
+    return SwapOut(plan_exercise=PlanExerciseOut(**row))
 
 
 # ---- workouts ----
