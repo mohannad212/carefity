@@ -27,6 +27,7 @@ import {
   withFood,
 } from './draft';
 import { useDebounced, usePhoto } from './hooks';
+import { canRetry, photoProblem } from './photoProblem';
 import { deleteLoggedMeal, discardPhoto, foodForCandidate, loadMeal, retryPhoto, saveDraft, saveEdit } from './service';
 import { useLog } from './store';
 
@@ -46,11 +47,12 @@ export function ReviewScreen({ navigation, route }: AppScreenProps<'Review'>) {
 
   if (draft) return <DraftView draft={draft} onDone={() => navigation.popToTop()} navigation={navigation} />;
   if (!photoId) return <Screen />;
-  return <PhotoStatus photoId={photoId} state={photo.data?.state ?? 'recognising'} navigation={navigation} />;
+  return <PhotoStatus photoId={photoId} state={photo.data?.state ?? 'recognising'}
+                      lastError={photo.data?.last_error ?? null} navigation={navigation} />;
 }
 
-function PhotoStatus({ photoId, state, navigation }: {
-  photoId: string; state: string; navigation: AppScreenProps<'Review'>['navigation'];
+function PhotoStatus({ photoId, state, lastError, navigation }: {
+  photoId: string; state: string; lastError: string | null; navigation: AppScreenProps<'Review'>['navigation'];
 }) {
   const { t } = useTranslation();
   const { spacing } = useTheme();
@@ -65,23 +67,33 @@ function PhotoStatus({ photoId, state, navigation }: {
     );
   }
   const waiting = state === 'waiting';
+  const problem = photoProblem(lastError);
+  // A waiting photo is offline or the server is busy; a failed one says why it can't be read.
+  const key = waiting
+    ? (problem === 'offline' ? 'waiting' : 'busy')
+    : problem === 'no_food' ? 'noFood' : problem === 'unclear' ? 'unclear' : 'failed';
+  const searchInstead = () => {
+    void discardPhoto(photoId);
+    navigation.replace('FoodSearch');
+  };
   return (
     <Screen style={{ justifyContent: 'center', gap: spacing.md }}>
-      <AppText variant="title" accessibilityRole="header">
-        {waiting ? t('log.review.waitingTitle') : t('log.review.failedTitle')}
-      </AppText>
-      <AppText variant="body" color="onSurfaceMuted">
-        {waiting ? t('log.review.waitingBody') : t('log.review.failedBody')}
-      </AppText>
+      <AppText variant="title" accessibilityRole="header">{t(`log.review.${key}Title`)}</AppText>
+      <AppText variant="body" color="onSurfaceMuted">{t(`log.review.${key}Body`)}</AppText>
       {waiting ? (
         <Button block label={t('log.review.done')} onPress={() => navigation.popToTop()} />
-      ) : (
+      ) : canRetry(problem) ? (
         <>
           <Button block label={t('log.review.retry')} onPress={() => void retryPhoto(photoId)} />
-          <Button block variant="secondary" label={t('log.review.searchInstead')} onPress={() => {
+          <Button block variant="secondary" label={t('log.review.searchInstead')} onPress={searchInstead} />
+        </>
+      ) : (
+        <>
+          <Button block label={t('log.review.retake')} onPress={() => {
             void discardPhoto(photoId);
-            navigation.replace('FoodSearch');
+            navigation.replace('Camera');
           }} />
+          <Button block variant="secondary" label={t('log.review.searchInstead')} onPress={searchInstead} />
         </>
       )}
     </Screen>

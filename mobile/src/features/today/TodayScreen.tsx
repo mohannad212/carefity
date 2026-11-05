@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { useActivePlan, useDay, useExerciseProgress } from '@/api/endpoints';
 import { AppText, Button, CalorieRing, MacroBar, Screen, SkeletonList } from '@/components';
 import { MEAL_TYPES, type MealType } from '@/features/log/draft';
+import { canRetry, photoProblem } from '@/features/log/photoProblem';
 import { usePendingMeals, usePhotos } from '@/features/log/hooks';
 import { discardPhoto, retryPhoto } from '@/features/log/service';
 import { useLog } from '@/features/log/store';
@@ -179,13 +180,21 @@ function SessionCard({ date, onResume }: { date: string; onResume: () => void })
 function PhotoCard({ photo, onReview }: { photo: QueuedPhoto; onReview: () => void }) {
   const { t } = useTranslation();
   const { colors, radii, spacing } = useTheme();
+  const problem = photoProblem(photo.last_error);
+  const message = photo.state === 'failed' && (problem === 'no_food' || problem === 'unclear')
+    ? t(`today.photo.${problem === 'no_food' ? 'noFood' : 'unclear'}`)
+    : photo.state === 'waiting' && problem !== 'offline'
+      ? t('today.photo.busy')
+      : t(`today.photo.${photo.state}`);
   return (
     <View style={{ gap: spacing.sm, padding: spacing.lg, borderRadius: radii.md, backgroundColor: colors.surface }}>
-      <AppText variant="body">{t(`today.photo.${photo.state}`)}</AppText>
+      <AppText variant="body">{message}</AppText>
       {photo.state === 'ready' ? <Button label={t('today.photo.review')} onPress={onReview} /> : null}
       {photo.state === 'failed' ? (
         <View style={[styles.row, { gap: spacing.sm }]}>
-          <Button variant="secondary" label={t('today.photo.retry')} onPress={() => void retryPhoto(photo.photo_id)} />
+          {canRetry(problem) ? (
+            <Button variant="secondary" label={t('today.photo.retry')} onPress={() => void retryPhoto(photo.photo_id)} />
+          ) : null}
           <Button variant="ghost" label={t('today.photo.discard')} onPress={() => void discardPhoto(photo.photo_id)} />
         </View>
       ) : null}
