@@ -92,6 +92,12 @@ CATALOGUE: dict[str, int] = {
     "PLAN_NOT_ACTIVATABLE": 409,
     "PLAN_VALIDATION_FAILED": 422,
     "UNDO_NOT_AVAILABLE": 409,
+    # Coach (M6)
+    "COACH_BUSY": 409,
+    "COACH_UNAVAILABLE": 503,
+    "COACHING_PAUSED": 403,
+    "MESSAGE_TOO_LONG": 422,
+    "PROPOSAL_NOT_PENDING": 409,
 }
 
 DEFAULT_MESSAGES: dict[str, str] = {
@@ -118,6 +124,11 @@ DEFAULT_MESSAGES: dict[str, str] = {
     "PLAN_NOT_ACTIVATABLE": "This plan can't be switched on any more.",
     "PLAN_VALIDATION_FAILED": "This plan doesn't pass our safety checks.",
     "UNDO_NOT_AVAILABLE": "These changes can't be undone any more.",
+    "COACH_BUSY": "Your coach is still answering your last message.",
+    "COACH_UNAVAILABLE": "Your coach is temporarily unavailable.",
+    "COACHING_PAUSED": "Coaching is paused for now.",
+    "MESSAGE_TOO_LONG": "That message is too long.",
+    "PROPOSAL_NOT_PENDING": "This suggestion can't be accepted any more.",
     "NUTRITION_SOURCE_UNAVAILABLE": "Nutrition data is temporarily unavailable.",
 }
 

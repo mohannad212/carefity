@@ -12,7 +12,9 @@ carries an `Idempotency-Key`, and a retry with the same key gets the **original*
 HOW IT WORKS
 ------------
 For `POST`, `PUT`, `PATCH` and `DELETE` under `/v1`, except `/v1/auth/*` (the user may not be
-signed in yet) and `/v1/webhooks/*` (providers dedupe with their own event ids):
+signed in yet), `/v1/webhooks/*` (providers dedupe with their own event ids) and
+`POST /v1/coach/messages`, which keeps its own key so a finished reply can be replayed as
+JSON (prd/02 §5.9):
 
 1. The key is required (`400 IDEMPOTENCY_KEY_REQUIRED`). The fingerprint is
    `sha256(method | path | canonical JSON body)`.
@@ -49,6 +51,9 @@ from app.identity.tokens import verify_access_token
 
 MUTATING = frozenset({b"POST", b"PUT", b"PATCH", b"DELETE"})
 EXEMPT_PREFIXES = ("/v1/auth/", "/v1/webhooks/")
+# The coach keeps its own key in tx1, so a resend of a finished reply returns the saved
+# reply as JSON and a failed one can be retried with the same key (app/coach/service.py).
+SELF_KEYED = frozenset({"/v1/coach/messages"})
 MAX_STORED_BODY = 64 * 1024
 IN_PROGRESS_RETRY_AFTER = "2"
 # A key left in progress this long belonged to a request whose process died; it's taken over.
@@ -116,6 +121,7 @@ class IdempotencyMiddleware:
             or scope["method"].encode() not in MUTATING
             or not path.startswith("/v1/")
             or path.startswith(EXEMPT_PREFIXES)
+            or (scope["method"] == "POST" and path in SELF_KEYED)
         ):
             await self.app(scope, receive, send)
             return
