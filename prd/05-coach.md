@@ -698,6 +698,32 @@ backend/content/safety/ · content/screenings/ · content/reviews/
   - **Unpriced models** (a server-side fallback we haven't priced yet) are charged at the
     dearest known rate, so the daily cost cap (§13.3) errs on the safe side.
 
+- **The chat service and its API (M6 S2, 2026-11-05).**
+  - **The route keeps its own idempotency key** in tx1 (the generic middleware skips it), so
+    a resend after the reply finished returns the saved reply as JSON without calling the
+    model (`02 §5.9`), and a resend after a failure **retries the same user message** with
+    the same key: "Tap to retry" never adds a second copy of the message.
+  - **The update rides in the user's turn.** A mid-conversation system message has to sit
+    just before an assistant turn (or be last), so an `<update>` (permanent) can't precede
+    the live context (turn-scoped). The update is a second text block in the new user turn,
+    marked as data; the live context is the `clear_at` system message after it.
+  - **A failed reply appends nothing to the transcript**, so the retry starts from the same
+    history; a reply cut off mid-stream is kept in the visible chat as `failed` with the text
+    that reached the phone.
+  - **When the 4 tool rounds are used up**, the last round's tool calls are answered with an
+    error result (`tool_round_limit`), so the transcript never ends on an unanswered
+    `tool_use`, which the API would reject next time.
+  - **A message's `created_at` is its UUIDv7's own time**, so feedback finds a message by id
+    with its partition known.
+  - **The daily cost cap reads `ops.my_ai_cost_since()`** (migration 0008): the API may only
+    insert into `ops.ai_usage_event`, which has no row-level security, so a function returns
+    just the request user's sum. Reaching the cap answers `429 QUOTA_EXHAUSTED` with
+    `reason: fair_use` for free and Pro alike.
+  - **Per-user prompt tokens (§4.5)** are the last call's prompt minus an estimate of the
+    shared prefix (system + tools, 4 characters a token).
+  - **Clearing the chat keeps epoch 0** (onboarding) and resets the summary; the next
+    message opens a fresh epoch with a new snapshot.
+
 ---
 
 ## DISCUSSION / DEFENSE QUESTIONS

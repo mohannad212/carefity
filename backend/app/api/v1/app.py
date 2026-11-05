@@ -26,6 +26,7 @@ from fastapi import FastAPI
 
 from app.api.v1 import (
     auth,
+    coach,
     foods,
     me,
     meals,
@@ -44,6 +45,8 @@ from app.api.v1.middleware import (
     UnhandledErrorMiddleware,
     UserRateLimitMiddleware,
 )
+from app.coach.model import ClaudeCoachModel, CoachModel
+from app.coach.tools.base import NoTools, Toolbox
 from app.config import settings
 from app.core.logging import RequestIdMiddleware
 from app.core.problems import install_problem_handlers
@@ -68,6 +71,7 @@ ROUTERS = (
     reviews.router,
     sync.router,
     recognitions.router,
+    coach.router,
 )
 
 
@@ -80,8 +84,15 @@ def install_v1(
     inference: InferenceClient | None = None,
     llm_fallback: FallbackClient | None = None,
     storage: Storage | None = None,
+    coach_model: CoachModel | None = None,
+    coach_tools: Toolbox | None = None,
 ) -> None:
     app.state.database = database
+    # None without an Anthropic key: the coach answers COACH_UNAVAILABLE and spends nothing.
+    app.state.coach_model = coach_model or (
+        ClaudeCoachModel() if settings.anthropic_api_key else None
+    )
+    app.state.coach_tools = coach_tools or NoTools()
     app.state.inference = inference or InferenceClient(httpx.Client())
     # None when no Anthropic key is configured: the fallback reports "unavailable".
     app.state.fallback = (
