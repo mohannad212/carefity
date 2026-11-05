@@ -147,12 +147,15 @@ export function ProfileScreen({ navigation }: AppScreenProps<'TrainingProfile'>)
           <Chips label={t('profileForm.location')} options={options(LOCATIONS, 'locations')} value={form.location}
                  onChange={(v) => set('location', v)} />
         </Field>
-        <Field label={t('profileForm.equipment')} help={t('profileForm.equipmentHelp')}>
-          {EQUIPMENT.map((e) => (
-            <Checkbox key={e} label={t(`profileForm.equipments.${e}`)} checked={form.equipment.includes(e)}
-                      onChange={(on) => set('equipment', on ? [...form.equipment, e] : form.equipment.filter((x) => x !== e))} />
-          ))}
-        </Field>
+        {/* A gym user gets every piece of equipment (engine/service.py), so the list only matters at home. */}
+        {form.location !== 'gym' && (
+          <Field label={t('profileForm.equipment')} help={t('profileForm.equipmentHelp')}>
+            {EQUIPMENT.map((e) => (
+              <Checkbox key={e} label={t(`profileForm.equipments.${e}`)} checked={form.equipment.includes(e)}
+                        onChange={(on) => set('equipment', on ? [...form.equipment, e] : form.equipment.filter((x) => x !== e))} />
+            ))}
+          </Field>
+        )}
         <Field label={t('profileForm.activity')}>
           <Chips label={t('profileForm.activity')} options={options(ACTIVITIES, 'activities')} value={form.activity}
                  onChange={(v) => set('activity', v)} />
