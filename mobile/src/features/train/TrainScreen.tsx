@@ -17,7 +17,7 @@ import type { TabScreenProps } from '@/navigation/types';
 import { useTheme } from '@/theme';
 
 import { useActiveWorkout, useDoneSessions } from './hooks';
-import { planErrorText } from './messages';
+import { planErrorText, targetNoteText } from './messages';
 import { buildPlan, nextSession } from './service';
 import { useTrain } from './store';
 import { useStartSession } from './useStart';
@@ -132,7 +132,10 @@ function Targets({ plan }: { plan: Plan }) {
       {tg.realistic_target_date ? (
         <AppText variant="caption" color="onSurfaceMuted">{t('train.targetDate', { date: formatDay(tg.realistic_target_date) })}</AppText>
       ) : null}
-      {tg.notes.map((n) => <AppText key={n} variant="caption" color="onSurfaceMuted">{n}</AppText>)}
+      {tg.notes.map((code) => {
+        const text = targetNoteText(t, code);
+        return text ? <AppText key={code} variant="caption" color="onSurfaceMuted">{text}</AppText> : null;
+      })}
     </View>
   );
 }
