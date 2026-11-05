@@ -222,6 +222,8 @@
     "sheetTitle": "Log",
     "photo": "Photo",
     "photoDetail": "Photograph your meal",
+    "library": "Choose from photos",
+    "libraryDetail": "Log a meal you already photographed",
     "searchDetail": "Find a food by name",
     "camera": {
       "shutter": "Take photo",
@@ -232,7 +234,9 @@
       "openSettings": "Open Settings",
       "denied": "Camera access is off for Carefity. Turn it on in Settings to log by photo.",
       "hint": "Fit the whole plate in the frame, from slightly above.",
-      "error": "The photo couldn't be taken. Try again."
+      "error": "The photo couldn't be taken. Try again.",
+      "library": "Choose from photos",
+      "libraryError": "That photo couldn't be opened. Try another one."
     },
     "review": {
       "title": "Your meal",

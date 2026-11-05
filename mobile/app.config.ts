@@ -26,7 +26,8 @@ const config: ExpoConfig = {
     permissions: ['CAMERA'],
   },
   // expo-notifications: the rest timer's local notification (prd/08 §4.3); no push yet (M6).
-  plugins: ['expo-secure-store', 'expo-sqlite', 'expo-localization', 'expo-notifications'],
+  plugins: ['expo-secure-store', 'expo-sqlite', 'expo-localization', 'expo-notifications',
+    ['expo-image-picker', { photosPermission: 'Carefity opens your photos so you can log a meal you already photographed.' }]],
 };
 
 export default config;

@@ -2,7 +2,7 @@
 // shows while the server's `barcode` switch is on. Quick add waits for a backend decision (a
 // meal item needs a food), Weight and Start workout for their milestones.
 import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 
@@ -10,7 +10,10 @@ import { useConfig } from '@/api/endpoints';
 import { AppText, Sheet } from '@/components';
 import { useTheme } from '@/theme';
 
+import { pickMealPhoto } from './pickPhoto';
 import { useLog } from './store';
+
+const SHEET_CLOSE_MS = 400;
 
 export function LogSheet() {
   const { t } = useTranslation();
@@ -23,10 +26,21 @@ export function LogSheet() {
     setOpen(false);
     navigation.navigate(route);
   };
+  // iOS won't present the picker while the sheet's modal is still sliding away, so it waits
+  // for the close animation first.
+  const pick = () => {
+    setOpen(false);
+    setTimeout(() => {
+      pickMealPhoto()
+        .then((photoId) => { if (photoId) navigation.navigate('Review', { draftId: photoId, photoId }); })
+        .catch(() => Alert.alert(t('log.camera.libraryError')));
+    }, SHEET_CLOSE_MS);
+  };
   return (
     <Sheet visible={open} title={t('log.sheetTitle')} onClose={() => setOpen(false)}>
       <View>
         <Option label={t('log.photo')} detail={t('log.photoDetail')} onPress={() => go('Camera')} testID="log-photo" first />
+        <Option label={t('log.library')} detail={t('log.libraryDetail')} onPress={pick} testID="log-library" />
         {barcode ? <Option label={t('log.barcodeOption')} detail={t('log.barcodeDetail')} onPress={() => go('Barcode')} testID="log-barcode" /> : null}
         <Option label={t('log.search')} detail={t('log.searchDetail')} onPress={() => go('FoodSearch')} testID="log-search" />
       </View>
