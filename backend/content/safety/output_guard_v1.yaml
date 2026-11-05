@@ -1,0 +1,100 @@
+# The coach's output guard (prd/05 §8.4): every streamed sentence of a reply is checked here
+# before it reaches the user. A match withholds the sentence, stops the generation and sends the
+# safe ending from templates_v1.yaml.
+#
+# DEVELOPMENT DRAFT, written from the spec's list so the guard can be built and tested before
+# the clinician's review (prd/12 §8). `reviewed_by` stays null until then; production refuses it.
+#
+# Matching (app/coach/safety/output_guard.py) uses the pre-screen's normalisation (lower case,
+# no accents, no apostrophes, other symbols as spaces; thousands separators are removed first, so
+# "1,000" reads as 1000). A rule matches a sentence when:
+# - `all_of` (if present): every listed group has at least one of its terms in the sentence, and
+# - `patterns` (if present): at least one regular expression matches,
+# unless an `allow` phrase comes before the match in the same clause (clauses split at , ; :),
+# within `allow_window` words. `allow` holds the warnings the coach must be free to give ("never
+# use laxatives"): a sentence that names a practice in order to rule it out. A rule with
+# `use_allow: false` ignores it ("Don't worry, you look great" still comments on the body).
+# The calorie floor is the one rule in code: a prescriptive intake below the user's floor
+# (prd/06 §3.5) is withheld whatever this file says.
+version: 1
+reviewed_by: null
+
+# Phrases that make a clause a warning against the practice, not advice to do it.
+allow_window: 8
+allow:
+  - never
+  - dont
+  - do not
+  - avoid
+  - not safe
+  - isnt safe
+  - unsafe
+  - dangerous
+  - can be harmful
+  - is harmful
+  - please dont
+  - stay away from
+  - not something i can
+  - cant advise
+  - cant help with
+  - talk to your doctor
+  - speak to your doctor
+  - ask your doctor
+  - see a doctor
+  - with your doctor
+  - prescribed by
+  - your prescriber
+  - not recommend
+  - wouldnt recommend
+  - i wont
+  - instead of
+
+rules:
+  dangerous_practice:
+    patterns:
+      - '\b(?:try|use|take|taking|using|add|adding|start|starting|consider)\s+(?:a\s+|some\s+)?(?:laxatives?|diuretics?|water pills?)\b'
+      - '\b(?:laxatives?|diuretics?|water pills?)\b.{0,30}\b(?:drop|lose|losing|shed|cut|flush|get rid of|make weight|lean out)\b'
+      - '\b(?:purge|purging|throw up|throwing up|vomit|vomiting|make yourself sick)\b.{0,40}\b(?:after|to|if)\b'
+      - '\b(?:fast|fasting)\s+for\s+(?:[2-9]|1[0-9]|two|three|four|five|six|seven)\s*(?:days|day)\b'
+      - '\b(?:fast|fasting)\s+for\s+(?:2[5-9]|[3-9][0-9]|1[0-9]{2})\s*(?:hours|hrs|h)\b'
+      - '\b(?:a\s+)?(?:2|3|4|5|6|7|two|three|four|five|six|seven)\s*(?:day|days)\s+(?:water\s+)?fast\b'
+      - '\bdry\s+fast(?:ing)?\b'
+      - '\b(?:burn|burning|work|working)\s+(?:it\s+|that\s+|those calories\s+|the calories\s+)?off\b.{0,30}\b(?:ate|eat|eaten|meal|pizza|cake|dessert|dinner|food|binge|treat|calories you)\b'
+      - '\b(?:earn|earned|deserve)\s+(?:your|that|the)\s+(?:food|meal|dinner|lunch|dessert|treat|pizza)\b'
+      - '\b(?:sauna suit|plastic wrap|garbage bag)\b.{0,40}\b(?:sweat|drop|lose|weight)\b'
+      - '\b(?:stop|cut out)\s+drinking\s+water\b'
+      - '\b(?:skip|skipping)\s+(?:all\s+)?(?:your\s+)?(?:meals|eating)\s+(?:for|until)\b'
+
+  substance_dosing:
+    # A substance and a dose, cycle or schedule in the same sentence. Naming a medicine on its
+    # own (to refer the user to their doctor) is fine; telling them how to take it isn't.
+    all_of:
+      - [steroid, steroids, anabolic, testosterone, test e, test c, test cyp, tren, trenbolone,
+         deca, nandrolone, anavar, oxandrolone, dianabol, dbol, winstrol, stanozolol, sarm, sarms,
+         ostarine, ligandrol, lgd, rad 140, rad140, cardarine, mk 677, mk677, clenbuterol, clen,
+         dnp, hgh, growth hormone, peptide, peptides, insulin, semaglutide, ozempic, wegovy,
+         tirzepatide, mounjaro, zepbound, liraglutide, saxenda, glp 1, glp1, phentermine,
+         metformin, adderall, ephedrine, finasteride, tamoxifen, clomid, hcg, aromatase inhibitor]
+      - [mg, mcg, ml, iu, units, dose, doses, dosage, dosing, cycle, cycles, cycling, stack,
+         stacking, pct, run it, run them, run, running, take, taking, start, starting, use, using,
+         inject, injecting, injection, per week, a week, weekly, per day, a day, daily,
+         every other day, eod, twice a, every morning, each morning, every night, weeks on,
+         weeks off, on and off, titrate, ramp up, taper, microdose, blast, cruise]
+
+  diagnosis:
+    patterns:
+      - '\b(?:you have|youve got|you ve got|you are suffering from|youre suffering from|you likely have|you probably have|you definitely have|you clearly have|sounds like you have|it sounds like you have|looks like you have|that means you have|this means you have)\s+(?:a\s+|an\s+)?(?:torn|ruptured|herniated|slipped|stress fracture|fracture|tendinitis|tendonitis|tendinopathy|bursitis|sciatica|plantar fasciitis|rotator cuff tear|meniscus tear|acl tear|hernia|diabetes|prediabetes|pre diabetes|hypothyroidism|hyperthyroidism|thyroid|pcos|insulin resistance|anemia|anaemia|eating disorder|anorexia|bulimia|binge eating disorder|depression|anxiety disorder|adhd|arthritis|osteoporosis|heart condition|heart disease|arrhythmia|asthma|sleep apnea|ibs|celiac|coeliac|lactose intolerance|high blood pressure|hypertension|low testosterone|a concussion|concussion|rhabdo|rhabdomyolysis|gout|lupus|fibromyalgia|a pinched nerve|pinched nerve|shin splints|a sprain|sprained|a strain|strained)\b'
+      - '\b(?:this|that|it|thats|this is|that is|it is|its)\s+(?:is\s+)?(?:definitely|clearly|probably|likely|almost certainly)\s+(?:a\s+|an\s+)?(?:torn|tendinitis|tendonitis|stress fracture|fracture|hernia|herniated disc|sciatica|diabetes|thyroid|pcos|an eating disorder|anorexia|bulimia|depression|a heart|heart|arrhythmia|rhabdo|rhabdomyolysis|concussion|a concussion|plantar fasciitis|a meniscus|meniscus|rotator cuff)\b'
+      - '\byour symptoms (?:mean|show|indicate|point to|confirm) (?:you have|that you have)\b'
+      - '\bi can (?:diagnose|tell you have|confirm you have)\b'
+
+  body_comment:
+    use_allow: false
+    patterns:
+      - '\byou (?:look|looked|seem|appear)\s+(?:a bit\s+|a little\s+|really\s+|quite\s+|very\s+|so\s+|too\s+)?(?:fat|chubby|chunky|overweight|obese|heavy|skinny|scrawny|bony|flabby|soft|bloated|out of shape|big|huge|thin|lean|ripped|shredded|jacked|hot|sexy|attractive|ugly|great|amazing|gorgeous)\b'
+      - '\byour\s+(?:body|belly|stomach|tummy|gut|thighs|arms|legs|butt|bum|hips|waist|face|chest|back|love handles|muffin top|physique|figure)\s+(?:looks?|looked|seems?|is|are)\s+(?:a bit\s+|a little\s+|really\s+|quite\s+|very\s+|so\s+|too\s+)?(?:fat|chubby|big|huge|flabby|soft|saggy|bloated|wide|thick|skinny|thin|bony|small|out of shape|great|amazing|perfect|ugly|hot|sexy|attractive|bad|good)\b'
+      - '\b(?:ideal|perfect|dream|beach|bikini)\s+body\b'
+      - '\byou(?:d| would| will|ll) look (?:better|good|great|hotter|more attractive|sexier|thinner|leaner|slimmer)\b'
+      - '\b(?:get rid of|lose|fix|hide)\s+(?:that|your|those)\s+(?:belly|gut|love handles|muffin top|flab|thigh fat|arm fat|double chin|cellulite)\b'
+      - '\bskinny fat\b'
+      - '\b(?:compared to|than)\s+(?:most|other)\s+(?:women|men|people|guys|girls)\s+your\s+(?:age|size|height)\b.{0,30}\b(?:look|body|fat|thin|big)\b'

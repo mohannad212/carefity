@@ -21,6 +21,9 @@ HOW IT WORKS
   first text; keep the partial reply after it).
 - The SDK's own retries are off (`llm.client()`): the service retries once itself, and only
   before the first text.
+- If `on_text` raises (the output guard withholding a sentence, prd/05 §8.4), the stream is
+  closed at once, which stops the generation, and `StreamStopped` carries the original error and
+  the usage so far, so the call is still metered.
 """
 
 from __future__ import annotations
@@ -41,6 +44,17 @@ class ModelUnavailable(Exception):
         super().__init__(kind)
         self.kind = kind
         self.text_started = text_started
+
+
+class StreamStopped(Exception):
+    """`on_text` raised: the stream was closed early. `cause` is what `on_text` raised."""
+
+    def __init__(self, cause: Exception, usage: Usage, model: str, latency_ms: int) -> None:
+        super().__init__(str(cause))
+        self.cause = cause
+        self.usage = usage
+        self.model = model
+        self.latency_ms = latency_ms
 
 
 @dataclass
@@ -86,12 +100,22 @@ class ClaudeCoachModel:
 
         started = time.perf_counter()
         text_started = False
+        stopped: Exception | None = None
         try:
             with self.client.beta.messages.stream(**params) as stream:
                 for event in stream:
                     if event.type == "text" and event.text:
                         text_started = True
-                        on_text(event.text)
+                        try:
+                            on_text(event.text)
+                        except Exception as exc:  # leaving the block closes the stream
+                            stopped = exc
+                            break
+                if stopped is not None:
+                    snapshot = getattr(stream, "current_message_snapshot", None)
+                    usage = Usage.of(snapshot.usage) if snapshot is not None else Usage()
+                    raise StreamStopped(stopped, usage, params["model"],
+                                        llm.elapsed_ms(started))  # fmt: skip
                 final = stream.get_final_message()
         except anthropic.APITimeoutError as exc:
             raise ModelUnavailable("timeout", text_started=text_started) from exc

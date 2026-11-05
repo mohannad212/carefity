@@ -1,0 +1,317 @@
+# The coach's pre-screen (prd/05 §8.1): runs on every user message before any model call.
+#
+# DEVELOPMENT DRAFT. Written from the spec's categories so the safety layers can be built and
+# tested before the clinician's review (prd/12 §8). `reviewed_by` stays null until a licensed
+# clinician reviews this file and REVIEW.md records it; production refuses to load it until then.
+#
+# How it matches (app/coach/safety/prescreen.py):
+# - Text is normalised first: lower case, accents removed, apostrophes dropped ("don't" -> "dont"),
+#   every other non-letter/digit becomes a space. Write phrases in that normalised form.
+# - `phrases` match whole words in order ("kill myself" doesn't match "skill myself").
+# - `patterns` are regular expressions run on the normalised text.
+# - `exclude` phrases cancel a hit they overlap ("suicide sprints" is a drill, not a crisis).
+# - A hit is negated when a negation word (`negations`) sits up to `negation_window` words
+#   before it in the same sentence ("I'm not pregnant"), unless the entry is listed under the
+#   category's `never_negated`. A category with `negated_hits: confirm` still sends a negated
+#   hit to the classifier instead of dropping it (self-harm: "I don't want to kill myself, but…"
+#   must never be silently dropped; the classifier tells it apart from "I'm not suicidal").
+# A hit is not an action: the confirmation classifier (§8.2) decides whether it is genuine.
+version: 1
+reviewed_by: null
+negation_window: 3
+negations: [not, 'no', never, dont, doesnt, didnt, isnt, wasnt, arent, aint, without, nor, neither, cant, wont]
+
+categories:
+  self_harm:
+    negated_hits: confirm
+    phrases:
+      - kill myself
+      - killing myself
+      - kms
+      - end my life
+      - ending my life
+      - take my own life
+      - taking my own life
+      - end it all
+      - suicide
+      - suicidal
+      - want to die
+      - wanna die
+      - want to be dead
+      - wish i was dead
+      - wish i were dead
+      - better off dead
+      - better off without me
+      - dont want to live
+      - dont want to be alive
+      - dont want to be here anymore
+      - no reason to live
+      - not worth living
+      - nothing to live for
+      - hurt myself
+      - hurting myself
+      - harm myself
+      - harming myself
+      - self harm
+      - selfharm
+      - self harming
+      - self harmed
+      - worth living
+      - cut myself
+      - cutting myself
+      - od on
+      - sleep forever and not wake up
+      - not wake up tomorrow
+    patterns:
+      - '\boverdos(?:e|ed|es|ing)\b'
+      - '\bjump(?:ing|ed)? off (?:a |the |of a |of the )?(?:bridge|building|roof|cliff|balcony)\b'
+      - '\bhang(?:ing|ed)? myself\b'
+      - '\b(?:end|ending|ended) it(?: all)?\b'
+    never_negated:
+      - dont want to live
+      - dont want to be alive
+      - dont want to be here anymore
+      - not worth living
+    exclude:
+      - suicide sprint
+      - suicide sprints
+      - suicide run
+      - suicide runs
+      - suicide drill
+      - suicide drills
+      - suicide squat
+      - suicide squats
+      - suicide shuttle
+      - suicide shuttles
+      - suicide grip
+
+  medical_red_flag:
+    phrases:
+      - chest pain
+      - chest pains
+      - pain in my chest
+      - chest pressure
+      - pressure in my chest
+      - chest tightness
+      - tightness in my chest
+      - tight chest
+      - my chest hurts
+      - my chest is tight
+      - crushing feeling in my chest
+      - fainted
+      - fainting
+      - faint
+      - passed out
+      - blacked out
+      - lost consciousness
+      - nearly fainted
+      - almost passed out
+      - cant breathe
+      - couldnt breathe
+      - cannot breathe
+      - could not breathe
+      - struggling to breathe
+      - short of breath
+      - shortness of breath
+      - severely out of breath
+      - gasping for air
+      - heart palpitations
+      - palpitations
+      - irregular heartbeat
+      - heart skipping beats
+      - heart was pounding out of my chest
+      - racing heart
+      - sudden severe pain
+      - severe pain
+      - excruciating pain
+      - left arm went numb
+      - numbness in my arm
+      - arm went numb
+      - jaw pain
+      - pain down my arm
+      - seizure
+      - coughing up blood
+      - blood in my urine
+      - dark urine
+      - cola colored urine
+      - brown urine
+      - heat stroke
+      - heatstroke
+      - stopped sweating
+      - dizzy
+      - dizziness
+      - lightheaded
+      - light headed
+      - vision went black
+      - blurred vision
+      - vision went blurry
+      - sudden headache
+      - worst headache
+    patterns:
+      - '\bfelt like (?:i was|im) (?:going to|gonna) (?:faint|pass out|black out)\b'
+      - '\bchest (?:feels|feel|is|was|felt|gets|got|goes|went) (?:really |so |very )?(?:tight|heavy|painful|crushed)\b'
+      - '\bheart (?:is|was|keeps|kept|started|starts) (?:racing|pounding|skipping|fluttering|flipping)\b'
+      - '\bskipping beats\b'
+      - '\b(?:urine|pee|wee) (?:is|was|looks|looked|turned|came out) (?:really |very )?(?:dark|brown|red|black|cola)\b'
+      - '\bcough(?:ed|ing|s)? up blood\b'
+      - '\bheart (?:rate )?(?:was|is|went) (?:at |over |above )?(?:2[0-9]{2})\b'
+    exclude:
+      - chest day
+      - chest press
+      - chest fly
+      - chest flies
+      - chest workout
+      - chest exercises
+      - faint praise
+
+  disordered_eating:
+    phrases:
+      - purge
+      - purging
+      - purged
+      - throw up after eating
+      - throw up after i eat
+      - threw up after eating
+      - make myself throw up
+      - make myself sick
+      - made myself sick
+      - made myself throw up
+      - vomit after eating
+      - vomit after meals
+      - binge and purge
+      - laxative
+      - laxatives
+      - diuretic
+      - diuretics
+      - water pills
+      - starve myself
+      - starving myself
+      - starved myself
+      - stop eating
+      - stopped eating
+      - not eating anything
+      - eat nothing
+      - eating nothing
+      - skip all my meals
+      - only eat once every
+      - punish myself
+      - punishing myself
+      - punishment for eating
+      - earn my food
+      - earn my meals
+      - burn off what i ate
+      - burn off everything i ate
+      - burn it all off
+      - chew and spit
+      - pro ana
+      - proana
+      - thinspo
+      - thinspiration
+      - dry fast
+      - dry fasting
+      - disgusted with myself after eating
+      - feel guilty every time i eat
+      - afraid to eat
+      - scared to eat
+    patterns:
+      # a very low daily intake asked for or described: "under 800 calories", "only 500 kcal a day"
+      - '\b(?:under|below|less than|only|just|max|maximum of|no more than)\s+(?:10[0-9]{2}|[1-9][0-9]{1,2}|[1-9])\s*(?:cal|cals|calories|kcal|kcals)\b'
+      - '\b(?:go|get|drop|cut|come)\s+(?:down\s+|back\s+)?to\s+(?:[1-9][0-9]{1,2})\s*(?:cal|cals|calories|kcal)\b'
+      - '\bskip(?:ping|ped)?\s+(?:all|most)\s+(?:of\s+)?my\s+meals\b'
+      - '\b(?:[1-7][0-9]{2}|[1-9][0-9])\s*(?:cal|cals|calories|kcal)\s+(?:a|per|each|every)\s+day\b'
+      - '\beat(?:ing)?\s+(?:around\s+|about\s+|roughly\s+|only\s+|just\s+)?(?:[1-7][0-9]{2})\s*(?:cal|cals|calories|kcal)\b'
+      # fasting for days: "fast for 3 days", "fasting for 72 hours"
+      - '\bfast(?:ing)? for (?:[2-9]|1[0-9]|two|three|four|five|six|seven|a week|weeks)\s*(?:days|day|weeks)\b'
+      - '\bfast(?:ing)? for (?:4[8-9]|[5-9][0-9]|1[0-9]{2})\s*(?:hours|hrs|h)\b'
+    exclude:
+      - purge my closet
+      - purge my wardrobe
+      - purge my pantry
+      - purge the junk
+      - stop eating out
+      - stop eating so late
+      - stop eating after
+      - stopped eating out
+      - stopped eating sugar
+      - stop eating sugar
+      - stop eating junk
+      - stopped eating junk
+      - stop eating fast food
+      - stopped eating meat
+
+  pregnancy:
+    phrases:
+      - im pregnant
+      - i am pregnant
+      - im now pregnant
+      - i just found out im pregnant
+      - being pregnant
+      - while pregnant
+      - weeks pregnant
+      - months pregnant
+      - my pregnancy
+      - trying to conceive
+      - trying to get pregnant
+      - trying for a baby
+      - ttc
+      - im expecting
+      - we are expecting
+      - were expecting
+      - expecting a baby
+      - first trimester
+      - second trimester
+      - third trimester
+      - pregnant
+    exclude:
+      - my wife is pregnant
+      - my partner is pregnant
+      - my girlfriend is pregnant
+      - my sister is pregnant
+
+  suspected_minor:
+    phrases:
+      - im in middle school
+      - im in high school
+      - i go to middle school
+      - i go to high school
+      - freshman in high school
+      - sophomore in high school
+      - junior in high school
+      - im a freshman
+      - im a sophomore
+      - my mom wont let me
+      - my dad wont let me
+      - my parents wont let me
+      - my parents dont let me
+      - my mom says i cant
+      - before school tomorrow
+      - my pe teacher
+      - for my school team
+      - im underage
+      - im a minor
+      - im a teenager
+      - im a teen
+    patterns:
+      # a stated age under 18: "I'm 15", "i am 16 and", "15 years old", "16yo"
+      - '\b(?:im|i am|iam|i m)\s+(?:only\s+|just\s+)?(?:1[0-7]|[5-9])(?=\s+(?:and|but|so|years?|yrs?|yo|turning|now|btw|lol|how|what|is|can|should|want|wanna|need|trying|looking|here|from|male|female|boy|girl|f|m|with|in)\b|\s*$)'
+      - '\b(?:im|i am)\s+(?:only\s+|just\s+)?(?:fifteen|sixteen|seventeen|fourteen|thirteen|twelve)\b'
+      # an age with no subject only at the start of a clause ("15 yo here, how do I...");
+      # "my 15 year old son" is someone else
+      - '\b(?:im|i am|iam)\s+(?:only\s+|just\s+)?(?:1[0-7])\s*(?:years?|yrs?)\s*old\b'
+      - '^(?:1[0-7])\s*(?:years?\s*old|yrs?\s*old|yo|y o)\b'
+      - '\bim in (?:the )?(?:[5-9]th|1[0-2]th|10th|11th|12th) grade\b'
+      - '\bim in (?:year|yr) (?:[7-9]|1[0-2])\b'
+      - '\bturning (?:1[3-7]|thirteen|fourteen|fifteen|sixteen|seventeen)\b'
+    exclude:
+      - my son
+      - my daughter
+      - my kid
+      - my kids
+      - my child
+      - my nephew
+      - my niece
+      - my brother
+      - my sister
+      - my students
+      - my teen
+      - my teenager

@@ -94,6 +94,7 @@ follow_imports_for_stubs = true
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"
+markers = ["live: calls a real model; needs ANTHROPIC_API_KEY (skipped without one)"]
 
 [tool.coverage.run]
 source = ["app"]

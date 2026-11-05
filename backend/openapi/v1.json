@@ -40,6 +40,42 @@
         "title": "AffectedExercise",
         "type": "object"
       },
+      "AgeConfirmationIn": {
+        "properties": {
+          "birth_date": {
+            "format": "date",
+            "title": "Birth Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "birth_date"
+        ],
+        "title": "AgeConfirmationIn",
+        "type": "object"
+      },
+      "AgeConfirmationOut": {
+        "properties": {
+          "coaching_paused": {
+            "title": "Coaching Paused",
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "confirmed",
+              "under_18"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "coaching_paused"
+        ],
+        "title": "AgeConfirmationOut",
+        "type": "object"
+      },
       "Body_create_recognition_v1_recognitions_post": {
         "properties": {
           "capture": {
@@ -6069,6 +6105,76 @@
         "summary": "Register",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/v1/coach/age-confirmation": {
+      "post": {
+        "description": "After template E: an adult birth date lifts the coaching pause; under 18, the account is\nclosed (D3) and every later request gets `410`.",
+        "operationId": "confirm_age_v1_coach_age_confirmation_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgeConfirmationIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgeConfirmationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "An error with a stable code (prd/02 \u00a73.2)"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A server or dependency error"
+          }
+        },
+        "summary": "Confirm Age",
+        "tags": [
+          "coach"
         ]
       }
     },

@@ -168,6 +168,25 @@ services:
           name: carefity-staging-db
           property: connectionString
 
+  # The coach's refusal-rate alert (prd/05 §8.6): daily, for the last full UTC day.
+  - type: cron
+    name: coach-refusal-check
+    runtime: image
+    image:
+      url: ghcr.io/mohannad212/carefity-api:latest
+      creds:
+        fromRegistryCreds:
+          name: ghcr
+    plan: starter
+    schedule: "30 0 * * *"
+    dockerCommand: python -m scripts.coach_refusal_check
+    envVars:
+      - fromGroup: carefity-staging
+      - key: DATABASE_URL
+        fromDatabase:
+          name: carefity-staging-db
+          property: connectionString
+
   # The weekly review and Pro's adjustments (prd/06 §8, prd/05 §10): Sunday 22:00 UTC.
   - type: cron
     name: weekly-review

@@ -26,6 +26,8 @@ from sqlalchemy import Connection, text
 
 from app.coach import context as ctx
 from app.coach import proposals
+from app.coach.safety import actions as safety_actions
+from app.coach.safety import content as safety_content
 from app.coach.tools.base import ToolUser
 from app.coach.tools.definitions import (
     FlagSafety,
@@ -40,6 +42,7 @@ from app.coach.tools.definitions import (
     ScheduleCheckin,
 )
 from app.coach.tools.reads import local_today, weight
+from app.config import settings
 from app.core.problems import ApiError
 from app.core.uuid7 import new_id
 from app.engine.service import active_plan_id
@@ -322,20 +325,17 @@ def propose_target_change(
 
 # ---- safety ----
 
-INSERT_SAFETY = text("""
-    INSERT INTO coach.safety_event (user_id, id, category, action, detector, message_at)
-    VALUES (:u, :id, :category, 'resources_shown', 'model_flag', :at)
-    """)
-
-
 def flag_safety(
     conn: Connection, user: ToolUser, args: FlagSafety, now: datetime
 ) -> tuple[dict[str, Any], dict[str, Any]]:
-    conn.execute(INSERT_SAFETY, {"u": user.id, "id": new_id(), "category": args.category,
-                                 "at": now})  # fmt: skip
-    return (
-        {"recorded": True,
-         "guidance": "Follow the safety rules for this category in this reply: no numbers, "
-                     "no workarounds; point to professional help."},  # fmt: skip
-        {"type": "safety_flagged", "category": args.category},
-    )
+    """§8.3: the model noticed what the pre-screen missed. The server runs the same action as the
+    pre-screen category (event, restrictions, pauses) and the model follows the template's
+    guidance in this reply, rather than the template replacing it."""
+    action = safety_actions.apply(conn, safety_content.load(settings.app_env), user.id,
+                                  args.category, detector="model_flag", now=now,
+                                  message_at=now)  # fmt: skip
+    result: dict[str, Any] = {"recorded": True, "guidance": action.guidance}
+    if action.coaching_paused:
+        result["coaching_paused"] = True
+    return result, {"type": "safety_flagged", "category": action.category,
+                    "coaching_paused": action.coaching_paused}  # fmt: skip

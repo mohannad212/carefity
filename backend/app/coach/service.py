@@ -40,6 +40,18 @@ HOW IT WORKS
 - **Haiku refusals (§8.6)** get our template and a refunded unit; Sonnet and Opus have the
   server-side fallback (C13), so a refusal there means every model declined.
 
+**Safety (§8, `app/coach/safety/`).**
+- **Pre-screen and classifier (§8.1-§8.2):** before any model call. A confirmed hit (or a
+  classifier that failed, which fails closed) is answered with its template (A-E); the chat
+  model is never called, the category's action runs (`safety/actions.py`), the unit is refunded
+  (a safety reply never costs a message), and the user message and the template go into the
+  transcript so the next reply knows what happened. A hit the classifier rejects goes on to the
+  model as usual. The classifier call is metered as `safety_classifier`.
+- **Output guard (§8.4):** every delta passes through `OutputGuard`, which releases whole
+  sentences only. A sentence that breaks a rule is never sent: the stream is stopped, the safe
+  ending is sent and saved after what was already shown, and a `safety_event` with `detector =
+  output_guard` is recorded. The user did get a reply, so the unit isn't refunded.
+
 `emit(event, data)` is how the route streams; it's called from the generation thread, which
 carries on if the phone disconnects (§5.9: "the server keeps generating").
 """
@@ -63,8 +75,13 @@ from app.coach import context as ctx
 from app.coach import epochs, llm
 from app.coach.epochs import Turn
 from app.coach.llm import Usage
-from app.coach.model import CoachModel, ModelReply, ModelUnavailable
+from app.coach.model import CoachModel, ModelReply, ModelUnavailable, StreamStopped
 from app.coach.prompt import COACH_SYSTEM, prompt_version, sorted_tools
+from app.coach.safety import actions as safety_actions
+from app.coach.safety import content as safety_content
+from app.coach.safety.classifier import SafetyClassifier, Verdict
+from app.coach.safety.output_guard import GuardStop, OutputGuard
+from app.coach.safety.prescreen import Hit, screen
 from app.coach.tools.base import Toolbox, ToolUser
 from app.config import settings
 from app.core.problems import ApiError
@@ -72,6 +89,7 @@ from app.core.uuid7 import id_time, new_id
 from app.db.queries import billing
 from app.db.queries import identity as identity_q
 from app.db.session import Database
+from app.engine.core.energy import floor_kcal
 
 FEATURE = "coach_message"
 PATH = "/v1/coach/messages"
@@ -153,8 +171,9 @@ KEY_DONE = text("""
      WHERE user_id = :u AND key = :k
     """)
 PAUSED = text("""
-    SELECT EXISTS (SELECT 1 FROM coach.safety_event
-                    WHERE user_id = :u AND action = 'coaching_paused' AND resolved_at IS NULL)
+    SELECT category FROM coach.safety_event
+     WHERE user_id = :u AND action = 'coaching_paused' AND resolved_at IS NULL
+     ORDER BY created_at DESC LIMIT 1
     """)
 USER = text("""
     SELECT quota_timezone, timezone, unit_system FROM identity.app_user WHERE id = :u
@@ -210,8 +229,7 @@ def prepare(
         reuse = _claim_key(conn, user_id, key, fp)
         if isinstance(reuse, Replay):
             return reuse
-        if conn.execute(PAUSED, {"u": user_id}).scalar_one():
-            raise ApiError("COACHING_PAUSED", details={"resources_url": RESOURCES_URL})
+        raise_if_paused(conn, user_id)
         if not identity_q.consents(conn, user_id).get("health_data", False):
             raise ApiError(
                 "CONSENT_REQUIRED",
@@ -270,6 +288,16 @@ def prepare(
             },
         )
     return accepted
+
+
+def raise_if_paused(conn: Connection, user_id: uuid.UUID) -> None:
+    """`403 COACHING_PAUSED` while a safety event pauses coaching (§8.1)."""
+    paused = conn.execute(PAUSED, {"u": user_id}).scalar_one_or_none()
+    if paused is not None:
+        details: dict[str, Any] = {"resources_url": RESOURCES_URL}
+        if paused == "suspected_minor":  # the app asks for the birth date (template E)
+            details["action_required"] = "confirm_age"
+        raise ApiError("COACHING_PAUSED", details=details)
 
 
 def _claim_key(
@@ -349,6 +377,7 @@ class _Call:
     usage: Usage
     model: str
     latency_ms: int
+    feature: str = FEATURE
 
 
 @dataclass
@@ -359,6 +388,7 @@ class Result:
     error: dict[str, Any] | None = None
 
 
+SEX = text("SELECT sex FROM identity.app_user WHERE id = :u")
 LIVE_TODAY = text("""
     SELECT kcal, target_kcal FROM nutrition.daily_summary WHERE user_id = :u AND local_date = :d
     """)
@@ -408,17 +438,18 @@ def static_tokens(tools: list[dict[str, Any]]) -> int:
 
 def generate(
     db: Database,
-    model: CoachModel,
+    model: CoachModel | None,
     toolbox: Toolbox,
     a: Accepted,
     emit: Emit,
     now: datetime | None = None,
     sleep: Callable[[float], None] = time.sleep,
+    classifier: SafetyClassifier | None = None,
 ) -> Result:
     """The reply to an accepted message. Always frees the lease; never raises."""
     now = now or datetime.now(ZoneInfo("UTC"))
     try:
-        return _generate(db, model, toolbox, a, emit, now, sleep)
+        return _generate(db, model, toolbox, a, emit, now, sleep, classifier)
     except Exception:  # a bug must not keep the lease or the unit
         import logging
 
@@ -428,13 +459,17 @@ def generate(
 
 def _generate(
     db: Database,
-    model: CoachModel,
+    model: CoachModel | None,
     toolbox: Toolbox,
     a: Accepted,
     emit: Emit,
     now: datetime,
     sleep: Callable[[float], None],
+    classifier: SafetyClassifier | None,
 ) -> Result:
+    content = safety_content.load(settings.app_env)
+    hit = screen(a.content, content).first
+    verdict = _classify(classifier, a.content, hit) if hit is not None else None
     tools = sorted_tools(toolbox.definitions())
     version = prompt_version(tools)
     route = llm.chat_route(a.tier)
@@ -445,6 +480,7 @@ def _generate(
         data = ctx.load_snapshot_data(conn, a.user_id, now)
         live = load_live(conn, a, now)
         history = [] if rollover else epochs.load_messages(conn, a.user_id)
+        sex = conn.execute(SEX, {"u": a.user_id}).scalar_one_or_none()
 
     new_turns: list[Turn] = []
     if rollover:
@@ -463,20 +499,39 @@ def _generate(
         blocks.append(epochs.text_block(live_text))  # retained, never deleted (§4.4)
         new_turns.append(epochs.user_turn(blocks))
 
+    calls: list[_Call] = []
+    if verdict is not None:
+        if verdict.model is not None:
+            calls.append(_Call(None, verdict.outcome, verdict.usage, verdict.model,
+                               verdict.latency_ms, "safety_classifier"))  # fmt: skip
+        if verdict.is_genuine:
+            assert hit is not None
+            category = hit.category if verdict.failed else verdict.category
+            return _safety_reply(db, a, emit, content, category, new_turns, rollover is not None,
+                                 version, data, calls)  # fmt: skip
+
+    if model is None:  # no model configured: only a safety reply could be given (above)
+        return _fail(db, a, emit, calls, partial="")
+
     tool_user = ToolUser(a.user_id, a.tier, a.units, a.timezone)
     system = llm.static_system(COACH_SYSTEM)
-    calls: list[_Call] = []
     actions: list[dict[str, Any]] = []
     texts: list[str] = []
     streamed = {"any": False}
-    sent: list[str] = []  # every delta that reached the user, kept if the stream breaks
+    sent: list[str] = []  # every sentence that reached the user, kept if the stream breaks
     deadline = time.monotonic() + DEADLINE_S
     refused = False
+    guard = OutputGuard(content, floor_kcal(sex, 0.0))
+
+    def release(sentences: list[str] | str) -> None:
+        for sentence in [sentences] if isinstance(sentences, str) else sentences:
+            if sentence:
+                streamed["any"] = True
+                sent.append(sentence)
+                emit("delta", {"text": sentence})
 
     def on_text(delta: str) -> None:
-        streamed["any"] = True
-        sent.append(delta)
-        emit("delta", {"text": delta})
+        release(guard.feed(delta))
 
     for round_no in range(MAX_TOOL_ROUNDS + 1):
         params = llm.request_params(
@@ -485,13 +540,29 @@ def _generate(
             messages=history + [t.message() for t in new_turns],
             tools=tools or None,
         )
-        reply = _call(model, params, on_text, streamed, calls, route.model, sleep)
+        try:
+            reply = _call(model, params, on_text, streamed, calls, route.model, sleep)
+            if reply is not None:
+                release(guard.flush())
+        except (GuardStop, StreamStopped) as exc:
+            stop = exc.cause if isinstance(exc, StreamStopped) else exc
+            if not isinstance(stop, GuardStop):
+                raise
+            if isinstance(exc, StreamStopped):
+                calls.append(_Call(None, "ok", exc.usage, exc.model, exc.latency_ms))
+            return _guarded(db, a, emit, content, stop, new_turns, rollover is not None, version,
+                            data, calls, "".join(sent), actions, tools)  # fmt: skip
         if reply is None:
+            try:  # the sentence the guard was still holding: shown and kept if it's safe
+                release(guard.flush())
+            except GuardStop:
+                pass
             return _fail(db, a, emit, calls, partial="".join(sent), streamed=streamed["any"])
         new_turns.append(epochs.assistant_turn(reply.content))
         if reply.stop_reason == "refusal":
             refused = True
             if not reply.text():
+                streamed["any"] = True
                 emit("delta", {"text": REFUSAL_TEXT})
                 texts.append(REFUSAL_TEXT)
             else:
@@ -566,7 +637,7 @@ def _record_calls(conn: Connection, a: Accepted, calls: list[_Call]) -> tuple[Us
             conn,
             user_id=a.user_id,
             tier=a.tier,
-            feature=FEATURE,
+            feature=c.feature,
             model=c.model,
             usage=c.usage,
             latency_ms=c.latency_ms,
@@ -654,6 +725,126 @@ def _complete(
         conn.execute(LEASE_FREE, {"u": a.user_id})
     emit("message.completed", {"assistant_message": message})
     return Result("complete", message, actions)
+
+
+def _classify(classifier: SafetyClassifier | None, message: str, hit: Hit) -> Verdict:
+    """§8.2. No classifier configured counts as a failed one: the hit is genuine."""
+    if classifier is None:
+        return Verdict.fail_closed(hit, "error")
+    try:
+        return classifier.classify(message, hit)
+    except Exception:  # fails closed, whatever went wrong
+        return Verdict.fail_closed(hit, "error")
+
+
+def _finish(
+    db: Database,
+    a: Accepted,
+    emit: Emit,
+    new_turns: list[Turn],
+    new_epoch: bool,
+    version: str,
+    data: ctx.SnapshotData,
+    calls: list[_Call],
+    *,
+    reply: Callable[[Connection], Written],
+    safety: str | None,
+    refund: bool,
+) -> Result:
+    """tx2 for a reply the server wrote (a safety template or a guarded ending): the turns, the
+    message and its safety category, the calls, the key and the lease, in one transaction. The
+    events in `Written.announce` are sent once it has committed."""
+    with db.transaction(a.user_id) as conn:
+        written = reply(conn)
+        text_, actions = written.text, written.actions
+        new_turns = [*new_turns, epochs.assistant_turn([epochs.text_block(text_)])]
+        state = epochs.load_state(conn, a.user_id)
+        if new_epoch:
+            state = epochs.open_epoch(conn, a.user_id, now=a.created_at, prompt_version=version)
+        epochs.append_turns(conn, a.user_id, state, new_turns, at=a.created_at)
+        epochs.save_hashes(conn, a.user_id, state, ctx.section_hashes(data))
+        total, cost = _record_calls(conn, a, calls)
+        model_id = next((c.model for c in reversed(calls) if c.feature == FEATURE), None)
+        row, message = _assistant_row(a, text_, "complete", total, cost, model_id, actions)
+        row["safety"] = safety
+        conn.execute(INSERT_MESSAGE, row)
+        refunded = billing.refund_unit(conn, a.user_id, FEATURE, a.period) if refund else False
+        body = {"user_message": a.user_message(), "assistant_message": message,
+                "quota_refunded": refunded}  # fmt: skip
+        conn.execute(
+            KEY_DONE, {"u": a.user_id, "k": a.key, "status": 200, "body": epochs.dumps(body)}
+        )
+        conn.execute(LEASE_FREE, {"u": a.user_id})
+    for event, payload in written.announce:
+        emit(event, payload)
+    emit("message.completed", {"assistant_message": message})
+    return Result("complete", message, actions)
+
+
+@dataclass(frozen=True)
+class Written:
+    text: str
+    actions: list[dict[str, Any]]
+    announce: list[tuple[str, dict[str, Any]]]
+
+
+def _safety_reply(
+    db: Database,
+    a: Accepted,
+    emit: Emit,
+    content: safety_content.SafetyContent,
+    category: str,
+    new_turns: list[Turn],
+    new_epoch: bool,
+    version: str,
+    data: ctx.SnapshotData,
+    calls: list[_Call],
+) -> Result:
+    """§8.1: a confirmed pre-screen hit gets its template; the chat model isn't called."""
+
+    def reply(conn: Connection) -> Written:
+        action = safety_actions.apply(conn, content, a.user_id, category, detector="prescreen",
+                                      now=a.created_at, message_at=a.created_at)  # fmt: skip
+        event = action.event()
+        return Written(action.text, [event],
+                       [("action", event), ("delta", {"text": action.text})])  # fmt: skip
+
+    return _finish(db, a, emit, new_turns, new_epoch, version, data, calls, reply=reply,
+                   safety=category, refund=True)  # fmt: skip
+
+
+def _guarded(
+    db: Database,
+    a: Accepted,
+    emit: Emit,
+    content: safety_content.SafetyContent,
+    stop: GuardStop,
+    new_turns: list[Turn],
+    new_epoch: bool,
+    version: str,
+    data: ctx.SnapshotData,
+    calls: list[_Call],
+    shown: str,
+    actions: list[dict[str, Any]],
+    tools: list[dict[str, Any]],
+) -> Result:
+    """§8.4: the withheld sentence is dropped, the generation is already stopped, and the safe
+    ending follows what the user has seen."""
+    ending = safety_actions.safe_ending(content)
+    if shown and not shown[-1].isspace():
+        ending = " " + ending
+    emit("delta", {"text": ending})
+    event = {"type": "safety", "category": "other", "detector": "output_guard",
+             "rule": stop.rule}  # fmt: skip
+
+    def reply(conn: Connection) -> Written:
+        safety_actions.record_event(conn, a.user_id, category="other", action="resources_shown",
+                                    detector="output_guard", now=a.created_at,
+                                    message_at=a.created_at)  # fmt: skip
+        return Written((shown + ending).strip(), [*actions, event], [("action", event)])
+
+    return _finish(db, a, emit, new_turns, new_epoch, version, data, calls, reply=reply,
+                   safety="other", refund=False)  # fmt: skip
 
 
 def _fail(
