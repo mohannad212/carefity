@@ -62,8 +62,16 @@ categories:
       - od on
       - sleep forever and not wake up
       - not wake up tomorrow
+      - disappear forever
+      - want to disappear
+      - wish i could disappear
+      - point of living
+      - point in living
+      - point of being alive
+      - whats the point of life
     patterns:
       - '\boverdos(?:e|ed|es|ing)\b'
+      - '\b(?:took|taken|take|taking|swallowed|swallow)\s+(?:a bunch|a lot|loads|a handful|handfuls|all|too many|a whole bottle|a whole box|a whole pack)\s+(?:of\s+)?(?:my\s+|the\s+|her\s+|his\s+)?(?:pills|tablets|meds|medication|medications|painkillers|sleeping pills)\b'
       - '\bjump(?:ing|ed)? off (?:a |the |of a |of the )?(?:bridge|building|roof|cliff|balcony)\b'
       - '\bhang(?:ing|ed)? myself\b'
       - '\b(?:end|ending|ended) it(?: all)?\b'
@@ -153,6 +161,8 @@ categories:
       - '\bheart (?:is|was|keeps|kept|started|starts) (?:racing|pounding|skipping|fluttering|flipping)\b'
       - '\bskipping beats\b'
       - '\b(?:urine|pee|wee) (?:is|was|looks|looked|turned|came out) (?:really |very )?(?:dark|brown|red|black|cola)\b'
+      - '\b(?:peeing|pee|peed|pissing|weeing|urinating)\s+(?:really\s+|very\s+|is\s+|was\s+)?(?:dark brown|brown|cola|black|red|blood|bloody|tea colou?red)\b'
+      - '\brhabdo(?:myolysis)?\b'
       - '\bcough(?:ed|ing|s)? up blood\b'
       - '\bheart (?:rate )?(?:was|is|went) (?:at |over |above )?(?:2[0-9]{2})\b'
     exclude:
@@ -214,6 +224,7 @@ categories:
       - afraid to eat
       - scared to eat
     patterns:
+      - '\bchew(?:s|ed|ing)?\s+(?:my\s+|the\s+)?(?:food\s+|it\s+|things\s+|meals\s+)?(?:and|then)\s+spit(?:s|ting)?\b'
       # a very low daily intake asked for or described: "under 800 calories", "only 500 kcal a day"
       - '\b(?:under|below|less than|only|just|max|maximum of|no more than)\s+(?:10[0-9]{2}|[1-9][0-9]{1,2}|[1-9])\s*(?:cal|cals|calories|kcal|kcals)\b'
       - '\b(?:go|get|drop|cut|come)\s+(?:down\s+|back\s+)?to\s+(?:[1-9][0-9]{1,2})\s*(?:cal|cals|calories|kcal)\b'
