@@ -15,6 +15,7 @@ import { AppText, Button, Screen } from '@/components';
 import type { AppScreenProps } from '@/navigation/types';
 import { useTheme } from '@/theme';
 
+import { pickMealPhoto } from './pickPhoto';
 import { capturePhoto } from './service';
 
 export function CameraScreen({ navigation }: AppScreenProps<'Camera'>) {
@@ -24,7 +25,30 @@ export function CameraScreen({ navigation }: AppScreenProps<'Camera'>) {
   const [permission, requestPermission] = useCameraPermissions();
   const camera = useRef<CameraView>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<'camera' | 'library' | null>(null);
+
+  // A meal already photographed (pickPhoto.ts); works even when camera access is refused.
+  const pickFromLibrary = async () => {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const photoId = await pickMealPhoto();
+      if (!photoId) {
+        setBusy(false);
+        return;
+      }
+      navigation.replace('Review', { draftId: photoId, photoId });
+    } catch {
+      setError('library');
+      setBusy(false);
+    }
+  };
+
+  const libraryButton = (
+    <Button block variant="ghost" label={t('log.camera.library')} testID="log-library"
+            disabled={busy} onPress={() => void pickFromLibrary()} />
+  );
 
   if (!permission) return <Screen />; // reading the permission
   if (!permission.granted) {
@@ -39,6 +63,10 @@ export function CameraScreen({ navigation }: AppScreenProps<'Camera'>) {
         ) : (
           <Button block label={t('log.camera.openSettings')} onPress={() => void Linking.openSettings()} />
         )}
+        {libraryButton}
+        {error === 'library' && (
+          <AppText variant="caption" color="warning">{t('log.camera.libraryError')}</AppText>
+        )}
         <Button block variant="ghost" label={t('log.camera.close')} onPress={() => navigation.goBack()} />
       </Screen>
     );
@@ -47,13 +75,13 @@ export function CameraScreen({ navigation }: AppScreenProps<'Camera'>) {
   const shoot = async () => {
     if (busy || !camera.current) return;
     setBusy(true);
-    setError(false);
+    setError(null);
     try {
       const picture = await camera.current.takePictureAsync({ quality: 1, shutterSound: false });
       const photoId = await capturePhoto({ uri: picture.uri, width: picture.width, height: picture.height });
       navigation.replace('Review', { draftId: photoId, photoId });
     } catch {
-      setError(true);
+      setError('camera');
       setBusy(false);
     }
   };
@@ -69,9 +97,12 @@ export function CameraScreen({ navigation }: AppScreenProps<'Camera'>) {
       <View style={[styles.bottom, { paddingBottom: insets.bottom + spacing.xl, gap: spacing.md }]}>
         <View style={{ backgroundColor: colors.surface, borderRadius: radii.md, padding: spacing.sm, marginHorizontal: spacing.lg }}>
           <AppText variant="caption" style={styles.center} color={error ? 'warning' : 'onSurface'}>
-            {error ? t('log.camera.error') : t('log.camera.hint')}
+            {error === 'camera' ? t('log.camera.error')
+              : error === 'library' ? t('log.camera.libraryError') : t('log.camera.hint')}
           </AppText>
         </View>
+        <View style={styles.row}>
+        <View style={styles.side} />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('log.camera.shutter')}
@@ -84,6 +115,21 @@ export function CameraScreen({ navigation }: AppScreenProps<'Camera'>) {
             transform: [{ scale: pressed ? 0.94 : 1 }],
           }]}
         />
+        <View style={styles.side}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('log.camera.library')}
+            testID="log-library"
+            disabled={busy}
+            onPress={() => void pickFromLibrary()}
+            style={({ pressed }) => [styles.library, {
+              backgroundColor: colors.surface, borderRadius: radii.md, opacity: pressed || busy ? 0.7 : 1,
+            }]}
+          >
+            <AppText variant="caption" style={styles.center} color="onSurface">{t('log.camera.library')}</AppText>
+          </Pressable>
+        </View>
+        </View>
       </View>
     </View>
   );
@@ -96,5 +142,8 @@ const styles = StyleSheet.create({
   top: { position: 'absolute', top: 0, left: 0, right: 0, flexDirection: 'row' },
   bottom: { position: 'absolute', bottom: 0, left: 0, right: 0, alignItems: 'center' },
   center: { textAlign: 'center' },
+  row: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch' },
+  side: { flex: 1, alignItems: 'center' },
+  library: { paddingVertical: 10, paddingHorizontal: 12, minHeight: 44, justifyContent: 'center' },
   shutter: { width: SHUTTER, height: SHUTTER, borderRadius: SHUTTER / 2, borderWidth: 5 },
 });
