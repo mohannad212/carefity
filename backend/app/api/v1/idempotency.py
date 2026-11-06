@@ -53,7 +53,7 @@ MUTATING = frozenset({b"POST", b"PUT", b"PATCH", b"DELETE"})
 EXEMPT_PREFIXES = ("/v1/auth/", "/v1/webhooks/")
 # The coach keeps its own key in tx1, so a resend of a finished reply returns the saved
 # reply as JSON and a failed one can be retried with the same key (app/coach/service.py).
-SELF_KEYED = frozenset({"/v1/coach/messages"})
+SELF_KEYED = frozenset({"/v1/coach/messages", "/v1/onboarding/messages"})
 MAX_STORED_BODY = 64 * 1024
 IN_PROGRESS_RETRY_AFTER = "2"
 # A key left in progress this long belonged to a request whose process died; it's taken over.

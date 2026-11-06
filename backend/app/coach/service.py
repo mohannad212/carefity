@@ -59,11 +59,12 @@ carries on if the phone disconnects (§5.9: "the server keeps generating").
 from __future__ import annotations
 
 import json
+import logging
 import math
 import time
 import uuid
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -72,11 +73,18 @@ from sqlalchemy import Connection, text
 
 from app.api.v1.idempotency import fingerprint
 from app.coach import context as ctx
-from app.coach import epochs, llm
+from app.coach import epochs, llm, onboarding
+from app.coach import summary as coach_summary
 from app.coach.epochs import Turn
 from app.coach.llm import Usage
-from app.coach.model import CoachModel, ModelReply, ModelUnavailable, StreamStopped
-from app.coach.prompt import COACH_SYSTEM, prompt_version, sorted_tools
+from app.coach.model import (
+    CoachModel,
+    ModelReply,
+    ModelUnavailable,
+    PrefixMismatch,
+    StreamStopped,
+)
+from app.coach.prompt import COACH_SYSTEM, COACH_SYSTEM_NAME, prompt_version, sorted_tools
 from app.coach.safety import actions as safety_actions
 from app.coach.safety import content as safety_content
 from app.coach.safety.classifier import SafetyClassifier, Verdict
@@ -91,8 +99,36 @@ from app.db.queries import identity as identity_q
 from app.db.session import Database
 from app.engine.core.energy import floor_kcal
 
+logger = logging.getLogger(__name__)
+
 FEATURE = "coach_message"
 PATH = "/v1/coach/messages"
+
+
+@dataclass(frozen=True)
+class Channel:
+    """Which conversation a message belongs to: the coach's chat, or onboarding (M6 S6).
+
+    Both run the same loop (tx1, the model, tx2, safety); they differ in what they spend, the
+    prompt and tools they use, and their epochs: the coach rolls over (§4.5), onboarding is
+    epoch 0 for good (§9)."""
+
+    name: str
+    feature: str  # billing.usage_counter / plan_limit
+    usage_feature: str  # ops.ai_usage_event.feature for the chat model's calls
+    path: str
+    period: str  # the allowance's period: 'day' or 'month'
+    system_name: str
+    system: str
+
+    @property
+    def is_onboarding(self) -> bool:
+        return self.name == "onboarding"
+
+
+COACH = Channel("coach", FEATURE, FEATURE, PATH, "day", COACH_SYSTEM_NAME, COACH_SYSTEM)
+ONBOARDING = Channel("onboarding", "onboarding_message", "onboarding", "/v1/onboarding/messages",
+                     "month", onboarding.PROMPT_NAME, onboarding.PROMPT)  # fmt: skip
 MAX_CHARS = 4000
 MAX_STORED_CHARS = 8000  # coach.message.content
 LEASE = timedelta(minutes=2)
@@ -138,6 +174,7 @@ class Accepted:
     usage: UsageOut
     units: str
     timezone: str
+    channel: Channel = COACH
 
     def user_message(self) -> dict[str, Any]:
         return {"id": str(self.message_id), "created_at": _iso(self.created_at)}
@@ -187,7 +224,7 @@ LEASE_TAKE = text("""
     """)
 LEASE_FREE = text("UPDATE coach.context_state SET busy_until = NULL WHERE user_id = :u")
 LIMIT = text("""SELECT limit_value FROM billing.plan_limit
-                 WHERE tier = :t AND feature = :f AND period = 'day'""")
+                 WHERE tier = :t AND feature = :f AND period = :p""")
 COUNTER = text("""SELECT used, bonus FROM billing.usage_counter
                    WHERE user_id = :u AND feature = :f AND period_start = :d""")
 # Migration 0008: only the request user's own sum, never other rows.
@@ -217,6 +254,7 @@ def prepare(
     key: uuid.UUID,
     content: str,
     now: datetime,
+    channel: Channel = COACH,
 ) -> Accepted | Replay:
     """tx1 (§3). Raises `ApiError` for every refusal; nothing is spent then."""
     if len(content) > MAX_CHARS:
@@ -224,7 +262,7 @@ def prepare(
     if not content.strip():
         raise ApiError("VALIDATION_ERROR", details={"fields": [{"field": "content",
                                                                  "issue": "empty"}]})  # fmt: skip
-    fp = fingerprint("POST", PATH, json.dumps({"content": content}).encode())
+    fp = fingerprint("POST", channel.path, json.dumps({"content": content}).encode())
     with db.transaction(user_id) as conn:
         reuse = _claim_key(conn, user_id, key, fp)
         if isinstance(reuse, Replay):
@@ -238,13 +276,16 @@ def prepare(
                     "document_version": settings.legal_health_data,
                 },
             )
+        if channel.is_onboarding:
+            onboarding.check_can_send(conn, user_id)  # epoch 0 only, 30 user messages
         conn.execute(ENSURE_STATE, {"u": user_id})
         if conn.execute(LEASE_TAKE, {"u": user_id, "secs": LEASE.total_seconds()}).rowcount != 1:
             raise ApiError("COACH_BUSY")
         user = conn.execute(USER, {"u": user_id}).one()
         quota_tz = ZoneInfo(user.quota_timezone)
-        period = now.astimezone(quota_tz).date()
-        usage = _use_quota(conn, user_id, tier, period, quota_tz, now)
+        today = now.astimezone(quota_tz).date()
+        period = today.replace(day=1) if channel.period == "month" else today
+        usage = _use_quota(conn, user_id, tier, period, quota_tz, now, channel, today)
         if reuse is not None:
             message_id, created_at = reuse
         else:
@@ -278,6 +319,7 @@ def prepare(
             usage=usage,
             units=user.unit_system,
             timezone=user.timezone,
+            channel=channel,
         )
         conn.execute(
             KEY_BODY,
@@ -334,20 +376,29 @@ def _use_quota(
     period: date,
     quota_tz: ZoneInfo,
     now: datetime,
+    channel: Channel = COACH,
+    today: date | None = None,
 ) -> UsageOut:
-    limit = int(conn.execute(LIMIT, {"t": tier, "f": FEATURE}).scalar_one_or_none() or 0)
-    day_start = datetime.combine(period, datetime.min.time(), quota_tz)
-    resets = _iso(day_start + timedelta(days=1))
+    feature = channel.feature
+    limit_row = conn.execute(LIMIT, {"t": tier, "f": feature, "p": channel.period})
+    limit = int(limit_row.scalar_one_or_none() or 0)
+    day_start = datetime.combine(today or period, datetime.min.time(), quota_tz)
+    if channel.period == "month":
+        next_period = (period + timedelta(days=32)).replace(day=1)
+        resets = _iso(datetime.combine(next_period, datetime.min.time(), quota_tz))
+        reason = "monthly_limit"
+    else:
+        resets = _iso(day_start + timedelta(days=1))
+        reason = "daily_limit" if tier == "free" else "fair_use"
     spent = conn.execute(SPENT_TODAY, {"since": day_start}).scalar_one()
-    counter = conn.execute(COUNTER, {"u": user_id, "f": FEATURE, "d": period}).one_or_none()
+    counter = conn.execute(COUNTER, {"u": user_id, "f": feature, "d": period}).one_or_none()
     used, bonus = (counter.used, counter.bonus) if counter else (0, 0)
-    reason = "daily_limit" if tier == "free" else "fair_use"
 
     def exhausted(why: str) -> ApiError:
         return ApiError(
             "QUOTA_EXHAUSTED",
             details={
-                "feature": FEATURE,
+                "feature": feature,
                 "reason": why,
                 "used": used,
                 "limit": limit,
@@ -361,7 +412,7 @@ def _use_quota(
         raise exhausted("fair_use")
     if limit <= 0:
         raise exhausted(reason)
-    got = billing.use_unit(conn, user_id, FEATURE, period, limit)
+    got = billing.use_unit(conn, user_id, feature, period, limit)
     if got is None:
         raise exhausted(reason)
     return UsageOut(got.used, limit, got.bonus)
@@ -377,7 +428,7 @@ class _Call:
     usage: Usage
     model: str
     latency_ms: int
-    feature: str = FEATURE
+    feature: str | None = None  # None: the channel's chat model
 
 
 @dataclass
@@ -419,7 +470,9 @@ def load_live(conn: Connection, a: Accepted, now: datetime) -> ctx.LiveData:
         local_time=local.replace(tzinfo=None),
         tier=a.tier,
         messages_left_today=(
-            max(0, a.usage.limit + a.usage.bonus - a.usage.used) if a.tier == "free" else None
+            max(0, a.usage.limit + a.usage.bonus - a.usage.used)
+            if a.tier == "free" and not a.channel.is_onboarding
+            else None
         ),
         today_kcal=float(day.kcal) if day is not None else 0.0,
         target_kcal=float(target) if target is not None else None,
@@ -451,9 +504,7 @@ def generate(
     try:
         return _generate(db, model, toolbox, a, emit, now, sleep, classifier)
     except Exception:  # a bug must not keep the lease or the unit
-        import logging
-
-        logging.getLogger(__name__).exception("coach reply failed")
+        logger.exception("coach reply failed")
         return _fail(db, a, emit, [], partial="", code="INTERNAL_ERROR")
 
 
@@ -470,34 +521,26 @@ def _generate(
     content = safety_content.load(settings.app_env)
     hit = screen(a.content, content).first
     verdict = _classify(classifier, a.content, hit) if hit is not None else None
+    ch = a.channel
     tools = sorted_tools(toolbox.definitions())
-    version = prompt_version(tools)
-    route = llm.chat_route(a.tier)
+    version = prompt_version(tools, ch.system, ch.system_name)
+    route = llm.route("onboarding") if ch.is_onboarding else llm.chat_route(a.tier)
 
+    draft: dict[str, Any] = {}
     with db.transaction(a.user_id) as conn:
         state = epochs.load_state(conn, a.user_id)
-        rollover = epochs.rollover_reason(state, now=now, prompt_version=version)
-        data = ctx.load_snapshot_data(conn, a.user_id, now)
+        if ch.is_onboarding:  # epoch 0 starts with its first message and never rolls over
+            rollover: epochs.RolloverReason | None = "first" if state.started_at is None else None
+            draft = onboarding.load_draft(conn, a.user_id)
+        else:
+            rollover = _rollover(conn, a, state, now, version)
+        data = ctx.load_snapshot_data(conn, a.user_id, now)  # after any summary was written
         live = load_live(conn, a, now)
         history = [] if rollover else epochs.load_messages(conn, a.user_id)
         sex = conn.execute(SEX, {"u": a.user_id}).scalar_one_or_none()
 
-    new_turns: list[Turn] = []
-    if rollover:
-        new_turns.append(epochs.user_turn([epochs.text_block(ctx.render_snapshot(data))]))
-    blocks = [epochs.text_block(a.content)]
-    update = None if rollover else ctx.render_update(data, state.context_hashes)
-    if update:
-        # A system message must sit just before an assistant turn (or last), so the permanent
-        # update rides in the user's turn as data; the live context is the turn-scoped one.
-        blocks.append(epochs.text_block(update))
     live_text = ctx.render_live(live)
-    if settings.coach_beta_clear_at:
-        new_turns.append(epochs.user_turn(blocks))
-        new_turns.append(epochs.system_turn(live_text, clear_at_next_user=True))
-    else:
-        blocks.append(epochs.text_block(live_text))  # retained, never deleted (§4.4)
-        new_turns.append(epochs.user_turn(blocks))
+    new_turns = _opening_turns(a, data, state, rollover, live_text)
 
     calls: list[_Call] = []
     if verdict is not None:
@@ -514,7 +557,7 @@ def _generate(
         return _fail(db, a, emit, calls, partial="")
 
     tool_user = ToolUser(a.user_id, a.tier, a.units, a.timezone)
-    system = llm.static_system(COACH_SYSTEM)
+    system = llm.static_system(ch.system)
     actions: list[dict[str, Any]] = []
     texts: list[str] = []
     streamed = {"any": False}
@@ -533,7 +576,10 @@ def _generate(
     def on_text(delta: str) -> None:
         release(guard.feed(delta))
 
-    for round_no in range(MAX_TOOL_ROUNDS + 1):
+    healed = False
+    round_no = -1
+    while round_no < MAX_TOOL_ROUNDS:
+        round_no += 1
         params = llm.request_params(
             route,
             system=system,
@@ -544,6 +590,23 @@ def _generate(
             reply = _call(model, params, on_text, streamed, calls, route.model, sleep)
             if reply is not None:
                 release(guard.flush())
+        except PrefixMismatch:
+            if healed or round_no > 0 or not history or streamed["any"]:
+                return _fail(db, a, emit, calls, partial="".join(sent), streamed=streamed["any"])
+            # §4.2.5: alert, open a new epoch from a summary, retry once.
+            healed = True
+            logger.error("coach_prefix_mismatch: user %s epoch %s; opening a new epoch",
+                         a.user_id, state.epoch_no)  # fmt: skip
+            with db.transaction(a.user_id) as conn:
+                state = epochs.load_state(conn, a.user_id)
+                if not state.summary_ready:
+                    coach_summary.write_rules_summary(conn, a.user_id, state, a.created_at)
+                data = ctx.load_snapshot_data(conn, a.user_id, now)
+            rollover = "prefix_mismatch"
+            history = []
+            new_turns = _opening_turns(a, data, state, rollover, live_text)
+            round_no = -1
+            continue
         except (GuardStop, StreamStopped) as exc:
             stop = exc.cause if isinstance(exc, StreamStopped) else exc
             if not isinstance(stop, GuardStop):
@@ -580,6 +643,10 @@ def _generate(
                 continue
             emit("status", {"text": toolbox.status(use["name"])})
             outcome = toolbox.run(db, tool_user, use["name"], use.get("input"), now)
+            if outcome.draft is not None:  # onboarding: merge, stream the draft (02 §5.4)
+                draft = onboarding.merge(draft, outcome.draft)
+                emit("profile_draft", onboarding.event(draft))
+                outcome = replace(outcome, content=onboarding.tool_result(draft))
             results.append(_tool_result(use["id"], outcome.content, outcome.is_error))
             if outcome.action is not None:
                 actions.append(outcome.action)
@@ -591,6 +658,55 @@ def _generate(
     reply_text = "".join(texts).strip() or REFUSAL_TEXT
     return _complete(db, a, emit, new_turns, rollover is not None, version, data, calls,
                      reply_text, actions, refused, tools)  # fmt: skip
+
+
+def _rollover(
+    conn: Connection, a: Accepted, state: epochs.EpochState, now: datetime, version: str
+) -> epochs.RolloverReason | None:
+    """§4.5: whether this message opens a new epoch, and the summary it will carry.
+
+    A rollover for size or age waits one message for the summary job when it's still
+    pending (the old epoch is still valid). Anything that can't wait (a new prompt version)
+    or a job that never came uses the rules-built summary instead."""
+    reason = epochs.rollover_reason(state, now=now, prompt_version=version)
+    if reason is None or reason == "first" or state.summary_ready:
+        return reason
+    if reason in ("tokens", "age") and epochs.can_wait(state, now):
+        if coach_summary.queue(conn, a.user_id, state.epoch_no, a.tier):
+            return None
+    coach_summary.write_rules_summary(conn, a.user_id, state, a.created_at)
+    return reason
+
+
+def _opening_turns(
+    a: Accepted,
+    data: ctx.SnapshotData,
+    state: epochs.EpochState,
+    rollover: epochs.RolloverReason | None,
+    live_text: str,
+) -> list[Turn]:
+    """The turns this message appends: the snapshot when an epoch opens, the user's text with
+    any update (§4.4), and the live context."""
+    new_turns: list[Turn] = []
+    if rollover and not a.channel.is_onboarding:  # onboarding has no profile to show yet
+        new_turns.append(epochs.user_turn([epochs.text_block(ctx.render_snapshot(data))]))
+    blocks = [epochs.text_block(a.content)]
+    update = (
+        None
+        if rollover or a.channel.is_onboarding
+        else ctx.render_update(data, state.context_hashes)
+    )
+    if update:
+        # A system message must sit just before an assistant turn (or last), so the permanent
+        # update rides in the user's turn as data; the live context is the turn-scoped one.
+        blocks.append(epochs.text_block(update))
+    if settings.coach_beta_clear_at:
+        new_turns.append(epochs.user_turn(blocks))
+        new_turns.append(epochs.system_turn(live_text, clear_at_next_user=True))
+    else:
+        blocks.append(epochs.text_block(live_text))  # retained, never deleted (§4.4)
+        new_turns.append(epochs.user_turn(blocks))
+    return new_turns
 
 
 def _tool_result(tool_use_id: str, content: str, is_error: bool) -> dict[str, Any]:
@@ -615,6 +731,9 @@ def _call(
         started = time.perf_counter()
         try:
             reply = model.run(params, on_text)
+        except PrefixMismatch:
+            calls.append(_Call(None, "error", Usage(), model_id, llm.elapsed_ms(started)))
+            raise
         except ModelUnavailable as exc:
             outcome: llm.Outcome = "timeout" if exc.kind == "timeout" else "error"
             calls.append(_Call(None, outcome, Usage(), model_id, llm.elapsed_ms(started)))
@@ -637,7 +756,7 @@ def _record_calls(conn: Connection, a: Accepted, calls: list[_Call]) -> tuple[Us
             conn,
             user_id=a.user_id,
             tier=a.tier,
-            feature=c.feature,
+            feature=c.feature or a.channel.usage_feature,
             model=c.model,
             usage=c.usage,
             latency_ms=c.latency_ms,
@@ -701,13 +820,13 @@ def _complete(
 ) -> Result:
     last = next((c for c in reversed(calls) if c.reply is not None), None)
     with db.transaction(a.user_id) as conn:
-        state = epochs.load_state(conn, a.user_id)
-        if new_epoch:
-            state = epochs.open_epoch(conn, a.user_id, now=a.created_at, prompt_version=version)
+        state = _epoch_for(conn, a, new_epoch, version)
         epochs.append_turns(conn, a.user_id, state, new_turns, at=a.created_at)
-        if last is not None:
+        if last is not None and not a.channel.is_onboarding:
             per_user = max(0, last.usage.prompt_tokens - static_tokens(tools))
             epochs.record_prompt_tokens(conn, a.user_id, state, per_user)
+            if state.summary_due and not state.summary_ready:  # §4.5: ready before 14,000
+                coach_summary.queue(conn, a.user_id, state.epoch_no, a.tier)
         epochs.save_hashes(conn, a.user_id, state, ctx.section_hashes(data))
         total, cost = _record_calls(conn, a, calls)
         row, message = _assistant_row(
@@ -716,7 +835,7 @@ def _complete(
         conn.execute(INSERT_MESSAGE, row)
         refunded = False
         if refused and a.tier == "free":  # §8.6: Haiku has no server-side fallback
-            refunded = billing.refund_unit(conn, a.user_id, FEATURE, a.period)
+            refunded = billing.refund_unit(conn, a.user_id, a.channel.feature, a.period)
         body = {"user_message": a.user_message(), "assistant_message": message,
                 "quota_refunded": refunded}  # fmt: skip
         conn.execute(
@@ -725,6 +844,16 @@ def _complete(
         conn.execute(LEASE_FREE, {"u": a.user_id})
     emit("message.completed", {"assistant_message": message})
     return Result("complete", message, actions)
+
+
+def _epoch_for(conn: Connection, a: Accepted, new_epoch: bool, version: str) -> epochs.EpochState:
+    """The epoch tx2 appends to: the current one, or a new one (coach: n+1; onboarding: epoch
+    0 gets its start time and prompt version)."""
+    if not new_epoch:
+        return epochs.load_state(conn, a.user_id)
+    if a.channel.is_onboarding:
+        return epochs.start_onboarding(conn, a.user_id, now=a.created_at, prompt_version=version)
+    return epochs.open_epoch(conn, a.user_id, now=a.created_at, prompt_version=version)
 
 
 def _classify(classifier: SafetyClassifier | None, message: str, hit: Hit) -> Verdict:
@@ -758,17 +887,17 @@ def _finish(
         written = reply(conn)
         text_, actions = written.text, written.actions
         new_turns = [*new_turns, epochs.assistant_turn([epochs.text_block(text_)])]
-        state = epochs.load_state(conn, a.user_id)
-        if new_epoch:
-            state = epochs.open_epoch(conn, a.user_id, now=a.created_at, prompt_version=version)
+        state = _epoch_for(conn, a, new_epoch, version)
         epochs.append_turns(conn, a.user_id, state, new_turns, at=a.created_at)
         epochs.save_hashes(conn, a.user_id, state, ctx.section_hashes(data))
         total, cost = _record_calls(conn, a, calls)
-        model_id = next((c.model for c in reversed(calls) if c.feature == FEATURE), None)
+        model_id = next((c.model for c in reversed(calls) if c.feature is None), None)
         row, message = _assistant_row(a, text_, "complete", total, cost, model_id, actions)
         row["safety"] = safety
         conn.execute(INSERT_MESSAGE, row)
-        refunded = billing.refund_unit(conn, a.user_id, FEATURE, a.period) if refund else False
+        refunded = (
+            billing.refund_unit(conn, a.user_id, a.channel.feature, a.period) if refund else False
+        )
         body = {"user_message": a.user_message(), "assistant_message": message,
                 "quota_refunded": refunded}  # fmt: skip
         conn.execute(
@@ -864,7 +993,7 @@ def _fail(
         if streamed and partial.strip():
             row, message = _assistant_row(a, partial, "failed", total, cost, None, [])
             conn.execute(INSERT_MESSAGE, row)
-        refunded = billing.refund_unit(conn, a.user_id, FEATURE, a.period)
+        refunded = billing.refund_unit(conn, a.user_id, a.channel.feature, a.period)
         body = {"user_message": a.user_message(), "retryable": True}
         conn.execute(
             KEY_DONE, {"u": a.user_id, "k": a.key, "status": 503, "body": epochs.dumps(body)}

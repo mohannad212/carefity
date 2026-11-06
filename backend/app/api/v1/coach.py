@@ -44,7 +44,7 @@ from app.api.v1.deps import (
     forget_cached_status,
     user_conn,
 )
-from app.coach import actions, proposals, service, store
+from app.coach import actions, onboarding, proposals, service, store
 from app.coach.model import CoachModel
 from app.coach.safety import actions as safety_actions
 from app.coach.safety import content as safety_content
@@ -148,21 +148,40 @@ def send_message(
     idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
     accept: Annotated[str | None, Header()] = None,
 ) -> Any:
+    toolbox: Toolbox = request.app.state.coach_tools
+    return run_message(body, request, user, db, idempotency_key, accept, service.COACH, toolbox)
+
+
+def run_message(
+    body: CoachMessageIn,
+    request: Request,
+    user: CurrentUser,
+    db: Database,
+    idempotency_key: str | None,
+    accept: str | None,
+    channel: service.Channel,
+    toolbox: Toolbox,
+) -> Any:
+    """One message on a channel: the coach's chat, or onboarding (which streams the same way
+    and adds `profile_draft` events)."""
     try:
         key = uuid.UUID(idempotency_key or "")
     except ValueError:
         raise ApiError("IDEMPOTENCY_KEY_REQUIRED") from None
     model: CoachModel | None = request.app.state.coach_model
-    toolbox: Toolbox = request.app.state.coach_tools
     classifier: SafetyClassifier | None = request.app.state.safety_classifier
     # No API key: the coach can't answer and nothing is spent, except that a safety concern is
     # still answered with its template (prd/05 §8.1 needs no model), so it's let through.
     if model is None and screen(body.content, safety_content.load(settings.app_env)).first is None:
         with db.transaction(user.id) as conn:  # a pause is reported first: it needs the user
             service.raise_if_paused(conn, user.id)
+            if channel.is_onboarding:  # so is a finished onboarding: there's nothing to retry
+                onboarding.check_can_send(conn, user.id)
         raise ApiError("COACH_UNAVAILABLE", details={"quota_refunded": False})
 
-    prepared = service.prepare(db, user.id, user.tier, key, body.content, datetime.now(UTC))
+    prepared = service.prepare(
+        db, user.id, user.tier, key, body.content, datetime.now(UTC), channel=channel
+    )
     if isinstance(prepared, Replay):
         return JSONResponse(prepared.body, headers={"Idempotent-Replay": "true"})
     accepted: Accepted = prepared

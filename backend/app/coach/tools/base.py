@@ -32,6 +32,9 @@ class ToolOutcome:
     is_error: bool = False
     # An `action` SSE event for the app (a chip with Undo, a proposal to accept), or None.
     action: dict[str, Any] | None = None
+    # Onboarding's `update_profile_draft`: the validated fields, merged and streamed by the
+    # service as a `profile_draft` event; the service writes the tool_result content then.
+    draft: dict[str, Any] | None = None
 
 
 class Toolbox(Protocol):

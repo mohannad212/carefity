@@ -18,13 +18,18 @@ profile from a form (M5 decision 3).
 - **`PUT /v1/weights/{id}`**, **`GET /v1/weights?from=&to=`**: weigh-ins (brought forward from
   M7, M5 decision 2) and the trend (prd/06 §3.6). A Health-app import carries `external_id`,
   so a retried import adds nothing. At most 400 days per read.
+- **`GET /v1/screenings/{instrument}`**, **`POST /v1/me/screenings`** (M6 S6): the PAR-Q+ and
+  eating-disorder forms in their exact wording, and the server's scoring (`coach/screening.py`);
+  a positive eating-disorder screen restricts the profile in the same transaction.
+- **`GET /v1/me/food-exclusions`**, **`PUT/DELETE /v1/me/food-exclusions/{id}`**: foods to
+  avoid, upserted by the phone's id; one row per food.
 """
 
 from __future__ import annotations
 
 import uuid
 from datetime import date, datetime, timedelta
-from typing import Literal
+from typing import Any, Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import APIRouter, Depends, Query, Response
@@ -34,6 +39,8 @@ from sqlalchemy import Connection, text
 from app.api.v1.auth import Strict
 from app.api.v1.deps import CurrentUser, current_user, user_conn
 from app.api.v1.params import ClientId
+from app.coach import screening
+from app.config import settings
 from app.core.problems import ERROR_RESPONSES, ApiError
 from app.engine.content import EQUIPMENT
 from app.engine.core.trend import trend_series
@@ -471,3 +478,147 @@ def list_weights(
         entries=entries,
         trend=[TrendPoint(local_date=d, trend_weight_kg=round(kg, 2)) for d, kg in trend],
     )
+
+
+# ---- screenings (prd/02 §5.3, 05 §9) ----
+
+
+class ScreeningIn(Strict):
+    instrument: Literal["parq_plus", "ed_screen"]
+    instrument_version: str = Field(min_length=1, max_length=40)
+    answers: dict[str, Any]
+
+
+class ScreeningOut(BaseModel):
+    result: Literal["clear", "restricted", "refer"]
+    flags: list[str]
+    restrictions: list[str]
+    message: str
+    resources_url: str | None
+
+
+class ScreeningFormOut(BaseModel):
+    instrument: str
+    instrument_version: str
+    title: str
+    intro: str
+    disclaimer: str
+    questions: list[dict[str, str]]
+    dev_unreviewed: bool
+
+
+@router.get("/screenings/{instrument}", response_model=ScreeningFormOut)
+def screening_form(
+    instrument: Literal["parq_plus", "ed_screen"], user: CurrentUser = Depends(current_user)
+) -> ScreeningFormOut:
+    """The current version's exact wording, for the app's form (never shown in chat)."""
+    form = screening.current(instrument, settings.app_env)
+    assert form is not None
+    return ScreeningFormOut(**form.public())
+
+
+@router.post("/me/screenings", status_code=201, response_model=ScreeningOut)
+def post_screening(
+    body: ScreeningIn,
+    user: CurrentUser = Depends(current_user),
+    conn: Connection = Depends(user_conn),
+) -> ScreeningOut:
+    form = screening.load(body.instrument, body.instrument_version, settings.app_env)
+    if form is None:
+        raise ApiError(
+            "VALIDATION_ERROR",
+            details={"fields": [{"field": "instrument_version", "issue": "unknown version"}]},
+        )
+    scored = screening.record(conn, user.id, form, body.answers)
+    return ScreeningOut(
+        result=scored.result,  # type: ignore[arg-type]
+        flags=list(scored.flags),
+        restrictions=list(scored.restrictions),
+        message=scored.message,
+        resources_url=scored.resources_url,
+    )
+
+
+# ---- food exclusions (prd/02 §5.3) ----
+
+
+class FoodExclusionIn(Strict):
+    kind: Literal["allergy", "intolerance", "religious", "dislike"]
+    item: str = Field(min_length=1, max_length=80)
+
+    @field_validator("item")
+    @classmethod
+    def _item(cls, value: str) -> str:
+        value = " ".join(value.split()).lower()
+        if not value:
+            raise ValueError("item is empty")
+        return value
+
+
+class FoodExclusionOut(BaseModel):
+    id: uuid.UUID
+    kind: str
+    item: str
+    created_at: datetime
+
+
+class FoodExclusionsOut(BaseModel):
+    food_exclusions: list[FoodExclusionOut]
+
+
+UPSERT_EXCLUSION = text("""
+    INSERT INTO coach.food_exclusion (user_id, id, kind, item) VALUES (:u, :id, :kind, :item)
+    ON CONFLICT (user_id, id) DO UPDATE SET kind = EXCLUDED.kind, item = EXCLUDED.item
+    RETURNING id, kind, item, created_at, (xmax = 0) AS created
+    """)
+SAME_EXCLUSION = text("""
+    SELECT id FROM coach.food_exclusion
+     WHERE user_id = :u AND kind = :kind AND item = :item AND id <> :id
+    """)
+
+
+@router.get("/me/food-exclusions", response_model=FoodExclusionsOut)
+def list_food_exclusions(
+    user: CurrentUser = Depends(current_user), conn: Connection = Depends(user_conn)
+) -> FoodExclusionsOut:
+    rows = conn.execute(
+        text("""SELECT id, kind, item, created_at FROM coach.food_exclusion
+                 WHERE user_id = :u ORDER BY created_at"""),
+        {"u": user.id},
+    )
+    return FoodExclusionsOut(food_exclusions=[FoodExclusionOut(**r._mapping) for r in rows])
+
+
+@router.put("/me/food-exclusions/{id}", response_model=FoodExclusionOut)
+def put_food_exclusion(
+    id: ClientId,  # noqa: A002 - the path's name
+    body: FoodExclusionIn,
+    response: Response,
+    user: CurrentUser = Depends(current_user),
+    conn: Connection = Depends(user_conn),
+) -> FoodExclusionOut:
+    params = {"u": user.id, "id": id, **body.model_dump()}
+    other = conn.execute(SAME_EXCLUSION, params).scalar_one_or_none()
+    if other is not None:  # the same food under another id: one row per food (the UNIQUE)
+        raise ApiError(
+            "VALIDATION_ERROR",
+            details={"fields": [{"field": "item", "issue": f"already saved as {other}"}]},
+        )
+    row = conn.execute(UPSERT_EXCLUSION, params).one()
+    response.status_code = 201 if row.created else 200
+    return FoodExclusionOut(id=row.id, kind=row.kind, item=row.item, created_at=row.created_at)
+
+
+@router.delete("/me/food-exclusions/{exclusion_id}", status_code=204)
+def delete_food_exclusion(
+    exclusion_id: uuid.UUID,
+    user: CurrentUser = Depends(current_user),
+    conn: Connection = Depends(user_conn),
+) -> Response:
+    deleted = conn.execute(
+        text("DELETE FROM coach.food_exclusion WHERE user_id = :u AND id = :id"),
+        {"u": user.id, "id": exclusion_id},
+    ).rowcount
+    if not deleted:
+        raise ApiError("NOT_FOUND", details={"exclusion_id": str(exclusion_id)})
+    return Response(status_code=204)

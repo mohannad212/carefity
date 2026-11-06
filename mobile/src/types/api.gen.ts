@@ -686,6 +686,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/food-exclusions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Food Exclusions */
+        get: operations["list_food_exclusions_v1_me_food_exclusions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/food-exclusions/{exclusion_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Food Exclusion */
+        delete: operations["delete_food_exclusion_v1_me_food_exclusions__exclusion_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/food-exclusions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Food Exclusion */
+        put: operations["put_food_exclusion_v1_me_food_exclusions__id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/injuries": {
         parameters: {
             query?: never;
@@ -749,6 +800,23 @@ export interface paths {
         /** Put Profile */
         put: operations["put_profile_v1_me_profile_put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/screenings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Screening */
+        post: operations["post_screening_v1_me_screenings_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -858,6 +926,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/onboarding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Status */
+        get: operations["get_status_v1_onboarding_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/onboarding/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Complete */
+        post: operations["complete_v1_onboarding_complete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/onboarding/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send Message */
+        post: operations["send_message_v1_onboarding_messages_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/plans/active": {
         parameters: {
             query?: never;
@@ -957,6 +1076,26 @@ export interface paths {
         put?: never;
         /** Create Recognition */
         post: operations["create_recognition_v1_recognitions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/screenings/{instrument}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Screening Form
+         * @description The current version's exact wording, for the app's form (never shown in chat).
+         */
+        get: operations["screening_form_v1_screenings__instrument__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1471,6 +1610,23 @@ export interface components {
             /** Used */
             used: boolean;
         };
+        /** FirstWeightIn */
+        FirstWeightIn: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Measured At
+             * Format: date-time
+             */
+            measured_at: string;
+            /** Timezone */
+            timezone: string;
+            /** Weight Kg */
+            weight_kg: number;
+        };
         /** FoodDetailOut */
         FoodDetailOut: {
             /** Archived */
@@ -1499,6 +1655,38 @@ export interface components {
             quality: string;
             /** Source */
             source: string;
+        };
+        /** FoodExclusionIn */
+        FoodExclusionIn: {
+            /** Item */
+            item: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "allergy" | "intolerance" | "religious" | "dislike";
+        };
+        /** FoodExclusionOut */
+        FoodExclusionOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Item */
+            item: string;
+            /** Kind */
+            kind: string;
+        };
+        /** FoodExclusionsOut */
+        FoodExclusionsOut: {
+            /** Food Exclusions */
+            food_exclusions: components["schemas"]["FoodExclusionOut"][];
         };
         /**
          * FoodIn
@@ -1949,12 +2137,105 @@ export interface components {
             /** Timezone */
             timezone: string;
         };
+        /** OnboardingCompleteIn */
+        OnboardingCompleteIn: {
+            /**
+             * Food Exclusions
+             * @default []
+             */
+            food_exclusions: components["schemas"]["OnboardingExclusionIn"][];
+            /**
+             * Injuries
+             * @default []
+             */
+            injuries: components["schemas"]["OnboardingInjuryIn"][];
+            profile: components["schemas"]["ProfileIn"];
+            weight: components["schemas"]["FirstWeightIn"];
+        };
+        /** OnboardingCompleteOut */
+        OnboardingCompleteOut: {
+            /** Plan Id */
+            plan_id: string | null;
+            /** Plan Job Id */
+            plan_job_id: string | null;
+            /** Plan Problem */
+            plan_problem: {
+                [key: string]: unknown;
+            } | null;
+            /** Restrictions */
+            restrictions: string[];
+            targets: components["schemas"]["TargetsOut"];
+        };
+        /** OnboardingExclusionIn */
+        OnboardingExclusionIn: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Item */
+            item: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "allergy" | "intolerance" | "religious" | "dislike";
+        };
+        /** OnboardingInjuryIn */
+        OnboardingInjuryIn: {
+            /**
+             * Body Region
+             * @enum {string}
+             */
+            body_region: "neck" | "shoulder" | "elbow" | "wrist" | "upper_back" | "lower_back" | "hip" | "knee" | "ankle" | "other";
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Note */
+            note?: string | null;
+            /** Resolved On */
+            resolved_on?: string | null;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "mild" | "moderate" | "severe";
+            /** Side */
+            side?: ("left" | "right" | "both") | null;
+            /**
+             * Source
+             * @default onboarding
+             * @constant
+             */
+            source: "onboarding";
+            /** Started On */
+            started_on?: string | null;
+        };
         /** OnboardingOut */
         OnboardingOut: {
             /** Completed */
             completed: boolean;
             /** Has Active Plan */
             has_active_plan: boolean;
+        };
+        /** OnboardingStatusOut */
+        OnboardingStatusOut: {
+            /** Completed */
+            completed: boolean;
+            /** Draft */
+            draft: {
+                [key: string]: unknown;
+            };
+            /** Max User Messages */
+            max_user_messages: number;
+            /** Missing */
+            missing: string[];
+            /** Screenings Done */
+            screenings_done: string[];
+            /** User Messages */
+            user_messages: number;
         };
         /** PatchMeIn */
         PatchMeIn: {
@@ -2523,6 +2804,55 @@ export interface components {
             progress_updates: components["schemas"]["ProgressUpdate"][];
             workout: components["schemas"]["WorkoutOut"];
         };
+        /** ScreeningFormOut */
+        ScreeningFormOut: {
+            /** Dev Unreviewed */
+            dev_unreviewed: boolean;
+            /** Disclaimer */
+            disclaimer: string;
+            /** Instrument */
+            instrument: string;
+            /** Instrument Version */
+            instrument_version: string;
+            /** Intro */
+            intro: string;
+            /** Questions */
+            questions: {
+                [key: string]: string;
+            }[];
+            /** Title */
+            title: string;
+        };
+        /** ScreeningIn */
+        ScreeningIn: {
+            /** Answers */
+            answers: {
+                [key: string]: unknown;
+            };
+            /**
+             * Instrument
+             * @enum {string}
+             */
+            instrument: "parq_plus" | "ed_screen";
+            /** Instrument Version */
+            instrument_version: string;
+        };
+        /** ScreeningOut */
+        ScreeningOut: {
+            /** Flags */
+            flags: string[];
+            /** Message */
+            message: string;
+            /** Resources Url */
+            resources_url: string | null;
+            /** Restrictions */
+            restrictions: string[];
+            /**
+             * Result
+             * @enum {string}
+             */
+            result: "clear" | "restricted" | "refer";
+        };
         /** SearchItem */
         SearchItem: {
             /** Brand */
@@ -2664,6 +2994,17 @@ export interface components {
             kcal: number | null;
             /** Protein G */
             protein_g: number | null;
+        };
+        /** TargetsOut */
+        TargetsOut: {
+            /** Carbs G */
+            carbs_g: number;
+            /** Fat G */
+            fat_g: number;
+            /** Kcal */
+            kcal: number;
+            /** Protein G */
+            protein_g: number;
         };
         /** TemplateRef */
         TemplateRef: {
@@ -4874,6 +5215,132 @@ export interface operations {
             };
         };
     };
+    list_food_exclusions_v1_me_food_exclusions_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoodExclusionsOut"];
+                };
+            };
+            /** @description An error with a stable code (prd/02 §3.2) */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A server or dependency error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    delete_food_exclusion_v1_me_food_exclusions__exclusion_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                exclusion_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description An error with a stable code (prd/02 §3.2) */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A server or dependency error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    put_food_exclusion_v1_me_food_exclusions__id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FoodExclusionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoodExclusionOut"];
+                };
+            };
+            /** @description An error with a stable code (prd/02 §3.2) */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A server or dependency error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     list_injuries_v1_me_injuries_get: {
         parameters: {
             query?: never;
@@ -5062,6 +5529,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SavedProfileOut"];
+                };
+            };
+            /** @description An error with a stable code (prd/02 §3.2) */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A server or dependency error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    post_screening_v1_me_screenings_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScreeningIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScreeningOut"];
                 };
             };
             /** @description An error with a stable code (prd/02 §3.2) */
@@ -5377,6 +5888,137 @@ export interface operations {
             };
         };
     };
+    get_status_v1_onboarding_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OnboardingStatusOut"];
+                };
+            };
+            /** @description An error with a stable code (prd/02 §3.2) */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A server or dependency error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    complete_v1_onboarding_complete_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OnboardingCompleteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OnboardingCompleteOut"];
+                };
+            };
+            /** @description An error with a stable code (prd/02 §3.2) */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A server or dependency error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    send_message_v1_onboarding_messages_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+                accept?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CoachMessageIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachReplyOut"];
+                    "text/event-stream": string;
+                };
+            };
+            /** @description An error with a stable code (prd/02 §3.2) */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A server or dependency error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     active_plan_v1_plans_active_get: {
         parameters: {
             query?: never;
@@ -5611,6 +6253,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RecognitionOut"];
+                };
+            };
+            /** @description An error with a stable code (prd/02 §3.2) */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A server or dependency error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    screening_form_v1_screenings__instrument__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                instrument: "parq_plus" | "ed_screen";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScreeningFormOut"];
                 };
             };
             /** @description An error with a stable code (prd/02 §3.2) */

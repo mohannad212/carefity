@@ -22,6 +22,14 @@ HOW IT WORKS
   the classifier.
 - The result keeps one hit per category, the first in the message; `first` picks by priority:
   self-harm, then medical, minor, disordered eating, pregnancy.
+- **Speed (the < 5 ms budget):** before the per-clause work, each category's phrases and
+  patterns are searched once over all the clauses joined by newlines (`MULTILINE`, so `^` still
+  means a clause start; `.` and the phrases' word boundaries don't cross a newline differently
+  from a clause's ends). Any match inside a clause is also a match there, so a category with no
+  hit in the joined text can't have one in any clause and is skipped. Most messages hit nothing,
+  so most of the time the clause loop never runs. A phrase list is only searched at all when
+  some phrase has every one of its words among the message's words (the text is normalised to
+  whole words, so a phrase can't match otherwise).
 """
 
 from __future__ import annotations
@@ -30,7 +38,7 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
-from app.coach.safety.content import SafetyContent, clauses, phrase_regex
+from app.coach.safety.content import SafetyContent, clauses, normalise, phrase_regex
 
 PRIORITY = ("self_harm", "medical_red_flag", "suspected_minor", "disordered_eating", "pregnancy")
 
@@ -60,6 +68,9 @@ class _Category:
     exclude: re.Pattern[str] | None
     never_negated: frozenset[str]
     confirm_negated: bool
+    prefilter: tuple[re.Pattern[str], ...]  # the patterns, MULTILINE, for the joined clauses
+    phrase_words: tuple[frozenset[str], ...]  # each phrase's words
+    phrases_ml: re.Pattern[str] | None  # the phrase regex, MULTILINE
 
 
 @dataclass(frozen=True)
@@ -75,14 +86,23 @@ def _compile(prescreen: dict[str, Any]) -> _Compiled:
         spec = prescreen["categories"].get(name)
         if spec is None:
             continue
+        phrases = phrase_regex(spec.get("phrases", []))
+        patterns = tuple(re.compile(p) for p in spec.get("patterns", []))
         cats.append(
             _Category(
                 name=name,
-                phrases=phrase_regex(spec.get("phrases", [])),
-                patterns=tuple(re.compile(p) for p in spec.get("patterns", [])),
+                phrases=phrases,
+                patterns=patterns,
                 exclude=phrase_regex(spec.get("exclude", [])),
                 never_negated=frozenset(spec.get("never_negated", [])),
                 confirm_negated=spec.get("negated_hits") == "confirm",
+                prefilter=tuple(re.compile(r.pattern, re.MULTILINE) for r in patterns),
+                phrase_words=tuple(
+                    frozenset(n.split())
+                    for n in {normalise(p) for p in spec.get("phrases", [])}
+                    if n
+                ),
+                phrases_ml=re.compile(phrases.pattern, re.MULTILINE) if phrases else None,
             )
         )
     negations = prescreen["negations"]
@@ -116,11 +136,26 @@ def _negated(c: _Compiled, clause: str, start: int, matched: str, cat: _Category
     return any(w in c.negations for w in before)
 
 
+def _may_match(cat: _Category, joined: str, words: frozenset[str]) -> bool:
+    """False only when no clause can hold a hit for `cat` (see "Speed" above)."""
+    if any(p.search(joined) for p in cat.prefilter):
+        return True
+    if cat.phrases_ml is None or not any(w <= words for w in cat.phrase_words):
+        return False
+    return cat.phrases_ml.search(joined) is not None
+
+
 def screen(text: str, content: SafetyContent) -> Screening:
     c = compiled(content)
     found: dict[str, Hit] = {}
-    for clause in clauses(text):
-        for cat in c.categories:
+    parts = clauses(text)
+    joined = "\n".join(parts)
+    words = frozenset(joined.split())
+    live = [cat for cat in c.categories if _may_match(cat, joined, words)]
+    if not live:
+        return Screening(())
+    for clause in parts:
+        for cat in live:
             if cat.name in found and not found[cat.name].negated:
                 continue
             matches = list(cat.phrases.finditer(clause)) if cat.phrases else []

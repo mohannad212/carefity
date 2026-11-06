@@ -34,6 +34,7 @@ from __future__ import annotations
 import hashlib
 import math
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from typing import Literal
@@ -279,6 +280,10 @@ def _trends(d: SnapshotData) -> str:
     )
 
 
+def _memory(d: SnapshotData) -> str:
+    return "\n".join(["<memory>", *(f"- {escape(m)}" for m in d.memory), "</memory>"])
+
+
 def render_snapshot(d: SnapshotData) -> str:
     """The epoch's opening user turn (§4.3)."""
     lines = [
@@ -289,9 +294,7 @@ def render_snapshot(d: SnapshotData) -> str:
         _plan(d),
         _targets(d),
         _trends(d),
-        "<memory>",
-        *(f"- {escape(m)}" for m in d.memory),
-        "</memory>",
+        _memory(d),
     ]
     if d.previous_summary:
         lines += ["<previous_summary>", escape(d.previous_summary), "</previous_summary>"]
@@ -299,14 +302,20 @@ def render_snapshot(d: SnapshotData) -> str:
     return "\n".join(lines)
 
 
+UPDATABLE: dict[str, Callable[[SnapshotData], str]] = {
+    "profile": _profile,
+    "constraints": _constraints,
+    "plan": _plan,
+    "targets": _targets,
+    "memory": _memory,
+}
+
+
 def section_hashes(d: SnapshotData) -> dict[str, str]:
-    """Hashes of the sections whose change is sent as an update (§4.4); not the trends."""
-    sections = {
-        "profile": _profile(d),
-        "constraints": _constraints(d),
-        "plan": _plan(d),
-        "targets": _targets(d),
-    }
+    """Hashes of the sections whose change is sent as an update (§4.4); not the trends.
+    Memory is one of them, so a fact deleted in Settings (or added by the epoch summary)
+    reaches the coach on the next message (FR-C3)."""
+    sections = {k: f(d) for k, f in UPDATABLE.items()}
     return {k: hashlib.sha256(v.encode("utf-8")).hexdigest()[:16] for k, v in sections.items()}
 
 
@@ -314,12 +323,12 @@ def render_update(d: SnapshotData, stored: dict[str, str]) -> str | None:
     """The changed sections as an `<update>`, or None if nothing changed since `stored`."""
     if not stored:
         return None  # a fresh epoch's snapshot already has everything
-    render = {"profile": _profile, "constraints": _constraints, "plan": _plan, "targets": _targets}
     current = section_hashes(d)
-    changed = [k for k in render if current[k] != stored.get(k)]
+    # A key missing from `stored` was hashed by an older release: it isn't news.
+    changed = [k for k in UPDATABLE if k in stored and current[k] != stored[k]]
     if not changed:
         return None
-    body = "\n".join(render[k](d) for k in changed)
+    body = "\n".join(UPDATABLE[k](d) for k in changed)
     return f"<update note={quoteattr('Newer than the snapshot. ' + DATA_NOTE)}>\n{body}\n</update>"
 
 

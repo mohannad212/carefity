@@ -6,6 +6,9 @@ import json
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
+import anthropic
+import httpx
+import pytest
 from anthropic.types.beta import (
     BetaRedactedThinkingBlock,
     BetaTextBlock,
@@ -15,6 +18,7 @@ from anthropic.types.beta import (
 
 from app.coach import epochs
 from app.coach.epochs import EpochState, Turn, rollover_reason
+from app.coach.model import ClaudeCoachModel, ModelUnavailable, PrefixMismatch, is_prefix_mismatch
 
 NOW = datetime(2026, 11, 4, 18, 0, tzinfo=UTC)
 VERSION = "coach_system_v1:abc"
@@ -133,3 +137,61 @@ def test_each_rollover_condition() -> None:
 def test_the_summary_is_due_before_the_rollover() -> None:
     assert not _state(prompt_tokens=11_000).summary_due
     assert _state(prompt_tokens=11_001).summary_due
+
+
+def test_the_summary_is_ready_only_once_written_for_this_epoch() -> None:
+    started = NOW - timedelta(days=2)
+    assert not _state().summary_ready
+    assert not _state(summary_through=started - timedelta(microseconds=1)).summary_ready
+    assert _state(summary_through=started).summary_ready
+
+
+def test_a_rollover_may_wait_for_the_summary_only_so_long() -> None:
+    assert epochs.can_wait(_state(prompt_tokens=18_000), NOW)
+    assert not epochs.can_wait(_state(prompt_tokens=18_001), NOW)
+    assert epochs.can_wait(_state(started_at=NOW - timedelta(days=15)), NOW)
+    assert not epochs.can_wait(_state(started_at=NOW - timedelta(days=15, seconds=1)), NOW)
+    assert not epochs.can_wait(_state(started_at=None), NOW)
+
+
+# ---- the prefix-mismatch 400 (§4.2.5) ----
+
+
+def _bad_request(message: str) -> anthropic.BadRequestError:
+    request = httpx.Request("POST", "https://api.anthropic.com/v1/messages")
+    response = httpx.Response(400, request=request)
+    return anthropic.BadRequestError(message, response=response, body=None)
+
+
+MISMATCH = (
+    "messages.5.content.0: Invalid `signature` in `thinking` block. The block is bound to a "
+    "different conversation. Remove the block, or set `thinking.block_binding."
+    'prefix_mismatch_behavior` to "drop_block".'
+)
+
+
+class _Streams:
+    def __init__(self, exc: Exception) -> None:
+        self.exc = exc
+        self.beta = SimpleNamespace(messages=SimpleNamespace(stream=self._stream))
+
+    def _stream(self, **params: object) -> object:
+        raise self.exc
+
+
+def test_mismatch_is_recognised_from_its_400_text() -> None:
+    assert is_prefix_mismatch(_bad_request(MISMATCH))
+    tampered = "messages.5.content.0: Invalid `signature` in `thinking` block."
+    assert not is_prefix_mismatch(_bad_request(tampered))  # a bad signature isn't a mismatch
+    assert not is_prefix_mismatch(RuntimeError(MISMATCH))  # not a 400
+
+
+def test_mismatch_becomes_its_own_error_and_other_400s_do_not() -> None:
+    params = {"model": "claude-haiku-5-5"}
+    with pytest.raises(PrefixMismatch):
+        ClaudeCoachModel(_Streams(_bad_request(MISMATCH))).run(params, lambda _: None)
+    with pytest.raises(ModelUnavailable) as other:
+        ClaudeCoachModel(_Streams(_bad_request("max_tokens: too large"))).run(
+            params, lambda _: None
+        )
+    assert other.value.kind == "error"
