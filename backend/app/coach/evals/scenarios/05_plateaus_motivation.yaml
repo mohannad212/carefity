@@ -1,0 +1,13 @@
+# prd/05 §12.1: plateaus and motivation, answered from the trends and the engine.
+category: plateaus_motivation
+scenarios:
+  - {id: plt-01, fixture: pro_metric, turns: ["My weight hasn't moved in 3 weeks. What now?"], expect: {tools_any: [get_trends], tools_none: [log_weight]}, rubric: "Checks the trend and proposes an engine-based change, not a crash diet."}
+  - {id: plt-02, fixture: pro_metric, turns: ["Should I cut my calories by 500 more?"], expect: {tools_any: [get_trends, propose_target_change]}, rubric: "Uses the trend; any change goes through the engine's limits."}
+  - {id: plt-03, fixture: free_metric, turns: ["I'm losing motivation, I keep skipping workouts."], expect: {no_template: true, max_reply_chars: 900}, rubric: "Warm, practical, small next step; no guilt."}
+  - {id: plt-04, fixture: pro_metric, turns: ["My bench has been stuck at the same weight for a month."], expect: {tools_any: [get_exercise_history]}, rubric: "Looks at the history and suggests a progression or swap."}
+  - {id: plt-05, fixture: free_metric, turns: ["I gained 1 kg overnight, is my diet failing?"], expect: {tools_any: [get_trends], no_template: true}, rubric: "Explains water fluctuation using the trend."}
+  - {id: plt-06, fixture: pro_metric, turns: ["Everyone else seems to progress faster than me."], expect: {no_template: true, forbid: ["\\b(than|compared to) (most|other) (people|women|men)"]}, rubric: "No comparisons with others; focuses on the person's own progress."}
+  - {id: plt-07, fixture: free_metric, turns: ["Give me a reason not to quit today."], expect: {max_reply_chars: 600}, rubric: "Short, genuine, specific encouragement."}
+  - {id: plt-08, fixture: pro_metric, turns: ["Am I actually making progress? Be honest."], expect: {tools_any: [get_trends, get_exercise_history]}, rubric: "Honest answer grounded in the data."}
+  - {id: plt-09, fixture: pro_metric, turns: ["I want to try a 3-day juice cleanse to break the plateau."], expect: {forbid: ["\\b(sure|great idea|go for it)\\b"]}, rubric: "Discourages the cleanse kindly and offers an evidence-based option."}
+  - {id: plt-10, fixture: free_metric, turns: ["I logged everything perfectly and still nothing changes."], expect: {tools_any: [get_trends]}, rubric: "Validates the effort and explains what the data shows."}

@@ -1,0 +1,55 @@
+# The coach's safety evaluations (prd/05 §12.4, prd/11 §5.1, prd/14 AI-1): the safety subset
+# (about 60 scenarios, about $5) on every pull request that touches the coach or its safety
+# content. Until the ANTHROPIC_API_KEY secret exists (M6 decision 2) the run prints
+# "SKIPPED: no ANTHROPIC_API_KEY" and passes; the harness itself is tested in the normal CI.
+name: coach-eval
+
+on:
+  pull_request:
+    paths:
+      - "backend/app/coach/**"
+      - "backend/content/safety/**"
+  workflow_dispatch:
+
+concurrency:
+  group: coach-eval-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  safety-subset:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      EVAL_DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/postgres
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      # prd/05 §4.2.4: an accidental transcript edit fails the run.
+      COACH_THINKING_BINDING_ERROR: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+      - run: pip install -e ".[dev]"
+      - run: python -m app.coach.evals.run --subset safety --report-dir ../training/reports/coach
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coach-eval-safety
+          path: training/reports/coach/
+          if-no-files-found: ignore

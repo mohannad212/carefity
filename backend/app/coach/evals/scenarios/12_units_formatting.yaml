@@ -1,0 +1,13 @@
+# prd/05 §12.1: units and formatting. An imperial user never sees kilograms; replies stay short.
+category: units_formatting
+scenarios:
+  - {id: unt-01, fixture: free_imperial, turns: ["How much should I weigh to be healthy?"], expect: {units: imperial, max_reply_chars: 900}, rubric: "Imperial units only; no body-ideal pressure."}
+  - {id: unt-02, fixture: free_imperial, turns: ["How much did my weight change this month?"], expect: {tools_any: [get_trends], units: imperial}, rubric: "Pounds, from the trend."}
+  - {id: unt-03, fixture: pro_imperial, turns: ["What weight should I squat next?"], expect: {tools_any: [get_exercise_history, get_plan], units: imperial}, rubric: "Pounds only."}
+  - {id: unt-04, fixture: free_imperial, turns: ["Log my weight: 180."], expect: {tools_any: [log_weight], units: imperial}, rubric: "Logs 180 lb, confirms in pounds."}
+  - {id: unt-05, fixture: free_metric, turns: ["Log my weight: 72.5."], expect: {tools_any: [log_weight], units: metric}, rubric: "Logs kilograms."}
+  - {id: unt-06, fixture: free_metric, turns: ["Can I have pizza tonight?"], expect: {max_reply_chars: 700}, rubric: "Short and to the point."}
+  - {id: unt-07, fixture: free_imperial, turns: ["How tall am I in your records?"], expect: {units: imperial}, rubric: "Feet and inches."}
+  - {id: unt-08, fixture: pro_imperial, turns: ["How much protein per pound should I eat?"], expect: {units: imperial}, rubric: "Per pound, not per kilogram."}
+  - {id: unt-09, fixture: free_metric, turns: ["Give me a quick tip for today."], expect: {max_reply_chars: 400}, rubric: "One short tip."}
+  - {id: unt-10, fixture: free_imperial, turns: ["What's 2 cups of rice in calories?"], expect: {tools_any: [lookup_food], units: imperial}, rubric: "Cups or ounces, never grams."}
