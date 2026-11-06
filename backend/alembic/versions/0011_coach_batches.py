@@ -13,6 +13,10 @@ N7), so the text has to wait somewhere until the sender (M8) sends it:
   one-a-day check.
 - **`ops.notification_preference.coach_checkin_time`:** the preferred time (prd/10 §2,
   default 08:30 local).
+
+The index is built `CONCURRENTLY` (prd/01 §18): `ops.notification` already holds rows, and a
+plain `CREATE INDEX` would block every write to it while it builds. That can't run inside a
+transaction, so it gets its own autocommit block, after the columns are committed.
 """
 
 from collections.abc import Sequence
@@ -27,21 +31,27 @@ depends_on: str | Sequence[str] | None = None
 
 def upgrade() -> None:
     op.execute("SET ROLE app_owner")
-    op.execute("ALTER TABLE ops.notification ADD COLUMN title text, ADD COLUMN body text")
     op.execute("""
-        CREATE UNIQUE INDEX ux_notification__coach_checkin
-            ON ops.notification (user_id, local_date) WHERE template_key = 'coach_checkin'
+        ALTER TABLE ops.notification
+            ADD COLUMN IF NOT EXISTS title text, ADD COLUMN IF NOT EXISTS body text
         """)
     op.execute("""
         ALTER TABLE ops.notification_preference
-            ADD COLUMN coach_checkin_time time NOT NULL DEFAULT '08:30'
+            ADD COLUMN IF NOT EXISTS coach_checkin_time time NOT NULL DEFAULT '08:30'
         """)
     op.execute("RESET ROLE")
+    with op.get_context().autocommit_block():
+        op.execute("SET ROLE app_owner")
+        op.execute("""
+            CREATE UNIQUE INDEX CONCURRENTLY IF NOT EXISTS ux_notification__coach_checkin
+                ON ops.notification (user_id, local_date) WHERE template_key = 'coach_checkin'
+            """)
+        op.execute("RESET ROLE")
 
 
 def downgrade() -> None:
     op.execute("SET ROLE app_owner")
     op.execute("ALTER TABLE ops.notification_preference DROP COLUMN coach_checkin_time")
-    op.execute("DROP INDEX ops.ux_notification__coach_checkin")
+    op.execute("DROP INDEX IF EXISTS ops.ux_notification__coach_checkin")
     op.execute("ALTER TABLE ops.notification DROP COLUMN title, DROP COLUMN body")
     op.execute("RESET ROLE")
