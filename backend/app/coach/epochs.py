@@ -43,6 +43,7 @@ from app.core.uuid7 import new_id
 from app.db.queries.coach import epoch_transcript
 
 ROLLOVER_TOKENS = 14_000
+WAIT_LIMIT_TOKENS = 18_000  # past this, a rollover stops waiting for the summary job
 SUMMARISE_AT_TOKENS = 11_000
 MAX_EPOCH_AGE = timedelta(days=14)
 ONBOARDING_EPOCH = 0
@@ -118,10 +119,20 @@ class EpochState:
     prompt_tokens: int
     context_hashes: dict[str, str] = field(default_factory=dict)
     summary: str = ""
+    summary_through: datetime | None = None
 
     @property
     def summary_due(self) -> bool:
         return self.prompt_tokens > SUMMARISE_AT_TOKENS
+
+    @property
+    def summary_ready(self) -> bool:
+        """The stored summary already covers this epoch (it was written after it started)."""
+        return (
+            self.started_at is not None
+            and self.summary_through is not None
+            and self.summary_through >= self.started_at
+        )
 
 
 def rollover_reason(
@@ -141,12 +152,22 @@ def rollover_reason(
     return None
 
 
+def can_wait(state: EpochState, now: datetime) -> bool:
+    """Whether a size or age rollover may wait one more message for the summary (§4.5)."""
+    if state.started_at is None:
+        return False
+    return (
+        state.prompt_tokens <= WAIT_LIMIT_TOKENS
+        and now - state.started_at <= MAX_EPOCH_AGE + timedelta(days=1)
+    )
+
+
 ENSURE_STATE = text("""
     INSERT INTO coach.context_state (user_id) VALUES (:u) ON CONFLICT (user_id) DO NOTHING
     """)
 LOAD_STATE = text("""
     SELECT epoch_no, epoch_started_at, epoch_prompt_version, epoch_next_seq,
-           epoch_prompt_tokens, context_hashes, summary
+           epoch_prompt_tokens, context_hashes, summary, summary_through
       FROM coach.context_state WHERE user_id = :u
     """)
 OPEN_EPOCH = text("""
@@ -166,6 +187,11 @@ ADVANCE = text("""
 SET_TOKENS = text("""
     UPDATE coach.context_state SET epoch_prompt_tokens = :tokens WHERE user_id = :u
     """)
+SET_SUMMARY = text("""
+    UPDATE coach.context_state
+       SET summary = :summary, summary_through = :through, summary_model = :model
+     WHERE user_id = :u
+    """)
 SET_HASHES = text("""
     UPDATE coach.context_state SET context_hashes = CAST(:hashes AS jsonb) WHERE user_id = :u
     """)
@@ -182,6 +208,7 @@ def load_state(conn: Connection, user_id: uuid.UUID) -> EpochState:
         prompt_tokens=r.epoch_prompt_tokens,
         context_hashes=dict(r.context_hashes or {}),
         summary=r.summary,
+        summary_through=r.summary_through,
     )
 
 
@@ -237,6 +264,22 @@ def save_hashes(
 ) -> None:
     state.context_hashes = dict(hashes)
     conn.execute(SET_HASHES, {"u": user_id, "hashes": dumps(hashes)})
+
+
+def write_summary(
+    conn: Connection,
+    user_id: uuid.UUID,
+    state: EpochState,
+    summary: str,
+    *,
+    through: datetime,
+    model: str,
+) -> None:
+    """The summary the next epoch's snapshot carries (§4.5); `model` is `rules` without one."""
+    state.summary, state.summary_through = summary, through
+    conn.execute(
+        SET_SUMMARY, {"u": user_id, "summary": summary, "through": through, "model": model}
+    )
 
 
 def load_messages(conn: Connection, user_id: uuid.UUID) -> list[dict[str, Any]]:
