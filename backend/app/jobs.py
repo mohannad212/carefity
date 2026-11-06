@@ -16,6 +16,8 @@ import time
 
 import httpx
 
+from app.coach import batches as coach_batches
+from app.coach import reviews as coach_reviews
 from app.coach import summary as coach_summary
 from app.config import settings
 from app.core import sentry
@@ -35,6 +37,7 @@ HANDLERS: dict[str, Handler] = {
     "off_barcode_retry": barcode.retry_lookup,
     personalise.JOB_KIND: personalise.handle,
     coach_summary.JOB_KIND: coach_summary.handle,
+    coach_batches.JOB_KIND: coach_reviews.handle,
 }
 POLL_SECONDS = 1.0
 REAP_EVERY_SECONDS = 60.0

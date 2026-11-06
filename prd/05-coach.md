@@ -471,12 +471,16 @@ as it can without it. The **app** decides whether to show an upgrade sheet, usin
 | 4-week block review (Pro) | Pro | 2 days before the plan's `ends_on` | `06 §6` prepares the options, and Opus 5.5 personalises them | Opus through **Batch** |
 | Check-in text (Pro) | Pro, if opted in | Generated the night before through **Batch**, sent at the preferred time | Today's planned session, recent adherence, memory | Haiku 5.5, ≤ 110 characters, no body numbers (`10 §3`) |
 
-- **Every batch item** has a `custom_id` of the form `<kind>:<user_id>:<period>`, and its
+- **Every batch item** has a `custom_id` of the form `<kind>_<user_id>_<period>` (`_`, because
+  the API accepts only `[a-zA-Z0-9_-]{1,64}`), and its
   result is written idempotently (`coach.weekly_review` primary key; `ops.notification`
   deduplication).
 - **Batch results arrive in any order,** so each is matched by its `custom_id`, never by
   position.
-- **Failed items fall back to the template version.**
+- **Failed items fall back to the template version.** The template version is written first
+  (the review by the Sunday job, the check-in when it's scheduled, the next block by the block
+  end), and a result only replaces it while it's still the template, so a failure needs no
+  extra step (M6 S7, `coach/reviews.py`).
 - **Weekly changes are applied automatically for Pro, with an undo:** the previous plan
   can be reactivated for 7 days (`02 §5.10`).
 - **A new 4-week block starts automatically on its start date**, unless the user opens it
