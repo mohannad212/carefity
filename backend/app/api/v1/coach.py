@@ -28,21 +28,34 @@ import queue
 import threading
 import uuid
 from collections.abc import Iterator
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Annotated, Any, Literal
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, Header, Query, Request, Response
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import Connection
+from sqlalchemy import Connection, text
 
-from app.api.v1.deps import CurrentUser, current_user, database, user_conn
+from app.api.v1.deps import (
+    CurrentUser,
+    current_user,
+    database,
+    forget_cached_status,
+    user_conn,
+)
 from app.coach import actions, proposals, service, store
 from app.coach.model import CoachModel
+from app.coach.safety import actions as safety_actions
+from app.coach.safety import content as safety_content
+from app.coach.safety.classifier import SafetyClassifier
+from app.coach.safety.prescreen import screen
 from app.coach.service import Accepted, Replay
 from app.coach.tools.base import Toolbox
+from app.config import settings
 from app.core.problems import ERROR_RESPONSES, ApiError
 from app.db.session import Database
+from app.identity import deletion
 
 router = APIRouter(prefix="/v1", tags=["coach"], responses=ERROR_RESPONSES)
 PING_SECONDS = 15.0
@@ -141,7 +154,12 @@ def send_message(
         raise ApiError("IDEMPOTENCY_KEY_REQUIRED") from None
     model: CoachModel | None = request.app.state.coach_model
     toolbox: Toolbox = request.app.state.coach_tools
-    if model is None:  # no API key configured: nothing is spent
+    classifier: SafetyClassifier | None = request.app.state.safety_classifier
+    # No API key: the coach can't answer and nothing is spent, except that a safety concern is
+    # still answered with its template (prd/05 §8.1 needs no model), so it's let through.
+    if model is None and screen(body.content, safety_content.load(settings.app_env)).first is None:
+        with db.transaction(user.id) as conn:  # a pause is reported first: it needs the user
+            service.raise_if_paused(conn, user.id)
         raise ApiError("COACH_UNAVAILABLE", details={"quota_refunded": False})
 
     prepared = service.prepare(db, user.id, user.tier, key, body.content, datetime.now(UTC))
@@ -150,9 +168,10 @@ def send_message(
     accepted: Accepted = prepared
 
     if accept and "text/event-stream" in accept:
-        return _stream(db, model, toolbox, accepted)
+        return _stream(db, model, toolbox, accepted, classifier)
 
-    result = service.generate(db, model, toolbox, accepted, lambda _e, _d: None)
+    result = service.generate(db, model, toolbox, accepted, lambda _e, _d: None,
+                              classifier=classifier)  # fmt: skip
     if result.error is not None:
         raise ApiError(
             result.error["code"],
@@ -172,7 +191,11 @@ def send_message(
 
 
 def _stream(
-    db: Database, model: CoachModel, toolbox: Toolbox, accepted: Accepted
+    db: Database,
+    model: CoachModel | None,
+    toolbox: Toolbox,
+    accepted: Accepted,
+    classifier: SafetyClassifier | None,
 ) -> StreamingResponse:
     events: queue.Queue[tuple[str, dict[str, Any]] | None] = queue.Queue()
 
@@ -186,7 +209,7 @@ def _stream(
 
     def work() -> None:
         try:
-            service.generate(db, model, toolbox, accepted, emit)
+            service.generate(db, model, toolbox, accepted, emit, classifier=classifier)
         finally:
             events.put(None)
 
@@ -342,3 +365,37 @@ def undo_action(
     """The Undo on a chip, within 5 minutes of the coach's write."""
     actions.undo(conn, user.id, body.type, body.id, datetime.now(UTC))
     return Response(status_code=204)
+
+
+# ---- the minor flow (prd/05 §8.1 template E, prd/00 D3) ----
+
+
+class AgeConfirmationIn(BaseModel):
+    birth_date: date
+
+
+class AgeConfirmationOut(BaseModel):
+    status: Literal["confirmed", "under_18"]
+    coaching_paused: bool
+
+
+@router.post("/coach/age-confirmation", response_model=AgeConfirmationOut)
+def confirm_age(
+    body: AgeConfirmationIn,
+    user: CurrentUser = Depends(current_user),
+    db: Database = Depends(database),
+) -> Any:
+    """After template E: an adult birth date lifts the coaching pause; under 18, the account is
+    closed (D3) and every later request gets `410`."""
+    now = datetime.now(UTC)
+    with db.transaction(user.id) as conn:
+        tz = conn.execute(TIMEZONE, {"u": user.id}).scalar_one()
+        today = now.astimezone(ZoneInfo(tz)).date()
+        if safety_actions.confirm_age(conn, user.id, body.birth_date, now, today):
+            return AgeConfirmationOut(status="confirmed", coaching_paused=False)
+        deletion.request_deletion(conn, user.id)
+    forget_cached_status(user.id)  # every later request gets 410 at once
+    return JSONResponse({"status": "under_18", "coaching_paused": True}, status_code=202)
+
+
+TIMEZONE = text("SELECT timezone FROM identity.app_user WHERE id = :u")

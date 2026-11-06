@@ -46,6 +46,8 @@ from app.api.v1.middleware import (
     UserRateLimitMiddleware,
 )
 from app.coach.model import ClaudeCoachModel, CoachModel
+from app.coach.safety import content as safety_content
+from app.coach.safety.classifier import ClaudeSafetyClassifier, SafetyClassifier
 from app.coach.tools.base import Toolbox
 from app.coach.tools.registry import CoachToolbox
 from app.config import settings
@@ -87,13 +89,20 @@ def install_v1(
     storage: Storage | None = None,
     coach_model: CoachModel | None = None,
     coach_tools: Toolbox | None = None,
+    safety_classifier: SafetyClassifier | None = None,
 ) -> None:
+    # Production refuses safety content no clinician has reviewed (prd/12 §8): fail at startup.
+    safety_content.load(settings.app_env)
     app.state.database = database
     # None without an Anthropic key: the coach answers COACH_UNAVAILABLE and spends nothing.
     app.state.coach_model = coach_model or (
         ClaudeCoachModel() if settings.anthropic_api_key else None
     )
     app.state.coach_tools = coach_tools or CoachToolbox()
+    # None without a key: a pre-screen hit then counts as genuine (fails closed, prd/05 §8.2).
+    app.state.safety_classifier = safety_classifier or (
+        ClaudeSafetyClassifier() if settings.anthropic_api_key else None
+    )
     app.state.inference = inference or InferenceClient(httpx.Client())
     # None when no Anthropic key is configured: the fallback reports "unavailable".
     app.state.fallback = (

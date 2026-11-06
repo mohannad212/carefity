@@ -191,6 +191,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/coach/age-confirmation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm Age
+         * @description After template E: an adult birth date lifts the coaching pause; under 18, the account is
+         *     closed (D3) and every later request gets `410`.
+         */
+        post: operations["confirm_age_v1_coach_age_confirmation_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/coach/memory": {
         parameters: {
             query?: never;
@@ -1070,6 +1091,24 @@ export interface components {
             plan_exercise_id: string;
             /** Slug */
             slug: string;
+        };
+        /** AgeConfirmationIn */
+        AgeConfirmationIn: {
+            /**
+             * Birth Date
+             * Format: date
+             */
+            birth_date: string;
+        };
+        /** AgeConfirmationOut */
+        AgeConfirmationOut: {
+            /** Coaching Paused */
+            coaching_paused: boolean;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "confirmed" | "under_18";
         };
         /** Body_create_recognition_v1_recognitions_post */
         Body_create_recognition_v1_recognitions_post: {
@@ -3366,6 +3405,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SessionOut"];
+                };
+            };
+            /** @description An error with a stable code (prd/02 §3.2) */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A server or dependency error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    confirm_age_v1_coach_age_confirmation_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgeConfirmationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgeConfirmationOut"];
                 };
             };
             /** @description An error with a stable code (prd/02 §3.2) */

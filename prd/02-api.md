@@ -173,7 +173,7 @@ value. It replaces the rest.
 | **Coach** | | | |
 | `COACH_BUSY` | 409 | Another message from this user is still being answered | Wait for the current reply |
 | `COACH_UNAVAILABLE` | 503 | The language model is unreachable. The quota is refunded (`01 §15.2`). | "Your coach is temporarily unavailable" |
-| `COACHING_PAUSED` | 403 | Paused by a safety event (FR-C5). `details.resources_url` | The safety screen, never a paywall |
+| `COACHING_PAUSED` | 403 | Paused by a safety event (FR-C5). `details.resources_url`; `details.action_required: "confirm_age"` when the pause is a suspected minor's | The safety screen, never a paywall; with `confirm_age`, the birth-date check |
 | `MESSAGE_TOO_LONG` | 422 | `details.max_chars` (4,000) | |
 | **Plans and body** | | | |
 | `PROFILE_REQUIRED` | 409 | The plan engine needs more about the user first. `details.missing[]`: `profile` \| `height_cm` \| `weight` (M5 S5) | Open the profile form or the weigh-in |
@@ -421,6 +421,7 @@ return `403 REAUTH_REQUIRED`.
 | GET | `/coach/messages` | A | | | P1 |
 | DELETE | `/coach/messages` | A | K | | P1 |
 | POST | `/coach/messages/{id}/feedback` `{kind: helpful\|not_helpful\|report, reason?, note?}` (`12` L10) | A | K | | P1 |
+| POST | `/coach/age-confirmation` `{birth_date}` (after template E, `05 §8.1`; D3) | A | K | | P1 |
 | GET | `/coach/memory` | A | | | P1 |
 | DELETE | `/coach/memory/{id}` | A | K | | P1 |
 | GET | `/coach/weekly-reviews` · `/coach/weekly-reviews/{week_start}` | A | | | P1 |
@@ -765,6 +766,14 @@ data: {"code": "COACH_UNAVAILABLE", "message": "…", "quota_refunded": true}
   **`DELETE /coach/messages`** (with `confirm: true`) clears the history and the rolling
   summary, but **keeps memory facts, injuries and exclusions**. The response lists what
   was kept, so the user isn't surprised.
+- **`POST /coach/age-confirmation {birth_date}`** ends a suspected minor's pause (`05 §8.1`,
+  template E). An adult date records the birth date and lifts the pause: `200 {status:
+  "confirmed", coaching_paused: false}`. Under 18 records it and starts the account's deletion
+  (D3, no parental-consent path): `202 {status: "under_18", coaching_paused: true}`, and every
+  later request gets `410`.
+- **A safety reply doesn't need the model.** A message whose pre-screen hit is confirmed (or
+  can't be checked) is answered with its template even when the coach is otherwise
+  unavailable, and it never uses up a `coach_message` unit (`05 §8.1`).
 - **`GET /coach/memory`** shows the active memory facts: what the coach remembers about
   the user. **`DELETE /coach/memory/{id}`** lets the user remove one.
 - **`GET /coach/weekly-reviews`** and **`/coach/weekly-reviews/{week_start}`** return

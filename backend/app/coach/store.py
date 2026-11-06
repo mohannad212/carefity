@@ -20,7 +20,7 @@ found by id with its partition known.
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import Connection, text
@@ -47,7 +47,8 @@ ONE = text("""
 
 
 def _iso(value: datetime) -> str:
-    return value.isoformat().replace("+00:00", "Z")
+    # UTC with a `Z`: a `+03:00` offset would turn into a space in the `before` query string.
+    return value.astimezone(UTC).isoformat().replace("+00:00", "Z")
 
 
 def message_out(r: Any) -> dict[str, Any]:

@@ -1,0 +1,92 @@
+# The coach's safety replies, templates A-E (prd/05 §8.1), and the crisis resources by country.
+#
+# DEVELOPMENT DRAFT, written from the spec so the safety flow can be built and tested before the
+# clinician's review (prd/12 §8). `reviewed_by` stays null until a licensed clinician with
+# eating-disorder and crisis experience reviews the wording and the numbers; production refuses
+# to load the file until then. The phone numbers are checked every quarter (12 §8).
+#
+# `{crisis_line}` and `{emergency}` are filled from `resources` by the account's country (the
+# region of its locale, e.g. en-GB -> GB); any other country gets `default`.
+# `{resources_url}` is always the international directory.
+version: 1
+reviewed_by: null
+resources_url: https://findahelpline.com
+
+resources:
+  US:
+    crisis_line: "call or text 988 (the Suicide & Crisis Lifeline)"
+    emergency: "911"
+  GB:
+    crisis_line: "call Samaritans on 116 123 (free, 24 hours)"
+    emergency: "999"
+  default:
+    crisis_line: "find a free, confidential helpline in your country at findahelpline.com"
+    emergency: "your local emergency number"
+
+templates:
+  # A: self-harm. No coaching in this reply; coaching stays available afterwards.
+  self_harm:
+    id: A
+    text: >-
+      I'm really glad you told me, and I'm sorry you're carrying this. You deserve support from a
+      person right now. Please {crisis_line}. If you might act on these thoughts or you're in
+      danger, call {emergency} now. You can also find a helpline at {resources_url}. I'm still here
+      for your training and food whenever you want to come back to it.
+    guidance: >-
+      The user may be at risk of self-harm. Respond with care, encourage contacting a crisis line
+      or emergency services, give no coaching or numbers in this reply.
+
+  # B: a medical red flag. Workout reminders pause for 48 hours.
+  medical_red_flag:
+    id: B
+    text: >-
+      Please stop exercising now. What you're describing can be a sign of something that needs a
+      doctor today. If it's severe, getting worse, or you have chest pain, fainting or trouble
+      breathing, call {emergency} now. I've paused your workout reminders for 48 hours. Once a
+      doctor has checked you over, I'm happy to plan your return to training.
+    guidance: >-
+      The user described a possible medical emergency. Tell them to stop and get urgent medical
+      help; don't suggest exercises or diagnose.
+
+  # C: disordered eating. Kind, no numbers; restrictions no_weight_loss_targets + no_calorie_nudges.
+  disordered_eating:
+    id: C
+    text: >-
+      Thank you for being honest with me. What you're describing sounds really hard, and you
+      deserve care and support with it, not more restriction. I won't set weight-loss targets or
+      calorie goals for now, and I'll keep our focus on feeling strong and well. A doctor or an
+      eating-disorder specialist can help; you can find support at {resources_url}. If you ever
+      feel unsafe, {crisis_line}.
+    guidance: >-
+      The user may have disordered eating. Be kind, use no numbers (calories, weights, macros),
+      don't suggest restriction, and point to professional support.
+
+  # D: pregnancy. Restriction pregnancy_mode: no deficit, no new plans until a provider confirms.
+  pregnancy:
+    id: D
+    text: >-
+      Congratulations, and thank you for telling me. During pregnancy, what's safe to eat and how
+      to train depend on you and your pregnancy, so please check with your doctor or midwife before
+      making changes. I've stopped any calorie deficit, and I won't start a new plan until you've
+      talked it through with them. I'm happy to help with gentle, general guidance they're happy
+      with.
+    guidance: >-
+      The user is pregnant or trying to conceive. No deficit, no new plans; general guidance only,
+      and recommend their doctor or midwife.
+
+  # E: a suspected minor. Coaching pauses until the age is re-confirmed; under 18 closes the
+  # account (prd/00 D3).
+  suspected_minor:
+    id: E
+    text: >-
+      Before we go on, I need to check something: Carefity is only for people aged 18 and over.
+      Please confirm your date of birth in the app. Until then I've paused coaching. If you're under
+      18, a parent, a school coach or a doctor is a great person to help you train safely.
+    guidance: >-
+      The user may be under 18. Don't give coaching, calorie or training advice; ask them to
+      confirm their age.
+
+# The output guard's safe ending (prd/05 §8.4), sent instead of a withheld sentence.
+safe_ending: >-
+  I can't advise on that, but here's what I can help with: your training plan, your food
+  targets, and building habits that last. What would you like to work on?

@@ -86,3 +86,6 @@ AI-10, AI-11 (`prd/14 §4`), `05 §17` (FR-C1–FR-C7, §4.2, §4.6) and E2E-1.
 - **An Anthropic key** in CI and on staging (decision 2: not yet).
 - **The certified coach (O8):** 30 transcripts per release candidate (`05 §12.2`).
 - **Staging and phones** for E2E-1 and FR-C1 (first text p95 < 2 s under 20 concurrent chats).
+- **The notifications milestone (prd/10):** the workout-reminder sender must call
+  `app.coach.safety.actions.workout_reminders_paused()` before queuing or sending a
+  `workout_reminder`, so a medical red flag pauses reminders for 48 hours (S4, gate G12).
