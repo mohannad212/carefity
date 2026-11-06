@@ -46,6 +46,19 @@ class ModelUnavailable(Exception):
         self.text_started = text_started
 
 
+class PrefixMismatch(Exception):
+    """A `400` saying a replayed thinking block "is bound to a different conversation": an
+    earlier turn, the system prompt or the tools changed (prd/05 §4.2). Retrying the same
+    body fails the same way, so the service opens a new epoch and retries once (§4.2.5)."""
+
+
+MISMATCH_TEXT = "bound to a different conversation"
+
+
+def is_prefix_mismatch(exc: Exception) -> bool:
+    return getattr(exc, "status_code", None) == 400 and MISMATCH_TEXT in str(exc)
+
+
 class StreamStopped(Exception):
     """`on_text` raised: the stream was closed early. `cause` is what `on_text` raised."""
 
@@ -121,6 +134,10 @@ class ClaudeCoachModel:
             raise ModelUnavailable("timeout", text_started=text_started) from exc
         except anthropic.RateLimitError as exc:
             raise ModelUnavailable("rate_limited", text_started=text_started) from exc
+        except anthropic.BadRequestError as exc:
+            if is_prefix_mismatch(exc):
+                raise PrefixMismatch(str(exc)) from exc
+            raise ModelUnavailable("error", text_started=text_started) from exc
         except (anthropic.APIStatusError, anthropic.APIConnectionError) as exc:
             raise ModelUnavailable("error", text_started=text_started) from exc
         details = getattr(final, "stop_details", None)

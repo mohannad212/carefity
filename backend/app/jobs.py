@@ -16,6 +16,7 @@ import time
 
 import httpx
 
+from app.coach import summary as coach_summary
 from app.config import settings
 from app.core import sentry
 from app.db.queries.jobs import requeue_stale_jobs
@@ -33,6 +34,7 @@ HANDLERS: dict[str, Handler] = {
     "delete_account": deletion.delete_account,
     "off_barcode_retry": barcode.retry_lookup,
     personalise.JOB_KIND: personalise.handle,
+    coach_summary.JOB_KIND: coach_summary.handle,
 }
 POLL_SECONDS = 1.0
 REAP_EVERY_SECONDS = 60.0

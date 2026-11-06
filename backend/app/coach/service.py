@@ -59,6 +59,7 @@ carries on if the phone disconnects (§5.9: "the server keeps generating").
 from __future__ import annotations
 
 import json
+import logging
 import math
 import time
 import uuid
@@ -73,9 +74,16 @@ from sqlalchemy import Connection, text
 from app.api.v1.idempotency import fingerprint
 from app.coach import context as ctx
 from app.coach import epochs, llm
+from app.coach import summary as coach_summary
 from app.coach.epochs import Turn
 from app.coach.llm import Usage
-from app.coach.model import CoachModel, ModelReply, ModelUnavailable, StreamStopped
+from app.coach.model import (
+    CoachModel,
+    ModelReply,
+    ModelUnavailable,
+    PrefixMismatch,
+    StreamStopped,
+)
 from app.coach.prompt import COACH_SYSTEM, prompt_version, sorted_tools
 from app.coach.safety import actions as safety_actions
 from app.coach.safety import content as safety_content
@@ -90,6 +98,8 @@ from app.db.queries import billing
 from app.db.queries import identity as identity_q
 from app.db.session import Database
 from app.engine.core.energy import floor_kcal
+
+logger = logging.getLogger(__name__)
 
 FEATURE = "coach_message"
 PATH = "/v1/coach/messages"
@@ -451,9 +461,7 @@ def generate(
     try:
         return _generate(db, model, toolbox, a, emit, now, sleep, classifier)
     except Exception:  # a bug must not keep the lease or the unit
-        import logging
-
-        logging.getLogger(__name__).exception("coach reply failed")
+        logger.exception("coach reply failed")
         return _fail(db, a, emit, [], partial="", code="INTERNAL_ERROR")
 
 
@@ -476,28 +484,14 @@ def _generate(
 
     with db.transaction(a.user_id) as conn:
         state = epochs.load_state(conn, a.user_id)
-        rollover = epochs.rollover_reason(state, now=now, prompt_version=version)
-        data = ctx.load_snapshot_data(conn, a.user_id, now)
+        rollover = _rollover(conn, a, state, now, version)
+        data = ctx.load_snapshot_data(conn, a.user_id, now)  # after any summary was written
         live = load_live(conn, a, now)
         history = [] if rollover else epochs.load_messages(conn, a.user_id)
         sex = conn.execute(SEX, {"u": a.user_id}).scalar_one_or_none()
 
-    new_turns: list[Turn] = []
-    if rollover:
-        new_turns.append(epochs.user_turn([epochs.text_block(ctx.render_snapshot(data))]))
-    blocks = [epochs.text_block(a.content)]
-    update = None if rollover else ctx.render_update(data, state.context_hashes)
-    if update:
-        # A system message must sit just before an assistant turn (or last), so the permanent
-        # update rides in the user's turn as data; the live context is the turn-scoped one.
-        blocks.append(epochs.text_block(update))
     live_text = ctx.render_live(live)
-    if settings.coach_beta_clear_at:
-        new_turns.append(epochs.user_turn(blocks))
-        new_turns.append(epochs.system_turn(live_text, clear_at_next_user=True))
-    else:
-        blocks.append(epochs.text_block(live_text))  # retained, never deleted (§4.4)
-        new_turns.append(epochs.user_turn(blocks))
+    new_turns = _opening_turns(a, data, state, rollover, live_text)
 
     calls: list[_Call] = []
     if verdict is not None:
@@ -533,7 +527,10 @@ def _generate(
     def on_text(delta: str) -> None:
         release(guard.feed(delta))
 
-    for round_no in range(MAX_TOOL_ROUNDS + 1):
+    healed = False
+    round_no = -1
+    while round_no < MAX_TOOL_ROUNDS:
+        round_no += 1
         params = llm.request_params(
             route,
             system=system,
@@ -544,6 +541,23 @@ def _generate(
             reply = _call(model, params, on_text, streamed, calls, route.model, sleep)
             if reply is not None:
                 release(guard.flush())
+        except PrefixMismatch:
+            if healed or round_no > 0 or not history or streamed["any"]:
+                return _fail(db, a, emit, calls, partial="".join(sent), streamed=streamed["any"])
+            # §4.2.5: alert, open a new epoch from a summary, retry once.
+            healed = True
+            logger.error("coach_prefix_mismatch: user %s epoch %s; opening a new epoch",
+                         a.user_id, state.epoch_no)  # fmt: skip
+            with db.transaction(a.user_id) as conn:
+                state = epochs.load_state(conn, a.user_id)
+                if not state.summary_ready:
+                    coach_summary.write_rules_summary(conn, a.user_id, state, a.created_at)
+                data = ctx.load_snapshot_data(conn, a.user_id, now)
+            rollover = "prefix_mismatch"
+            history = []
+            new_turns = _opening_turns(a, data, state, rollover, live_text)
+            round_no = -1
+            continue
         except (GuardStop, StreamStopped) as exc:
             stop = exc.cause if isinstance(exc, StreamStopped) else exc
             if not isinstance(stop, GuardStop):
@@ -593,6 +607,51 @@ def _generate(
                      reply_text, actions, refused, tools)  # fmt: skip
 
 
+def _rollover(
+    conn: Connection, a: Accepted, state: epochs.EpochState, now: datetime, version: str
+) -> epochs.RolloverReason | None:
+    """§4.5: whether this message opens a new epoch, and the summary it will carry.
+
+    A rollover for size or age waits one message for the summary job when it's still
+    pending (the old epoch is still valid). Anything that can't wait (a new prompt version)
+    or a job that never came uses the rules-built summary instead."""
+    reason = epochs.rollover_reason(state, now=now, prompt_version=version)
+    if reason is None or reason == "first" or state.summary_ready:
+        return reason
+    if reason in ("tokens", "age") and epochs.can_wait(state, now):
+        if coach_summary.queue(conn, a.user_id, state.epoch_no, a.tier):
+            return None
+    coach_summary.write_rules_summary(conn, a.user_id, state, a.created_at)
+    return reason
+
+
+def _opening_turns(
+    a: Accepted,
+    data: ctx.SnapshotData,
+    state: epochs.EpochState,
+    rollover: epochs.RolloverReason | None,
+    live_text: str,
+) -> list[Turn]:
+    """The turns this message appends: the snapshot when an epoch opens, the user's text with
+    any update (§4.4), and the live context."""
+    new_turns: list[Turn] = []
+    if rollover:
+        new_turns.append(epochs.user_turn([epochs.text_block(ctx.render_snapshot(data))]))
+    blocks = [epochs.text_block(a.content)]
+    update = None if rollover else ctx.render_update(data, state.context_hashes)
+    if update:
+        # A system message must sit just before an assistant turn (or last), so the permanent
+        # update rides in the user's turn as data; the live context is the turn-scoped one.
+        blocks.append(epochs.text_block(update))
+    if settings.coach_beta_clear_at:
+        new_turns.append(epochs.user_turn(blocks))
+        new_turns.append(epochs.system_turn(live_text, clear_at_next_user=True))
+    else:
+        blocks.append(epochs.text_block(live_text))  # retained, never deleted (§4.4)
+        new_turns.append(epochs.user_turn(blocks))
+    return new_turns
+
+
 def _tool_result(tool_use_id: str, content: str, is_error: bool) -> dict[str, Any]:
     result: dict[str, Any] = {"type": "tool_result", "tool_use_id": tool_use_id,
                               "content": content}  # fmt: skip
@@ -615,6 +674,9 @@ def _call(
         started = time.perf_counter()
         try:
             reply = model.run(params, on_text)
+        except PrefixMismatch:
+            calls.append(_Call(None, "error", Usage(), model_id, llm.elapsed_ms(started)))
+            raise
         except ModelUnavailable as exc:
             outcome: llm.Outcome = "timeout" if exc.kind == "timeout" else "error"
             calls.append(_Call(None, outcome, Usage(), model_id, llm.elapsed_ms(started)))
@@ -708,6 +770,8 @@ def _complete(
         if last is not None:
             per_user = max(0, last.usage.prompt_tokens - static_tokens(tools))
             epochs.record_prompt_tokens(conn, a.user_id, state, per_user)
+            if state.summary_due and not state.summary_ready:  # §4.5: ready before 14,000
+                coach_summary.queue(conn, a.user_id, state.epoch_no, a.tier)
         epochs.save_hashes(conn, a.user_id, state, ctx.section_hashes(data))
         total, cost = _record_calls(conn, a, calls)
         row, message = _assistant_row(

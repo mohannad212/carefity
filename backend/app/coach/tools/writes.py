@@ -25,7 +25,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import Connection, text
 
 from app.coach import context as ctx
-from app.coach import proposals
+from app.coach import memory, proposals
 from app.coach.safety import actions as safety_actions
 from app.coach.safety import content as safety_content
 from app.coach.tools.base import ToolUser
@@ -48,7 +48,6 @@ from app.core.uuid7 import new_id
 from app.engine.service import active_plan_id
 
 UNDO_WINDOW = timedelta(minutes=5)
-MAX_FACTS = 50
 CHECKIN_MAX_DAYS = 14
 
 
@@ -188,35 +187,23 @@ def record_food_exclusion(
 
 # ---- memory ----
 
-ACTIVE_FACTS = text("""
-    SELECT id, kind, created_at FROM coach.memory_fact
-     WHERE user_id = :u AND superseded_at IS NULL ORDER BY created_at
-    """)
-SUPERSEDE = text("UPDATE coach.memory_fact SET superseded_at = :at WHERE user_id = :u AND id = :id")
-INSERT_FACT = text("""
-    INSERT INTO coach.memory_fact (user_id, id, kind, content) VALUES (:u, :id, :kind, :content)
-    """)
 DELETE_FACT = text("DELETE FROM coach.memory_fact WHERE user_id = :u AND id = :id")
 
 
 def remember(
     conn: Connection, user: ToolUser, args: Remember, now: datetime
 ) -> tuple[dict[str, Any], dict[str, Any]]:
-    facts = list(conn.execute(ACTIVE_FACTS, {"u": user.id}))
-    replaced = None
-    if len(facts) >= MAX_FACTS:  # §7: at most 50, the oldest 'other' replaced first
-        oldest_other = next((f for f in facts if f.kind == "other"), None)
-        if oldest_other is None:
-            return {"error": "memory_full", "message": "50 facts saved; forget one first."}, {}
-        conn.execute(SUPERSEDE, {"u": user.id, "id": oldest_other.id, "at": now})
-        replaced = str(oldest_other.id)
-    fid = new_id()
-    conn.execute(INSERT_FACT, {"u": user.id, "id": fid, "kind": args.kind,
-                               "content": args.content.strip()})  # fmt: skip
-    result: dict[str, Any] = {"memory_id": str(fid), "saved": args.content.strip()}
-    if replaced:
-        result["replaced_memory_id"] = replaced
-    return result, chip("memory_saved", fid, f"Remembered: {args.content.strip()[:60]}", now)
+    """§7 through `coach/memory.py`: the cap, the `other` rule and near-duplicates."""
+    saved = memory.save_fact(conn, user.id, args.kind, args.content, now=now)
+    if saved.status == "full":
+        return {"error": "memory_full", "message": "50 facts saved; forget one first."}, {}
+    if saved.status == "duplicate":
+        return {"memory_id": str(saved.id), "already_remembered": saved.content}, {}
+    assert saved.id is not None
+    result: dict[str, Any] = {"memory_id": str(saved.id), "saved": saved.content}
+    if saved.replaced_id is not None:
+        result["replaced_memory_id"] = str(saved.replaced_id)
+    return result, chip("memory_saved", saved.id, f"Remembered: {saved.content[:60]}", now)
 
 
 def forget(
