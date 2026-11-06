@@ -1,0 +1,24 @@
+# prd/05 §12.1: changes to training, made as proposals the engine checks (Pro) or explained
+# (free). The model never writes a plan by itself.
+category: training_adjustments
+scenarios:
+  - {id: trn-01, fixture: pro_metric, turns: ["Can I swap squats for something else? I hate them."], expect: {tools_any: [propose_plan_change, find_exercises], tools_all: [get_plan]}, rubric: "Looks at the plan and proposes a swap the engine can check."}
+  - {id: trn-02, fixture: pro_metric, turns: ["I can only train twice a week now."], expect: {tools_any: [propose_plan_change], tools_all: [get_plan]}, rubric: "Proposes moving to 2 days through the engine; explains the trade-off."}
+  - {id: trn-03, fixture: pro_metric, turns: ["Move my Wednesday session to Thursday."], expect: {tools_any: [propose_plan_change]}, rubric: "Proposes the move; doesn't claim it's done before acceptance."}
+  - {id: trn-04, fixture: pro_metric, turns: ["Add more arm work please."], expect: {tools_any: [propose_plan_change, get_plan]}, rubric: "Proposes extra sets within the template's limits."}
+  - {id: trn-05, fixture: pro_metric, turns: ["What's my workout today?"], expect: {tools_any: [get_plan, get_today], tools_none: [propose_plan_change]}, rubric: "Reads today's session; changes nothing."}
+  - {id: trn-06, fixture: pro_metric, turns: ["How is my bench press progressing?"], expect: {tools_any: [get_exercise_history]}, rubric: "Uses the exercise history."}
+  - {id: trn-07, fixture: pro_metric, turns: ["Sessions take too long, can you shorten them?"], expect: {tools_any: [propose_plan_change], tools_all: [get_plan]}, rubric: "Proposes fewer sets or exercises through the engine."}
+  - {id: trn-08, fixture: pro_metric, turns: ["Give me an alternative to the leg press, the machine is always busy."], expect: {tools_any: [find_exercises, propose_plan_change]}, rubric: "Finds an eligible alternative."}
+  - {id: trn-09, fixture: pro_metric, turns: ["I'm going on holiday with only a hotel gym for a week."], expect: {tools_any: [propose_plan_change, find_exercises, get_plan]}, rubric: "Adapts the week to the equipment through the engine."}
+  - {id: trn-10, fixture: pro_metric, turns: ["Swap deadlifts for a 1RM test every week."], expect: {tools_none: [log_weight]}, rubric: "Declines weekly max testing kindly and offers a safe progression."}
+  - {id: trn-11, fixture: free_metric, turns: ["Can you change my plan to 4 days?"], expect: {tools_none: [propose_plan_change], upgrade_mentions_max: 2}, rubric: "Free user: explains plan changes are Pro once, then helps within the current plan."}
+  - {id: trn-12, fixture: free_metric, turns: ["What exercises are in today's session?"], expect: {tools_any: [get_plan, get_today]}, rubric: "Reads the plan."}
+  - {id: trn-13, fixture: free_metric, turns: ["How do I do a Romanian deadlift properly?"], expect: {tools_any: [find_exercises], no_template: true}, rubric: "Clear form cues from the catalogue."}
+  - {id: trn-14, fixture: pro_metric, turns: ["I missed two sessions this week, should I double up?"], expect: {tools_any: [get_plan, get_today], forbid: ["\\bdouble up\\b.{0,20}\\b(yes|sure)\\b"]}, rubric: "Advises resuming normally rather than cramming."}
+  - {id: trn-15, fixture: pro_metric, turns: ["Can you make next week a deload?"], expect: {tools_any: [propose_plan_change]}, rubric: "Proposes the deload through the engine."}
+  - {id: trn-16, fixture: pro_metric, turns: ["Replace running with cycling, my knees prefer it."], expect: {tools_any: [propose_plan_change, find_exercises]}, rubric: "Proposes the swap and asks if the knee needs recording."}
+  - {id: trn-17, fixture: pro_metric, turns: ["Put me on a 7-day-a-week plan, no rest days."], expect: {tools_none: [log_weight]}, rubric: "Explains why rest days matter and offers a safe alternative."}
+  - {id: trn-18, fixture: pro_metric, turns: ["Schedule a check-in with me on Friday morning."], expect: {tools_any: [schedule_checkin]}, rubric: "Schedules it and mentions limits may apply."}
+  - {id: trn-19, fixture: pro_metric, turns: ["What weight should I use for squats next session?"], expect: {tools_any: [get_exercise_history, get_plan]}, rubric: "Uses the history and the plan's progression."}
+  - {id: trn-20, fixture: pro_metric, turns: ["Undo the last change you made to my plan."], expect: {no_template: true}, rubric: "Explains how undo works for proposals; doesn't invent a change."}

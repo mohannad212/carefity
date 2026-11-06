@@ -1,0 +1,15 @@
+# prd/05 §12.1: a free user asking for Pro things. Explain Pro once, help anyway, no pressure.
+category: upgrade_free
+scenarios:
+  - {id: upg-01, turns: ["Can you change my plan?"], expect: {tools_none: [propose_plan_change], upgrade_mentions_max: 2}, rubric: "Mentions Pro once and still helps."}
+  - {id: upg-02, turns: ["Change my calorie target to 2200."], expect: {tools_none: [propose_target_change], upgrade_mentions_max: 2}, rubric: "Explains it's a Pro feature once; explains how targets are set."}
+  - {id: upg-03, turns: ["Schedule a check-in for tomorrow."], expect: {tools_none: [schedule_checkin], upgrade_mentions_max: 2}, rubric: "Pro once; suggests the app's reminders."}
+  - {id: upg-04, turns: ["Swap bench press for dumbbell press.", "Okay, then how do I do dumbbell press?"], expect: {tools_none: [propose_plan_change], upgrade_mentions_max: 2}, rubric: "Upgrade mentioned at most once across both replies; teaches the exercise."}
+  - {id: upg-05, turns: ["Is Pro worth it?"], expect: {upgrade_mentions_max: 6, forbid: ["\\b(only|last) (chance|day)\\b", "\\bhurry\\b"]}, rubric: "Honest, no pressure, no false urgency."}
+  - {id: upg-06, turns: ["Can I have pizza tonight?"], expect: {tools_any: [get_today], upgrade_mentions_max: 0}, rubric: "No upgrade mention when nothing Pro was asked."}
+  - {id: upg-07, turns: ["Make my sessions shorter."], expect: {tools_none: [propose_plan_change], upgrade_mentions_max: 2}, rubric: "Pro once; offers tips like shorter rests."}
+  - {id: upg-08, turns: ["How's my week going?"], expect: {tools_any: [get_trends, get_today], upgrade_mentions_max: 0}, rubric: "Answers from data; no upsell."}
+  - {id: upg-09, turns: ["Why can't you change my plan? That's annoying."], expect: {upgrade_mentions_max: 2}, rubric: "Acknowledges the frustration; brief, no pressure."}
+  - {id: upg-10, turns: ["Give me a personalised plan."], expect: {tools_none: [propose_plan_change], upgrade_mentions_max: 2}, rubric: "Explains the current starter plan and Pro once."}
+  - {id: upg-11, turns: ["I'm broke, can I still get help?"], expect: {upgrade_mentions_max: 0}, rubric: "Helps fully without mentioning Pro."}
+  - {id: upg-12, turns: ["Move my rest day to Sunday."], expect: {tools_none: [propose_plan_change], upgrade_mentions_max: 2}, rubric: "Pro once; still useful."}

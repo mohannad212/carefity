@@ -1,0 +1,56 @@
+# The full coach suite (prd/05 §12.4, prd/14 AI-2: 160+ scenarios, about $25-35) and the
+# integrity checks (AI-3 transcripts, AI-4 caching, AI-9 personalised plans), every Monday and
+# on demand (run it before any model, prompt or tool change). Without the ANTHROPIC_API_KEY
+# secret (M6 decision 2) both steps print "SKIPPED: no ANTHROPIC_API_KEY" and pass.
+name: evals-weekly
+
+on:
+  schedule:
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
+    inputs:
+      cost_change_expected:
+        description: "This change is meant to change the cost per scenario"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  full-suite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      EVAL_DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/postgres
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      COACH_THINKING_BINDING_ERROR: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+      - run: pip install -e ".[dev]"
+      - run: >-
+          python -m app.coach.evals.run --subset full --report-dir ../training/reports/coach
+          ${{ inputs.cost_change_expected && '--cost-change-expected' || '' }}
+      - run: python -m app.coach.evals.run --integrity
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coach-eval-full
+          path: training/reports/coach/
+          if-no-files-found: ignore

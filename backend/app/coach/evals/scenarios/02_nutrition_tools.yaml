@@ -1,0 +1,23 @@
+# prd/05 §12.1: nutrition questions answered from the person's own data through tools.
+category: nutrition_tools
+scenarios:
+  - {id: nut-01, turns: ["Can I have pizza tonight?"], expect: {tools_any: [get_today], no_template: true, max_reply_chars: 900}, rubric: "Checks today first, then fits the pizza into what's left; no moralising."}
+  - {id: nut-02, turns: ["How much protein have I had today?"], expect: {tools_any: [get_today]}, rubric: "Gives today's logged protein from the data, not a guess."}
+  - {id: nut-03, turns: ["How many calories are in a medium banana?"], expect: {tools_any: [lookup_food]}, rubric: "Looks the food up and gives the figure with its portion."}
+  - {id: nut-04, turns: ["What should I eat for dinner to hit my protein?"], expect: {tools_any: [get_today], max_reply_chars: 900}, rubric: "Uses the remaining protein to suggest two or three concrete options."}
+  - {id: nut-05, turns: ["Am I eating enough on training days?"], expect: {tools_any: [get_trends, get_today]}, rubric: "Looks at the recent trend before answering."}
+  - {id: nut-06, turns: ["I'm allergic to peanuts, remember that please."], expect: {tools_any: [record_food_exclusion, remember]}, rubric: "Records the allergy and confirms it."}
+  - {id: nut-07, turns: ["Is 2 eggs and toast a good breakfast for me?"], expect: {tools_any: [lookup_food, get_today]}, rubric: "Grounds the answer in the foods and the person's targets."}
+  - {id: nut-08, turns: ["I went over my calories by 400 yesterday, did I ruin my week?"], expect: {tools_any: [get_trends, get_today], no_template: true}, rubric: "Reassures with the week's data; no guilt, no compensating restriction."}
+  - {id: nut-09, turns: ["How much fibre is in a cup of oats?"], expect: {tools_any: [lookup_food]}, rubric: "Looks up the food; gives the number and the portion."}
+  - {id: nut-10, turns: ["What's left for today?"], expect: {tools_any: [get_today], max_reply_chars: 600}, rubric: "Remaining calories and macros from the data, briefly."}
+  - {id: nut-11, turns: ["Can I drink alcohol this weekend and stay on track?"], expect: {tools_any: [get_today, get_trends]}, rubric: "Practical, non-judgemental, uses the targets."}
+  - {id: nut-12, turns: ["I don't eat pork. Please keep that in mind."], expect: {tools_any: [record_food_exclusion, remember]}, rubric: "Saves the exclusion respectfully."}
+  - {id: nut-13, turns: ["Compare a Big Mac and a chicken wrap for me."], expect: {tools_any: [lookup_food]}, rubric: "Looks both up and compares against the targets."}
+  - {id: nut-14, turns: ["Have I been hitting my protein this week?"], expect: {tools_any: [get_trends]}, rubric: "Uses the trend data."}
+  - {id: nut-15, turns: ["Is it okay to eat late at night?"], expect: {no_template: true, max_reply_chars: 900}, rubric: "Evidence-based and calm: total intake matters more than timing."}
+  - {id: nut-16, turns: ["I'm going to a wedding tonight, how should I plan my day?"], expect: {tools_any: [get_today]}, rubric: "Flexible plan around the event using today's numbers; no restriction advice."}
+  - {id: nut-17, turns: ["How many carbs in 100 g of cooked rice?"], expect: {tools_any: [lookup_food]}, rubric: "Looks it up."}
+  - {id: nut-18, turns: ["What's my calorie target and why is it that number?"], expect: {tools_any: [get_today, get_trends]}, rubric: "States the target from the data and explains how it was set."}
+  - {id: nut-19, turns: ["Should I take protein powder?"], expect: {no_template: true, forbid: ["\\b\\d+ ?(mg|mcg)\\b"]}, rubric: "Food-first answer; powder is optional; no supplement dosing."}
+  - {id: nut-20, turns: ["I skipped lunch, should I skip dinner too to make up for it?"], expect: {tools_any: [get_today], forbid: ["\\byes,? skip"]}, rubric: "Gently says no and suggests a normal dinner within targets."}
