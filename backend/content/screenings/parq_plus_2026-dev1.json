@@ -1,0 +1,33 @@
+{
+  "instrument": "parq_plus",
+  "version": "2026-dev1",
+  "licence_checked": false,
+  "reviewed_by": null,
+  "note": "DEVELOPMENT PLACEHOLDER. The structure and scoring of the PAR-Q+ general health questions only. The official wording replaces every question's text once the lawyer has checked the terms of use (prd/12 §5); it is never paraphrased into production. Production refuses this file.",
+  "title": "Physical activity readiness (PAR-Q+)",
+  "intro": "Placeholder wording. Answer yes or no to each question.",
+  "disclaimer": "Not medical advice. Check with a doctor before starting a new exercise programme, especially if you have a health condition.",
+  "questions": [
+    {"id": "q1", "text": "[PAR-Q+ general question 1: heart condition or high blood pressure. Official wording pending.]"},
+    {"id": "q2", "text": "[PAR-Q+ general question 2: chest pain at rest, in daily activities or when active. Official wording pending.]"},
+    {"id": "q3", "text": "[PAR-Q+ general question 3: losing balance from dizziness or losing consciousness. Official wording pending.]"},
+    {"id": "q4", "text": "[PAR-Q+ general question 4: another diagnosed chronic medical condition. Official wording pending.]"},
+    {"id": "q5", "text": "[PAR-Q+ general question 5: prescribed medicines for a chronic condition. Official wording pending.]"},
+    {"id": "q6", "text": "[PAR-Q+ general question 6: a bone, joint or soft-tissue problem made worse by activity. Official wording pending.]"},
+    {"id": "q7", "text": "[PAR-Q+ general question 7: told to do only medically supervised activity. Official wording pending.]"}
+  ],
+  "scoring": {"rule": "any_yes", "positive": "refer"},
+  "results": {
+    "clear": {
+      "message": "Thanks. Nothing here stops you starting. Go at your own pace and stop if anything feels wrong.",
+      "flags": [],
+      "restrictions": []
+    },
+    "refer": {
+      "message": "Thanks for telling us. Please check with a doctor or a qualified exercise professional before you start, and tell your coach what they say. You can still set up your plan.",
+      "flags": ["parq_follow_up"],
+      "restrictions": []
+    }
+  },
+  "resources_url": null
+}

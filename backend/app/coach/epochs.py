@@ -221,6 +221,21 @@ def open_epoch(
     return load_state(conn, user_id)
 
 
+START_ONBOARDING = text("""
+    UPDATE coach.context_state SET epoch_started_at = :now, epoch_prompt_version = :version
+     WHERE user_id = :u AND epoch_no = 0 AND epoch_started_at IS NULL
+    """)
+
+
+def start_onboarding(
+    conn: Connection, user_id: uuid.UUID, *, now: datetime, prompt_version: str
+) -> EpochState:
+    """Epoch 0 (onboarding, prd/05 §9) begins with its first message; it isn't numbered up."""
+    conn.execute(ENSURE_STATE, {"u": user_id})
+    conn.execute(START_ONBOARDING, {"u": user_id, "now": now, "version": prompt_version})
+    return load_state(conn, user_id)
+
+
 def append_turns(
     conn: Connection,
     user_id: uuid.UUID,

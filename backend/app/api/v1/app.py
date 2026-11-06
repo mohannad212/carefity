@@ -30,6 +30,7 @@ from app.api.v1 import (
     foods,
     me,
     meals,
+    onboarding,
     profile,
     recognitions,
     reviews,
@@ -46,6 +47,7 @@ from app.api.v1.middleware import (
     UserRateLimitMiddleware,
 )
 from app.coach.model import ClaudeCoachModel, CoachModel
+from app.coach.onboarding import OnboardingToolbox
 from app.coach.safety import content as safety_content
 from app.coach.safety.classifier import ClaudeSafetyClassifier, SafetyClassifier
 from app.coach.tools.base import Toolbox
@@ -75,6 +77,7 @@ ROUTERS = (
     sync.router,
     recognitions.router,
     coach.router,
+    onboarding.router,
 )
 
 
@@ -99,6 +102,7 @@ def install_v1(
         ClaudeCoachModel() if settings.anthropic_api_key else None
     )
     app.state.coach_tools = coach_tools or CoachToolbox()
+    app.state.onboarding_tools = OnboardingToolbox()
     # None without a key: a pre-screen hit then counts as genuine (fails closed, prd/05 §8.2).
     app.state.safety_classifier = safety_classifier or (
         ClaudeSafetyClassifier() if settings.anthropic_api_key else None

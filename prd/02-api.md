@@ -174,6 +174,7 @@ value. It replaces the rest.
 | `COACH_BUSY` | 409 | Another message from this user is still being answered | Wait for the current reply |
 | `COACH_UNAVAILABLE` | 503 | The language model is unreachable. The quota is refunded (`01 §15.2`). | "Your coach is temporarily unavailable" |
 | `COACHING_PAUSED` | 403 | Paused by a safety event (FR-C5). `details.resources_url`; `details.action_required: "confirm_age"` when the pause is a suspected minor's | The safety screen, never a paywall; with `confirm_age`, the birth-date check |
+| `ONBOARDING_COMPLETE` | 409 | `/onboarding/messages` or `/onboarding/complete` after onboarding has finished (M6 S6) | Go to the Coach tab |
 | `MESSAGE_TOO_LONG` | 422 | `details.max_chars` (4,000) | |
 | **Plans and body** | | | |
 | `PROFILE_REQUIRED` | 409 | The plan engine needs more about the user first. `details.missing[]`: `profile` \| `height_cm` \| `weight` (M5 S5) | Open the profile form or the weigh-in |

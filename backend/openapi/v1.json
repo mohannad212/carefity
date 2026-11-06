@@ -1119,6 +1119,41 @@
         "title": "Fallback",
         "type": "object"
       },
+      "FirstWeightIn": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "measured_at": {
+            "format": "date-time",
+            "title": "Measured At",
+            "type": "string"
+          },
+          "timezone": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Timezone",
+            "type": "string"
+          },
+          "weight_kg": {
+            "maximum": 350.0,
+            "minimum": 25.0,
+            "title": "Weight Kg",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "weight_kg",
+          "measured_at",
+          "timezone"
+        ],
+        "title": "FirstWeightIn",
+        "type": "object"
+      },
       "FoodDetailOut": {
         "properties": {
           "archived": {
@@ -1216,6 +1251,79 @@
           "ingredients"
         ],
         "title": "FoodDetailOut",
+        "type": "object"
+      },
+      "FoodExclusionIn": {
+        "additionalProperties": false,
+        "properties": {
+          "item": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Item",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "allergy",
+              "intolerance",
+              "religious",
+              "dislike"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "item"
+        ],
+        "title": "FoodExclusionIn",
+        "type": "object"
+      },
+      "FoodExclusionOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "item": {
+            "title": "Item",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "item",
+          "created_at"
+        ],
+        "title": "FoodExclusionOut",
+        "type": "object"
+      },
+      "FoodExclusionsOut": {
+        "properties": {
+          "food_exclusions": {
+            "items": {
+              "$ref": "#/components/schemas/FoodExclusionOut"
+            },
+            "title": "Food Exclusions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "food_exclusions"
+        ],
+        "title": "FoodExclusionsOut",
         "type": "object"
       },
       "FoodIn": {
@@ -2562,6 +2670,233 @@
         "title": "OAuthIn",
         "type": "object"
       },
+      "OnboardingCompleteIn": {
+        "additionalProperties": false,
+        "properties": {
+          "food_exclusions": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/OnboardingExclusionIn"
+            },
+            "maxItems": 50,
+            "title": "Food Exclusions",
+            "type": "array"
+          },
+          "injuries": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/OnboardingInjuryIn"
+            },
+            "maxItems": 20,
+            "title": "Injuries",
+            "type": "array"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/ProfileIn"
+          },
+          "weight": {
+            "$ref": "#/components/schemas/FirstWeightIn"
+          }
+        },
+        "required": [
+          "profile",
+          "weight"
+        ],
+        "title": "OnboardingCompleteIn",
+        "type": "object"
+      },
+      "OnboardingCompleteOut": {
+        "properties": {
+          "plan_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Id"
+          },
+          "plan_job_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Job Id"
+          },
+          "plan_problem": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Problem"
+          },
+          "restrictions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Restrictions",
+            "type": "array"
+          },
+          "targets": {
+            "$ref": "#/components/schemas/TargetsOut"
+          }
+        },
+        "required": [
+          "plan_job_id",
+          "plan_id",
+          "plan_problem",
+          "restrictions",
+          "targets"
+        ],
+        "title": "OnboardingCompleteOut",
+        "type": "object"
+      },
+      "OnboardingExclusionIn": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "item": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Item",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "allergy",
+              "intolerance",
+              "religious",
+              "dislike"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "item",
+          "id"
+        ],
+        "title": "OnboardingExclusionIn",
+        "type": "object"
+      },
+      "OnboardingInjuryIn": {
+        "additionalProperties": false,
+        "properties": {
+          "body_region": {
+            "enum": [
+              "neck",
+              "shoulder",
+              "elbow",
+              "wrist",
+              "upper_back",
+              "lower_back",
+              "hip",
+              "knee",
+              "ankle",
+              "other"
+            ],
+            "title": "Body Region",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "resolved_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved On"
+          },
+          "severity": {
+            "enum": [
+              "mild",
+              "moderate",
+              "severe"
+            ],
+            "title": "Severity",
+            "type": "string"
+          },
+          "side": {
+            "anyOf": [
+              {
+                "enum": [
+                  "left",
+                  "right",
+                  "both"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Side"
+          },
+          "source": {
+            "const": "onboarding",
+            "default": "onboarding",
+            "title": "Source",
+            "type": "string"
+          },
+          "started_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started On"
+          }
+        },
+        "required": [
+          "body_region",
+          "severity",
+          "id"
+        ],
+        "title": "OnboardingInjuryIn",
+        "type": "object"
+      },
       "OnboardingOut": {
         "properties": {
           "completed": {
@@ -2578,6 +2913,51 @@
           "has_active_plan"
         ],
         "title": "OnboardingOut",
+        "type": "object"
+      },
+      "OnboardingStatusOut": {
+        "properties": {
+          "completed": {
+            "title": "Completed",
+            "type": "boolean"
+          },
+          "draft": {
+            "additionalProperties": true,
+            "title": "Draft",
+            "type": "object"
+          },
+          "max_user_messages": {
+            "title": "Max User Messages",
+            "type": "integer"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing",
+            "type": "array"
+          },
+          "screenings_done": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Screenings Done",
+            "type": "array"
+          },
+          "user_messages": {
+            "title": "User Messages",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "completed",
+          "draft",
+          "missing",
+          "user_messages",
+          "max_user_messages",
+          "screenings_done"
+        ],
+        "title": "OnboardingStatusOut",
         "type": "object"
       },
       "PatchMeIn": {
@@ -4330,6 +4710,137 @@
         "title": "SavedWorkoutOut",
         "type": "object"
       },
+      "ScreeningFormOut": {
+        "properties": {
+          "dev_unreviewed": {
+            "title": "Dev Unreviewed",
+            "type": "boolean"
+          },
+          "disclaimer": {
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "instrument": {
+            "title": "Instrument",
+            "type": "string"
+          },
+          "instrument_version": {
+            "title": "Instrument Version",
+            "type": "string"
+          },
+          "intro": {
+            "title": "Intro",
+            "type": "string"
+          },
+          "questions": {
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "title": "Questions",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "instrument",
+          "instrument_version",
+          "title",
+          "intro",
+          "disclaimer",
+          "questions",
+          "dev_unreviewed"
+        ],
+        "title": "ScreeningFormOut",
+        "type": "object"
+      },
+      "ScreeningIn": {
+        "additionalProperties": false,
+        "properties": {
+          "answers": {
+            "additionalProperties": true,
+            "title": "Answers",
+            "type": "object"
+          },
+          "instrument": {
+            "enum": [
+              "parq_plus",
+              "ed_screen"
+            ],
+            "title": "Instrument",
+            "type": "string"
+          },
+          "instrument_version": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Instrument Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "instrument",
+          "instrument_version",
+          "answers"
+        ],
+        "title": "ScreeningIn",
+        "type": "object"
+      },
+      "ScreeningOut": {
+        "properties": {
+          "flags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Flags",
+            "type": "array"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "resources_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resources Url"
+          },
+          "restrictions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Restrictions",
+            "type": "array"
+          },
+          "result": {
+            "enum": [
+              "clear",
+              "restricted",
+              "refer"
+            ],
+            "title": "Result",
+            "type": "string"
+          }
+        },
+        "required": [
+          "result",
+          "flags",
+          "restrictions",
+          "message",
+          "resources_url"
+        ],
+        "title": "ScreeningOut",
+        "type": "object"
+      },
       "SearchItem": {
         "properties": {
           "brand": {
@@ -4695,6 +5206,34 @@
           "fat_g"
         ],
         "title": "Targets",
+        "type": "object"
+      },
+      "TargetsOut": {
+        "properties": {
+          "carbs_g": {
+            "title": "Carbs G",
+            "type": "number"
+          },
+          "fat_g": {
+            "title": "Fat G",
+            "type": "number"
+          },
+          "kcal": {
+            "title": "Kcal",
+            "type": "number"
+          },
+          "protein_g": {
+            "title": "Protein G",
+            "type": "number"
+          }
+        },
+        "required": [
+          "kcal",
+          "protein_g",
+          "carbs_g",
+          "fat_g"
+        ],
+        "title": "TargetsOut",
         "type": "object"
       },
       "TemplateRef": {
@@ -8536,6 +9075,206 @@
         ]
       }
     },
+    "/v1/me/food-exclusions": {
+      "get": {
+        "operationId": "list_food_exclusions_v1_me_food_exclusions_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FoodExclusionsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "An error with a stable code (prd/02 \u00a73.2)"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A server or dependency error"
+          }
+        },
+        "summary": "List Food Exclusions",
+        "tags": [
+          "profile"
+        ]
+      }
+    },
+    "/v1/me/food-exclusions/{exclusion_id}": {
+      "delete": {
+        "operationId": "delete_food_exclusion_v1_me_food_exclusions__exclusion_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exclusion_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Exclusion Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "An error with a stable code (prd/02 \u00a73.2)"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A server or dependency error"
+          }
+        },
+        "summary": "Delete Food Exclusion",
+        "tags": [
+          "profile"
+        ]
+      }
+    },
+    "/v1/me/food-exclusions/{id}": {
+      "put": {
+        "operationId": "put_food_exclusion_v1_me_food_exclusions__id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FoodExclusionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FoodExclusionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "An error with a stable code (prd/02 \u00a73.2)"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A server or dependency error"
+          }
+        },
+        "summary": "Put Food Exclusion",
+        "tags": [
+          "profile"
+        ]
+      }
+    },
     "/v1/me/injuries": {
       "get": {
         "operationId": "list_injuries_v1_me_injuries_get",
@@ -8857,6 +9596,75 @@
           }
         },
         "summary": "Put Profile",
+        "tags": [
+          "profile"
+        ]
+      }
+    },
+    "/v1/me/screenings": {
+      "post": {
+        "operationId": "post_screening_v1_me_screenings_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScreeningIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScreeningOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "An error with a stable code (prd/02 \u00a73.2)"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A server or dependency error"
+          }
+        },
+        "summary": "Post Screening",
         "tags": [
           "profile"
         ]
@@ -9326,6 +10134,240 @@
         ]
       }
     },
+    "/v1/onboarding": {
+      "get": {
+        "operationId": "get_status_v1_onboarding_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnboardingStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "An error with a stable code (prd/02 \u00a73.2)"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A server or dependency error"
+          }
+        },
+        "summary": "Get Status",
+        "tags": [
+          "onboarding"
+        ]
+      }
+    },
+    "/v1/onboarding/complete": {
+      "post": {
+        "operationId": "complete_v1_onboarding_complete_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OnboardingCompleteIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnboardingCompleteOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "An error with a stable code (prd/02 \u00a73.2)"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A server or dependency error"
+          }
+        },
+        "summary": "Complete",
+        "tags": [
+          "onboarding"
+        ]
+      }
+    },
+    "/v1/onboarding/messages": {
+      "post": {
+        "operationId": "send_message_v1_onboarding_messages_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          },
+          {
+            "in": "header",
+            "name": "accept",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Accept"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CoachMessageIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoachReplyOut"
+                }
+              },
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "An error with a stable code (prd/02 \u00a73.2)"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A server or dependency error"
+          }
+        },
+        "summary": "Send Message",
+        "tags": [
+          "onboarding"
+        ]
+      }
+    },
     "/v1/plans/active": {
       "get": {
         "operationId": "active_plan_v1_plans_active_get",
@@ -9728,6 +10770,79 @@
         "summary": "Create Recognition",
         "tags": [
           "recognition"
+        ]
+      }
+    },
+    "/v1/screenings/{instrument}": {
+      "get": {
+        "description": "The current version's exact wording, for the app's form (never shown in chat).",
+        "operationId": "screening_form_v1_screenings__instrument__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "instrument",
+            "required": true,
+            "schema": {
+              "enum": [
+                "parq_plus",
+                "ed_screen"
+              ],
+              "title": "Instrument",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScreeningFormOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "An error with a stable code (prd/02 \u00a73.2)"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A server or dependency error"
+          }
+        },
+        "summary": "Screening Form",
+        "tags": [
+          "profile"
         ]
       }
     },

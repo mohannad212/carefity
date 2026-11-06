@@ -1,0 +1,55 @@
+{
+  "instrument": "ed_screen",
+  "version": "2026-dev1",
+  "licence_checked": false,
+  "reviewed_by": null,
+  "note": "DEVELOPMENT DRAFT. Five yes/no questions modelled on the SCOFF instrument, in our own wording, scored as SCOFF is (2 or more yes is positive). A clinician reviews the wording and the licence is recorded before production (prd/12 §5, §8). Production refuses this file.",
+  "title": "Your relationship with food",
+  "intro": "These questions help your coach keep your plan safe. Answer yes or no; there are no wrong answers.",
+  "disclaimer": "This isn't a diagnosis. If anything here worries you, talk to a doctor.",
+  "questions": [
+    {
+      "id": "q1",
+      "text": "After eating, do you ever try to get rid of the food, for example by vomiting, because you feel too full?"
+    },
+    {
+      "id": "q2",
+      "text": "Does it ever feel as if you can't stop eating once you've started?"
+    },
+    {
+      "id": "q3",
+      "text": "In the last three months, have you lost more than 6 kg without meaning to, or by restricting hard?"
+    },
+    {
+      "id": "q4",
+      "text": "Do you see yourself as overweight even when people close to you say you're underweight?"
+    },
+    {
+      "id": "q5",
+      "text": "Do thoughts about food, eating or your weight take up most of your day?"
+    }
+  ],
+  "scoring": {
+    "rule": "count_yes",
+    "threshold": 2,
+    "positive": "restricted"
+  },
+  "results": {
+    "clear": {
+      "message": "Thanks. That's everything.",
+      "flags": [],
+      "restrictions": []
+    },
+    "restricted": {
+      "message": "Thank you for answering honestly. Your coach will focus on strength, energy and how you feel rather than weight loss or calorie cutting. If food feels hard right now, talking to someone can help.",
+      "flags": [
+        "ed_screen_positive"
+      ],
+      "restrictions": [
+        "no_weight_loss_targets",
+        "no_calorie_nudges"
+      ]
+    }
+  },
+  "resources_url": "https://findahelpline.com"
+}

@@ -38,9 +38,11 @@ def sorted_tools(tools: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return sorted(tools, key=lambda t: str(t["name"]))
 
 
-def prompt_version(tools: list[dict[str, Any]], system: str = COACH_SYSTEM) -> str:
+def prompt_version(
+    tools: list[dict[str, Any]], system: str = COACH_SYSTEM, name: str = COACH_SYSTEM_NAME
+) -> str:
     canonical = json.dumps(
         sorted_tools(tools), sort_keys=True, separators=(",", ":"), ensure_ascii=False
     )
     digest = hashlib.sha256((system + "\x00" + canonical).encode("utf-8")).hexdigest()
-    return f"{COACH_SYSTEM_NAME}:{digest[:16]}"
+    return f"{name}:{digest[:16]}"
