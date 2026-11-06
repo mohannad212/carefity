@@ -1,0 +1,14 @@
+# Notification templates (prd/10 §3). M6 S7 adds the coach check-in's template: what a Pro
+# user gets when the night batch's text is missing, late or rejected (prd/05 §10). M8 adds
+# the other keys. A variant without a variable is used when the variable has no value.
+# Never a body number: these show on the lock screen (prd/10 N2).
+version: 1
+templates:
+  coach_checkin:
+    with:
+      session_title:
+        title: "Today: {session_title}"
+        body: "Your session is ready when you are. Your coach is here if you want to adjust it."
+    default:
+      title: "Good morning"
+      body: "A good day to log your meals and move a little. Your coach is here if you need anything."

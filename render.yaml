@@ -206,6 +206,46 @@ services:
           name: carefity-staging-db
           property: connectionString
 
+  # Pro's 4-week block review (prd/05 §10, M6 S7): daily; the users whose block ends in two
+  # local days go into one Opus batch. Runs before block-ends.
+  - type: cron
+    name: block-reviews
+    runtime: image
+    image:
+      url: ghcr.io/mohannad212/carefity-api:latest
+      creds:
+        fromRegistryCreds:
+          name: ghcr
+    plan: starter
+    schedule: "10 8 * * *"
+    dockerCommand: python -m scripts.run_block_reviews
+    envVars:
+      - fromGroup: carefity-staging
+      - key: DATABASE_URL
+        fromDatabase:
+          name: carefity-staging-db
+          property: connectionString
+
+  # Tomorrow's Pro check-ins (prd/05 §10, prd/10 N7, M6 S7): hourly; users from 19:00 local get
+  # the template check-in scheduled at once and their own text through one Haiku batch.
+  - type: cron
+    name: checkin-batch
+    runtime: image
+    image:
+      url: ghcr.io/mohannad212/carefity-api:latest
+      creds:
+        fromRegistryCreds:
+          name: ghcr
+    plan: starter
+    schedule: "5 * * * *"
+    dockerCommand: python -m scripts.run_checkin_batch
+    envVars:
+      - fromGroup: carefity-staging
+      - key: DATABASE_URL
+        fromDatabase:
+          name: carefity-staging-db
+          property: connectionString
+
   # The next 4-week block where one has ended (prd/06 §10): daily, after midnight in the
   # Americas so most users' local day has turned.
   - type: cron

@@ -1618,9 +1618,13 @@ CREATE TABLE ops.notification (
   sent_at         timestamptz,
   opened_at       timestamptz,            -- set by POST /me/notifications/{id}/opened (10 §6); feeds the engagement backoff
   provider_ticket text,
+  title           text,                   -- pre-written text (the Pro check-in, 05 §10); NULL = render the template at send time
+  body            text,
   created_at      timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (user_id, id)
 );
+CREATE UNIQUE INDEX ux_notification__coach_checkin ON ops.notification (user_id, local_date)
+  WHERE template_key = 'coach_checkin';   -- one batch-written check-in a day (05 §10)
 CREATE INDEX ix_notification__due  ON ops.notification (scheduled_for) WHERE status = 'scheduled';
 CREATE INDEX ix_notification__sent ON ops.notification (user_id, local_date) WHERE status = 'sent';
 ```
@@ -1658,6 +1662,7 @@ CREATE TABLE ops.notification_preference (
   quiet_end              time NOT NULL DEFAULT '08:00',
   workout_reminder_time  time,                               -- NULL = no workout reminders
   log_reminder_time      time,                               -- NULL = no food-logging reminders
+  coach_checkin_time     time NOT NULL DEFAULT '08:30',      -- the Pro check-in's preferred time (10 §2)
   updated_at             timestamptz NOT NULL DEFAULT now()
 );
 ```
