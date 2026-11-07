@@ -716,5 +716,106 @@
       "generic": "That didn't swap. Check your connection and try again.",
       "pro": ""
     }
+  },
+  "onboarding": {
+    "title": "Let's set up your plan",
+    "disclosure": "You're chatting with an AI coach, not a doctor or a certified professional.",
+    "skip": "Skip to the form",
+    "review": "Review my summary",
+    "greeting": "Hi, I'm your AI coach. Tell me what you'd like to work on, and a bit about your training and food. I'll fill in your summary as we go.",
+    "orForm": "You can also fill in the form instead.",
+    "useForm": "Use the form",
+    "stop": {
+      "limit": "We've talked a lot already. Let's finish with the form; what we covered is filled in.",
+      "paused": "The coach has paused for now. You can finish setting up with the form.",
+      "complete": "You've already finished getting started."
+    },
+    "inputLabel": "Message the coach",
+    "summaryTitle": "Your summary so far",
+    "summaryEmpty": "Nothing yet. It fills in as you chat.",
+    "row": "{{label}}: {{value}}",
+    "stillToCover": "Still to cover: {{fields}}",
+    "fields": {
+      "goal": "Goal",
+      "experience": "Experience",
+      "training_days_per_week": "Training days",
+      "session_minutes": "Session length",
+      "training_location": "Where you train",
+      "activity_level": "Daily activity",
+      "current_weight_kg": "Weight",
+      "injuries": "Injuries",
+      "food_exclusions": "Foods to avoid"
+    },
+    "daysValue_one": "{{count}} day a week",
+    "daysValue_other": "{{count}} days a week",
+    "kg": "{{value}} kg",
+    "regions": {
+      "neck": "Neck",
+      "shoulder": "Shoulder",
+      "elbow": "Elbow",
+      "wrist": "Wrist",
+      "upper_back": "Upper back",
+      "lower_back": "Lower back",
+      "hip": "Hip",
+      "knee": "Knee",
+      "ankle": "Ankle",
+      "other": "Other"
+    },
+    "severities": {
+      "mild": "mild",
+      "moderate": "moderate",
+      "severe": "severe"
+    },
+    "formTitle": "Your summary",
+    "formIntro": "Check everything and change anything that's not right. Your plan is built from this.",
+    "diet": "How you eat",
+    "diets": {
+      "omnivore": "Everything",
+      "vegetarian": "Vegetarian",
+      "vegan": "Vegan",
+      "pescatarian": "Pescatarian",
+      "halal": "Halal",
+      "kosher": "Kosher",
+      "other": "Other"
+    },
+    "style": "How your coach talks to you",
+    "styles": {
+      "gentle": "Gentle",
+      "balanced": "Balanced",
+      "direct": "Direct"
+    },
+    "injuries": "Injuries to plan around",
+    "injuriesHelp": "From your chat. Remove any that aren't right.",
+    "injury": "{{region}} ({{severity}})",
+    "foods": "Foods to avoid",
+    "foodsHelp": "From your chat. Remove any that aren't right.",
+    "food": "{{item}} ({{kind}})",
+    "foodKinds": {
+      "allergy": "allergy",
+      "intolerance": "intolerance",
+      "religious": "religious",
+      "dislike": "dislike"
+    },
+    "remove": "Remove",
+    "removeA11y": "Remove: {{item}}",
+    "continue": "Continue",
+    "saveError": "That didn't go through. Check your connection and try again.",
+    "devForm": "Development version of this form. The reviewed wording replaces it before launch.",
+    "question": "{{n}}. {{text}}",
+    "yes": "Yes",
+    "no": "No",
+    "answerAll": "Answer every question to continue.",
+    "submitForm": "Submit",
+    "findHelp": "Find support",
+    "reveal": {
+      "title": "Your plan",
+      "building": "Building your plan… A personalised plan takes up to a minute.",
+      "notReady": "Your plan isn't ready yet. Try again, or open the app and build it from Train.",
+      "noPlan": "You're all set up, but we couldn't build a plan yet. You can build one from Train.",
+      "openApp": "Open Carefity",
+      "session_one": "{{title}} · {{count}} exercise",
+      "session_other": "{{title}} · {{count}} exercises",
+      "start": "Start my plan"
+    }
   }
 }

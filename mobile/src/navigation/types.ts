@@ -24,6 +24,16 @@ export type TabParamList = {
   Progress: undefined;
 };
 
+/** After sign-up, until onboarding is complete (prd/08 §2, M6 S10). */
+export type OnboardingStackParamList = {
+  OnboardingChat: undefined;
+  /** The summary card, editable; also "Skip to the form". */
+  OnboardingForm: undefined;
+  OnboardingScreening: { instrument: 'parq_plus' | 'ed_screen' };
+  /** `planId` null when no plan could be built (`problem` says why). */
+  PlanReveal: { planId: string | null; jobId: string | null; problem: string | null };
+};
+
 export type AppStackParamList = {
   Tabs: NavigatorScreenParams<TabParamList> | undefined;
   Camera: undefined;
@@ -53,6 +63,7 @@ export type AppStackParamList = {
 };
 
 export type AuthScreenProps<Name extends keyof AuthStackParamList> = NativeStackScreenProps<AuthStackParamList, Name>;
+export type OnboardingScreenProps<Name extends keyof OnboardingStackParamList> = NativeStackScreenProps<OnboardingStackParamList, Name>;
 export type AppScreenProps<Name extends keyof AppStackParamList> = NativeStackScreenProps<AppStackParamList, Name>;
 export type TabScreenProps<Name extends keyof TabParamList> = CompositeScreenProps<
   BottomTabScreenProps<TabParamList, Name>,
@@ -62,6 +73,6 @@ export type TabScreenProps<Name extends keyof TabParamList> = CompositeScreenPro
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace ReactNavigation {
-    interface RootParamList extends AuthStackParamList, AppStackParamList {}
+    interface RootParamList extends AuthStackParamList, AppStackParamList, OnboardingStackParamList {}
   }
 }

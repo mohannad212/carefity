@@ -75,10 +75,10 @@ export const PLAN_WAIT_MS = 150_000;
 /** A personalised plan that didn't arrive in time, or whose job failed. */
 export class PlanNotReady extends Error {}
 
-const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+export const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /** Follow the generate job until the draft exists (`GET /v1/jobs/{id}`, prd/02 §5.14). */
-async function waitForJob(client: ApiClient, jobId: string, sleep: (ms: number) => Promise<void>,
+export async function waitForJob(client: ApiClient, jobId: string, sleep: (ms: number) => Promise<void>,
                           now: () => number): Promise<void> {
   const until = now() + PLAN_WAIT_MS;
   for (;;) {
