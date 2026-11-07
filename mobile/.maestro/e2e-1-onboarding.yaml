@@ -1,0 +1,166 @@
+# E2E-1 (prd/14 §7.2): email sign-up → age gate → consents → onboarding → both screening forms
+# → plan reveal → the app. A new account each run (NEW_EMAIL, e.g. e2e+<timestamp>@carefity-dev.app).
+# prd/14 asks for the onboarding chat against a staging stub; staging has no model stub yet
+# (decision 2: no Anthropic key), so the flow says one line to the chat, accepts the
+# "unavailable" answer, and finishes through "Skip to the form", which is the always-visible
+# path prd/05 §9 requires. Once staging has a key, the chat path is the commented block below.
+# The chat → summary → forms → reveal path itself is proven in Jest (tests/onboarding).
+appId: com.carefity.app
+---
+- launchApp:
+    clearState: true
+- tapOn: "Create an account"
+- tapOn: "Your first name"
+- inputText: "E2E"
+- tapOn: "Email"
+- inputText: ${NEW_EMAIL}
+- tapOn: "Password"
+- inputText: ${NEW_PASSWORD}
+- tapOn: "Continue"
+# Age gate: an adult birth date.
+- tapOn: "Day"
+- inputText: "14"
+- tapOn: "Month"
+- inputText: "03"
+- tapOn: "Year"
+- inputText: "1994"
+- tapOn: "Continue"
+# Consents: the three required ones.
+- tapOn: "I agree to the Terms of Service"
+- tapOn: "I've read the Privacy Policy"
+- tapOn: "Process my health data"
+- tapOn: "Create account"
+# Onboarding: the AI disclosure, then the chat.
+- extendedWaitUntil:
+    visible: "Let's set up your plan"
+    timeout: 15000
+- assertVisible: "You're chatting with an AI coach, not a doctor or a certified professional."
+- assertVisible: "Skip to the form"
+# With a model on staging, uncomment: the chat fills the summary and offers the review.
+# - tapOn: "Message the coach"
+# - inputText: "I want to build muscle. Beginner, 3 days a week, 45 minutes, at the gym. I weigh 75 kg."
+# - tapOn: "Send"
+# - extendedWaitUntil:
+#     visible: "Review my summary"
+#     timeout: 30000
+# - tapOn: "Review my summary"
+- tapOn: "Skip to the form"
+- extendedWaitUntil:
+    visible: "Your summary"
+    timeout: 10000
+- tapOn: "Height (cm)"
+- inputText: "178"
+- tapOn: "Weight today (kg)"
+- inputText: "75"
+- scrollUntilVisible:
+    element: "Continue"
+- tapOn: "Continue"
+# PAR-Q+: No to each of the 7 questions (the dev file's count; the server's wording is checked in Jest).
+- extendedWaitUntil:
+    visible: "Physical activity readiness (PAR-Q+)"
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: "question-parq_plus-q1"
+- tapOn:
+    text: "No"
+    childOf:
+      id: "question-parq_plus-q1"
+- scrollUntilVisible:
+    element:
+      id: "question-parq_plus-q2"
+- tapOn:
+    text: "No"
+    childOf:
+      id: "question-parq_plus-q2"
+- scrollUntilVisible:
+    element:
+      id: "question-parq_plus-q3"
+- tapOn:
+    text: "No"
+    childOf:
+      id: "question-parq_plus-q3"
+- scrollUntilVisible:
+    element:
+      id: "question-parq_plus-q4"
+- tapOn:
+    text: "No"
+    childOf:
+      id: "question-parq_plus-q4"
+- scrollUntilVisible:
+    element:
+      id: "question-parq_plus-q5"
+- tapOn:
+    text: "No"
+    childOf:
+      id: "question-parq_plus-q5"
+- scrollUntilVisible:
+    element:
+      id: "question-parq_plus-q6"
+- tapOn:
+    text: "No"
+    childOf:
+      id: "question-parq_plus-q6"
+- scrollUntilVisible:
+    element:
+      id: "question-parq_plus-q7"
+- tapOn:
+    text: "No"
+    childOf:
+      id: "question-parq_plus-q7"
+- scrollUntilVisible:
+    element: "Submit"
+- tapOn: "Submit"
+- tapOn: "Continue"
+# The eating-disorder screen: No to each of the 5 questions.
+- extendedWaitUntil:
+    visible: "Your relationship with food"
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: "question-ed_screen-q1"
+- tapOn:
+    text: "No"
+    childOf:
+      id: "question-ed_screen-q1"
+- scrollUntilVisible:
+    element:
+      id: "question-ed_screen-q2"
+- tapOn:
+    text: "No"
+    childOf:
+      id: "question-ed_screen-q2"
+- scrollUntilVisible:
+    element:
+      id: "question-ed_screen-q3"
+- tapOn:
+    text: "No"
+    childOf:
+      id: "question-ed_screen-q3"
+- scrollUntilVisible:
+    element:
+      id: "question-ed_screen-q4"
+- tapOn:
+    text: "No"
+    childOf:
+      id: "question-ed_screen-q4"
+- scrollUntilVisible:
+    element:
+      id: "question-ed_screen-q5"
+- tapOn:
+    text: "No"
+    childOf:
+      id: "question-ed_screen-q5"
+- scrollUntilVisible:
+    element: "Submit"
+- tapOn: "Submit"
+- tapOn: "Continue"
+# The plan reveal (a Pro account would wait for its job here).
+- extendedWaitUntil:
+    visible: "Start my plan"
+    timeout: 120000
+- tapOn: "Start my plan"
+- extendedWaitUntil:
+    visible: "Today"
+    timeout: 10000
+- assertNotVisible: "Let's set up your plan"

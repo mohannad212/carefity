@@ -1,6 +1,7 @@
 // The navigation tree (prd/08 §2) on React Navigation 7 (U2), chosen by who is signed in: the
 // auth stack (Welcome → Sign up → Age gate → Consents, or Log in), or the app. While the session
-// is being restored nothing is drawn, so the native splash stays up. Signed in, the tabs sit
+// is being restored nothing is drawn, so the native splash stays up. A new account goes through
+// onboarding first (the chat, the summary, the screenings, the plan reveal). Signed in, the tabs sit
 // under the modal screens of the log flow (camera, barcode, review, food search, meal editor)
 // and the history and settings screens, and the coach's proposal review, memory and age screens. A `426` from any call replaces everything with the
 // blocking Update required screen (prd/08 §6.1).
@@ -9,7 +10,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
-import { type MetaConfig, keys } from '@/api/endpoints';
+import { type MetaConfig, keys, useMe } from '@/api/endpoints';
 import { useApiStatus } from '@/api/status';
 import { Button } from '@/components';
 
@@ -21,6 +22,12 @@ import { useAuth } from '@/features/auth/store';
 import { AgeScreen } from '@/features/coach/AgeScreen';
 import { ProposalScreen } from '@/features/coach/ProposalScreen';
 import { GalleryScreen } from '@/features/gallery/GalleryScreen';
+import { useOnboarding } from '@/features/onboarding/chat';
+import { OnboardingChatScreen } from '@/features/onboarding/OnboardingChatScreen';
+import { OnboardingFormScreen } from '@/features/onboarding/OnboardingFormScreen';
+import { PlanRevealScreen } from '@/features/onboarding/PlanRevealScreen';
+import { ScreeningScreen } from '@/features/onboarding/ScreeningScreen';
+import { needsOnboarding } from '@/features/onboarding/service';
 import { HistoryScreen } from '@/features/history/HistoryScreen';
 import { BarcodeScreen } from '@/features/log/BarcodeScreen';
 import { CameraScreen } from '@/features/log/CameraScreen';
@@ -38,10 +45,11 @@ import { WorkoutScreen } from '@/features/train/WorkoutScreen';
 import { WelcomeScreen } from '@/features/welcome/WelcomeScreen';
 import { useTheme } from '@/theme';
 
-import type { AppStackParamList, AuthStackParamList } from './types';
+import type { AppStackParamList, AuthStackParamList, OnboardingStackParamList } from './types';
 
 const Auth = createNativeStackNavigator<AuthStackParamList>();
 const App = createNativeStackNavigator<AppStackParamList>();
+const Onboarding = createNativeStackNavigator<OnboardingStackParamList>();
 
 export function RootNavigator() {
   const status = useAuth((s) => s.status);
@@ -49,7 +57,39 @@ export function RootNavigator() {
   const queryClient = useQueryClient();
   if (required) return <UpdateRequiredScreen required={required} config={queryClient.getQueryData<MetaConfig>(keys.config)} />;
   if (status === 'restoring') return null;
-  return status === 'signedIn' ? <AppStack /> : <AuthStack />;
+  return status === 'signedIn' ? <SignedIn /> : <AuthStack />;
+}
+
+/** Onboarding until it's done (prd/08 §2); the app after. The app is never held for `/me`: a
+ *  returning user opens straight from the keychain, offline or on a slow network, and an account
+ *  that still needs onboarding switches to it as soon as `/me` says so. */
+function SignedIn() {
+  const me = useMe();
+  const revealing = useOnboarding((s) => s.revealing);
+  return needsOnboarding(me.data) || revealing ? <OnboardingStack /> : <AppStack />;
+}
+
+function OnboardingStack() {
+  const { t } = useTranslation();
+  const { colors, fonts } = useTheme();
+  const pushed = {
+    headerShown: true,
+    title: '',
+    headerShadowVisible: false,
+    headerBackTitle: t('auth.back'),
+    headerTintColor: colors.accent,
+    headerStyle: { backgroundColor: colors.background },
+    headerBackTitleStyle: { fontFamily: fonts.medium },
+  };
+  return (
+    <Onboarding.Navigator screenOptions={{ headerShown: false }}>
+      <Onboarding.Screen name="OnboardingChat" component={OnboardingChatScreen} />
+      <Onboarding.Screen name="OnboardingForm" component={OnboardingFormScreen} options={pushed} />
+      <Onboarding.Screen name="OnboardingScreening" component={ScreeningScreen} options={pushed} />
+      <Onboarding.Screen name="PlanReveal" component={PlanRevealScreen}
+                         options={{ ...pushed, headerBackVisible: false, gestureEnabled: false }} />
+    </Onboarding.Navigator>
+  );
 }
 
 function AuthStack() {
