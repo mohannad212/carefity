@@ -59,9 +59,9 @@ export class LogServer {
   };
 
   meOut() {
-    return { user: this.user, entitlement: this.entitlement, server_time: new Date().toISOString(), usage: [],
+    return { user: this.user, entitlement: this.entitlement, server_time: new Date().toISOString(), usage: [] as Record<string, unknown>[],
              consents: Object.fromEntries(Object.entries(this.consents).map(([k, v]) => [k, v.granted])),
-             onboarding: {}, safety: {} };
+             onboarding: {}, safety: {} as Record<string, unknown> };
   }
 
   readonly fetch: FetchLike = async (url, init) => {

@@ -2,7 +2,7 @@
 // auth stack (Welcome → Sign up → Age gate → Consents, or Log in), or the app. While the session
 // is being restored nothing is drawn, so the native splash stays up. Signed in, the tabs sit
 // under the modal screens of the log flow (camera, barcode, review, food search, meal editor)
-// and the history and settings screens. A `426` from any call replaces everything with the
+// and the history and settings screens, and the coach's proposal review, memory and age screens. A `426` from any call replaces everything with the
 // blocking Update required screen (prd/08 §6.1).
 import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -18,6 +18,8 @@ import { ConsentsScreen } from '@/features/auth/ConsentsScreen';
 import { ForgotPasswordScreen, LogInScreen } from '@/features/auth/LogInScreen';
 import { SignUpScreen } from '@/features/auth/SignUpScreen';
 import { useAuth } from '@/features/auth/store';
+import { AgeScreen } from '@/features/coach/AgeScreen';
+import { ProposalScreen } from '@/features/coach/ProposalScreen';
 import { GalleryScreen } from '@/features/gallery/GalleryScreen';
 import { HistoryScreen } from '@/features/history/HistoryScreen';
 import { BarcodeScreen } from '@/features/log/BarcodeScreen';
@@ -25,11 +27,13 @@ import { CameraScreen } from '@/features/log/CameraScreen';
 import { FoodSearchScreen } from '@/features/log/FoodSearchScreen';
 import { MealEditorScreen, ReviewScreen } from '@/features/log/ReviewScreen';
 import { DeleteAccountScreen } from '@/features/settings/DeleteAccountScreen';
+import { MemoryScreen } from '@/features/settings/MemoryScreen';
 import { PrivacyScreen } from '@/features/settings/PrivacyScreen';
 import { SettingsScreen } from '@/features/settings/SettingsScreen';
 import { UpdateRequiredScreen } from '@/features/system/UpdateRequiredScreen';
 import { AppTabs } from '@/features/tabs/AppTabs';
 import { ProfileScreen } from '@/features/train/ProfileScreen';
+import { SwapScreen } from '@/features/train/SwapScreen';
 import { WorkoutScreen } from '@/features/train/WorkoutScreen';
 import { WelcomeScreen } from '@/features/welcome/WelcomeScreen';
 import { useTheme } from '@/theme';
@@ -107,6 +111,10 @@ function AppStack() {
       <App.Screen name="Workout" component={WorkoutScreen} options={(props) => ({ ...modalWithClose(props), gestureEnabled: false })} />
       <App.Screen name="Privacy" component={PrivacyScreen} options={pushed} />
       <App.Screen name="DeleteAccount" component={DeleteAccountScreen} options={pushed} />
+      <App.Screen name="CoachProposal" component={ProposalScreen} options={modalWithClose} />
+      <App.Screen name="CoachMemory" component={MemoryScreen} options={pushed} />
+      <App.Screen name="CoachAge" component={AgeScreen} options={pushed} />
+      <App.Screen name="SwapExercise" component={SwapScreen} options={pushed} />
       {__DEV__ ? <App.Screen name="Gallery" component={GalleryScreen} /> : null}
     </App.Navigator>
   );

@@ -13,7 +13,8 @@
 // - Reads retry up to 3 attempts on network errors, 5xx, 429 and `IDEMPOTENCY_IN_PROGRESS`,
 //   with backoff, jitter and `Retry-After`. Writes default to one attempt: the outbox (§7)
 //   owns their retries, over days if it has to.
-// - `426` raises the blocking Update required state; `503` starts the outage clock.
+// - `426` raises the blocking Update required state; `503` starts the outage clock, except
+//   `COACH_UNAVAILABLE`: the coach's model being down is not Carefity being down (prd/05 §15).
 //
 // Everything with a side effect (fetch, the session, the clock) is injected, so the tests run
 // the real logic against a fake server.
@@ -204,7 +205,7 @@ export function createApiClient(deps: ClientDeps): ApiClient {
           await signOut(failure.code);
           throw failure;
         }
-        if (failure.status === 503) deps.events.serviceAvailable(false);
+        if (failure.status === 503 && failure.code !== 'COACH_UNAVAILABLE') deps.events.serviceAvailable(false);
       }
 
       if (attempt >= maxAttempts || !isRetryable(failure)) throw failure;

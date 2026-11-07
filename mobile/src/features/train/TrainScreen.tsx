@@ -64,6 +64,7 @@ export function TrainScreen({ navigation }: TabScreenProps<'Train'>) {
           <Button block label={t('train.startNext', { title: next.title })} onPress={() => void start(next)} />
         ) : null}
         <Targets plan={plan.data} />
+        <Button variant="secondary" label={t('train.swap')} onPress={() => navigation.navigate('SwapExercise')} />
         <Sessions plan={plan.data} done={done.data ?? new Set()} next={next?.id ?? null}
                   onStart={active.data ? undefined : (s) => void start(s)} />
       </>

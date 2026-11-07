@@ -1,6 +1,6 @@
 // Settings (prd/08 §2-§3), opened from Today's header: the account (name, email), the training
-// profile (M5 S7), Privacy & consents, Delete account, sign-out and the app version. Plan & billing, Notifications, Units,
-// coach memory and data export arrive with their milestones. Sign-out warns first when changes
+// profile (M5 S7), what the coach remembers (M6 S9), Privacy & consents, Delete account, sign-out and the app
+// version. Plan & billing, Notifications, Units and data export arrive with their milestones. Sign-out warns first when changes
 // on this phone haven't synced, because signing out deletes them (prd/08 §4.6, §7).
 import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -76,6 +76,7 @@ export function SettingsScreen({ navigation }: AppScreenProps<'Settings'>) {
 
         <View>
           <Row label={t('settings.training')} detail={t('settings.trainingDetail')} onPress={() => navigation.navigate('TrainingProfile')} first />
+          <Row label={t('settings.memory')} detail={t('settings.memoryDetail')} onPress={() => navigation.navigate('CoachMemory')} />
           <Row label={t('settings.privacy')} detail={t('settings.privacyDetail')} onPress={() => navigation.navigate('Privacy')} />
           <Row label={t('settings.history')} detail={t('settings.historyDetail')} onPress={() => navigation.navigate('History')} />
           <Row label={t('settings.delete')} detail={t('settings.deleteDetail')} onPress={() => navigation.navigate('DeleteAccount')} />

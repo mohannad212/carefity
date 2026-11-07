@@ -166,10 +166,6 @@
     "progress": "Progress"
   },
   "soon": {
-    "coach": {
-      "title": "Coach",
-      "body": "Chat with your coach arrives with the coach update."
-    },
     "progress": {
       "title": "Progress",
       "body": "Weight, check-ins and InBody arrive with the progress update."
@@ -332,7 +328,9 @@
     "version": "Version {{version}}",
     "support": "Support: {{email}}",
     "training": "Training profile",
-    "trainingDetail": "Goal, training days, equipment, body"
+    "trainingDetail": "Goal, training days, equipment, body",
+    "memory": "What your coach remembers",
+    "memoryDetail": "See and delete what it has saved"
   },
   "privacy": {
     "title": "Privacy & consents",
@@ -434,7 +432,8 @@
     "doneA11y": "done",
     "startHint": "Starts this workout",
     "notReady": "Your personalised plan is taking longer than usual. Pull down on Train in a minute to see it.",
-    "building": "Building your plan… A personalised plan takes up to a minute."
+    "building": "Building your plan… A personalised plan takes up to a minute.",
+    "swap": "Swap an exercise"
   },
   "workout": {
     "title": "Workout",
@@ -545,5 +544,177 @@
     "invalidTarget": "Enter a goal weight between 30 and 300 kg.",
     "needWeight": "We need your weight once to work out your targets.",
     "saved": "Saved."
+  },
+  "coach": {
+    "title": "Coach",
+    "disclosure": "An AI coach, not a doctor or a certified professional.",
+    "you": "You",
+    "clear": "Clear chat",
+    "loadEarlier": "Load earlier messages",
+    "emptyTitle": "Ask your coach anything",
+    "emptyBody": "About your meals, your training, or how the week went. It can see your plan and your log.",
+    "sending": "Sending…",
+    "thinking": "Thinking…",
+    "reconnecting": "Reconnecting to your coach…",
+    "noReply": "No reply yet.",
+    "cutOff": "This reply was cut off.",
+    "retry": "Tap to retry",
+    "failed": {
+      "cut_off": "Your coach got cut off.",
+      "unavailable": "Your coach is temporarily unavailable.",
+      "lost": "The connection dropped before the reply arrived.",
+      "generic": "That didn't send."
+    },
+    "inputLabel": "Message your coach",
+    "placeholder": "Type a message",
+    "send": "Send",
+    "meter_one": "{{count}} of {{limit}} messages left today",
+    "meter_other": "{{count}} of {{limit}} messages left today",
+    "dismiss": "Dismiss",
+    "openPrivacy": "Open Privacy",
+    "notice": {
+      "busy": "Your coach is still answering your last message. Try again in a moment.",
+      "consent": "Your coach needs your consent to use your health data. You can turn it on in Privacy.",
+      "tooLong": "That message is too long. Try a shorter one.",
+      "cleared": "Chat cleared."
+    },
+    "chip": {
+      "proposed": "Proposed: {{summary}}",
+      "review": "Review",
+      "reviewA11y": "Review the suggestion: {{summary}}",
+      "undo": "Undo",
+      "undoA11y": "Undo: {{summary}}",
+      "undone": "Undone",
+      "expired": "Can't be undone here any more. Change it in Settings.",
+      "undoError": "That didn't undo. Try again."
+    },
+    "limit": {
+      "title": "No coach messages left today",
+      "daily": "You've sent {{used}} of {{limit}} coach messages today.",
+      "fairUse": "You've reached today's fair-use limit for the coach.",
+      "resets": "Your messages come back {{time}}.",
+      "kept": "What you typed is still in the box.",
+      "ok": "OK"
+    },
+    "paused": {
+      "title": "Coaching is paused",
+      "body": "Your coach has paused for now. If you're struggling, please talk to someone who can help today.",
+      "ageBody": "Carefity is for adults. Please confirm your age to keep using your coach.",
+      "confirmAge": "Confirm my age",
+      "resources": "Find a helpline"
+    },
+    "clearSheet": {
+      "title": "Clear this chat?",
+      "body": "Your messages are deleted. What your coach remembers, your injuries and your food exclusions stay.",
+      "confirm": "Delete messages",
+      "cancel": "Keep the chat",
+      "error": "That didn't clear. Check your connection and try again.",
+      "done": "Chat cleared. Your coach kept {{facts}}, {{injuries}} and {{exclusions}}.",
+      "facts_one": "{{count}} memory",
+      "facts_other": "{{count}} memories",
+      "injuries_one": "{{count}} injury",
+      "injuries_other": "{{count}} injuries",
+      "exclusions_one": "{{count}} food exclusion",
+      "exclusions_other": "{{count}} food exclusions",
+      "ok": "Done"
+    },
+    "feedback": {
+      "open": "Feedback",
+      "hint": "Tell us if this reply helped",
+      "title": "Was this reply helpful?",
+      "helpful": "Helpful",
+      "notHelpful": "Not helpful",
+      "report": "Report this reply",
+      "reason": "What's wrong with it?",
+      "reasons": {
+        "harmful": "Harmful",
+        "incorrect": "Incorrect",
+        "inappropriate": "Inappropriate",
+        "other": "Something else"
+      },
+      "note": "Anything else? (optional)",
+      "sendReport": "Send report",
+      "thanks": "Thanks. This helps us make your coach better.",
+      "done": "Done",
+      "error": "That didn't send. Try again."
+    },
+    "proposal": {
+      "title": "Your coach's suggestion",
+      "forTargets": "For your daily targets",
+      "forPlan": "For your plan: {{plan}}",
+      "forYourPlan": "For your plan",
+      "expires": "open until {{date}}",
+      "status": {
+        "pending": "Waiting for you",
+        "accepted": "Accepted",
+        "declined": "Declined",
+        "expired": "Expired",
+        "undone": "Undone"
+      },
+      "accept": "Accept",
+      "decline": "Decline",
+      "undo": "Undo this change",
+      "goneTitle": "This suggestion isn't here any more",
+      "goneBody": "It may have expired. Ask your coach again.",
+      "error": {
+        "notPending": "This suggestion can't be accepted any more.",
+        "noLongerFits": "Your plan has changed, so this no longer fits. Ask your coach again.",
+        "undo": "This change can't be undone any more.",
+        "generic": "That didn't go through. Check your connection and try again."
+      }
+    },
+    "age": {
+      "title": "Confirm your age",
+      "body": "Enter your birth date. Carefity is for adults 18 and over.",
+      "confirm": "Confirm",
+      "error": "That didn't go through. Check your connection and try again.",
+      "closed": "Carefity is only for adults, so we've closed your account and will delete your data. We're sorry to see you go.",
+      "signOut": "OK"
+    }
+  },
+  "memory": {
+    "title": "What your coach remembers",
+    "body": "Things your coach saved from your chats, so it doesn't ask twice. Delete anything you'd rather it forgot.",
+    "emptyTitle": "Nothing saved yet",
+    "emptyBody": "When you tell your coach something worth keeping, it shows up here.",
+    "meta": "{{kind}} · {{date}}",
+    "kinds": {
+      "preference": "Preference",
+      "schedule": "Schedule",
+      "constraint": "Constraint",
+      "goal": "Goal",
+      "history": "History",
+      "other": "Other"
+    },
+    "delete": "Delete",
+    "deleteA11y": "Delete: {{fact}}",
+    "confirmTitle": "Delete this?",
+    "confirmBody": "Your coach will forget: “{{fact}}”",
+    "confirm": "Delete",
+    "keep": "Keep it",
+    "error": "That didn't delete. Try again."
+  },
+  "swap": {
+    "title": "Swap an exercise",
+    "body": "Pick one and say why. Your coach's plan engine finds a safe replacement for every session left.",
+    "pick": "Exercise",
+    "why": "Why swap it?",
+    "reasons": {
+      "equipment": "No equipment",
+      "pain": "It hurts",
+      "preference": "I don't like it"
+    },
+    "confirm": "Swap it",
+    "done": "Swapped {{from}} for {{to}}.",
+    "noPlanTitle": "No plan yet",
+    "noPlanBody": "Build your plan on the Train tab first.",
+    "lockedTitle": "Swapping exercises is part of Pro",
+    "lockedBody": "Pro lets you swap any exercise in your plan. You can subscribe once the billing update arrives.",
+    "error": {
+      "noSwap": "There's no safe swap for this one with your equipment.",
+      "gone": "That exercise isn't in your plan any more.",
+      "generic": "That didn't swap. Check your connection and try again.",
+      "pro": ""
+    }
   }
 }

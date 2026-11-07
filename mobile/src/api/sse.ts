@@ -64,10 +64,14 @@ export class SseParser {
 
 export interface SseHandlers {
   onEvent(event: SseEvent): void;
+  /** The server answered with JSON instead of a stream: a resend of a finished request
+   *  (`Idempotent-Replay`). Without this handler the JSON is ignored. */
+  onJson?(body: unknown): void;
 }
 
 /**
- * POST `body` to `path` and deliver each event until the server ends the stream. Rejects with
+ * POST `body` to `path` and deliver each event until the server ends the stream (or hand a JSON
+ * answer to `onJson`). Rejects with
  * a `NetworkError` after 30 s without bytes, or with the `ApiError` the request failed with.
  */
 export async function streamSSE(
@@ -85,6 +89,11 @@ export async function streamSSE(
     headers: { Accept: 'text/event-stream' },
     timeoutMs: idleMs, // until the first byte
   });
+  if ((res.headers.get('Content-Type') ?? '').includes('application/json')) {
+    const text = await res.text();
+    handlers.onJson?.(text ? JSON.parse(text) : null);
+    return;
+  }
   const reader = res.body?.getReader();
   if (!reader) throw new NetworkError('The stream has no body');
   const parser = new SseParser();
