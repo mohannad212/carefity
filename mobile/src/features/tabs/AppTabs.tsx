@@ -1,12 +1,13 @@
 // The bottom tabs (prd/08 §2): Today · Train · [ + Log ] · Coach · Progress. The middle button
-// opens the Log sheet instead of a screen. Coach and Progress say plainly what arrives with
-// their milestones. The record celebration sits here so it can show over any tab.
+// opens the Log sheet instead of a screen. Progress says plainly what arrives with its
+// milestone. The record celebration sits here so it can show over any tab.
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { type BottomTabBarButtonProps, createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useTranslation } from 'react-i18next';
 
 import { AppText, Screen } from '@/components';
+import { CoachScreen } from '@/features/coach/CoachScreen';
 import { LogSheet } from '@/features/log/LogSheet';
 import { useLog } from '@/features/log/store';
 import { TodayScreen } from '@/features/today/TodayScreen';
@@ -71,7 +72,7 @@ function Empty() {
   return null;
 }
 
-function Soon({ area }: { area: 'coach' | 'progress' }) {
+function Soon({ area }: { area: 'progress' }) {
   const { t } = useTranslation();
   const { spacing } = useTheme();
   return (
@@ -82,7 +83,6 @@ function Soon({ area }: { area: 'coach' | 'progress' }) {
   );
 }
 
-const CoachScreen = () => <Soon area="coach" />;
 const ProgressScreen = () => <Soon area="progress" />;
 
 const styles = StyleSheet.create({

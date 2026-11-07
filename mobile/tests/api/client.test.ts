@@ -186,6 +186,16 @@ describe('retries', () => {
   });
 });
 
+it("503 COACH_UNAVAILABLE is the coach's model, not an outage: the outage clock doesn't start", async () => {
+  const h = harness();
+  h.server.handler = () => problem(503, 'COACH_UNAVAILABLE', { quota_refunded: false });
+  await expect(h.client.request('POST', '/v1/coach/messages', { body: {} })).rejects.toMatchObject({ code: 'COACH_UNAVAILABLE' });
+  expect(h.events.serviceAvailable).not.toHaveBeenCalledWith(false);
+  h.server.handler = () => problem(503, 'SERVICE_UNAVAILABLE');
+  await expect(h.client.request('POST', '/v1/coach/messages', { body: {} })).rejects.toBeInstanceOf(ApiError);
+  expect(h.events.serviceAvailable).toHaveBeenCalledWith(false);
+});
+
 it('426 raises Update required with the store link', async () => {
   const h = harness();
   h.server.handler = () => problem(426, 'UPGRADE_REQUIRED', { store_url: 'https://apps.example/c', min_version: '1.2.0' });

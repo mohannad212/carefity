@@ -41,6 +41,14 @@ export type AppStackParamList = {
   Workout: undefined;
   Privacy: undefined;
   DeleteAccount: undefined;
+  /** A change the coach proposed, to accept or decline (M6 S9). */
+  CoachProposal: { proposalId: string };
+  /** Settings → What your coach remembers. */
+  CoachMemory: undefined;
+  /** The birth date, after the coach paused for a suspected minor. */
+  CoachAge: undefined;
+  /** Swap an exercise in the active plan (Pro). */
+  SwapExercise: undefined;
   Gallery: undefined;
 };
 
