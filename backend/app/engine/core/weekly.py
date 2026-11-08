@@ -60,7 +60,7 @@ class WeekData:
     sessions_planned: int
     sessions_done: int
     intake: tuple[IntakeDay, ...]  # every logged day of the last 21 days
-    weigh_ins: tuple[tuple[date, float], ...]  # at least the last 60 days, for the trend
+    weigh_ins: tuple[tuple[date, float], ...]  # the week plus the trend seed (app/body/trend.py)
     # main lift slug → the best e1RM of each session it was done in, oldest first
     main_lifts: Mapping[str, tuple[tuple[date, float], ...]] = field(default_factory=dict)
     rir_gaps: tuple[float, ...] = ()  # target RIR − logged RIR, per working set this week

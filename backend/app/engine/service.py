@@ -42,6 +42,7 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy import Connection, text
 
+from app.body.trend import SEED_DAYS
 from app.core.problems import ApiError
 from app.core.uuid7 import new_id
 from app.db.queries import billing
@@ -56,7 +57,7 @@ from app.engine.core.validator import Report, validate
 FEATURE = "plan_regen"
 HISTORY_DAYS = 28
 INBODY_MAX_AGE_DAYS = 90
-WEIGHT_LOOKBACK_DAYS = 60
+WEIGHT_LOOKBACK_DAYS = SEED_DAYS  # the shared trend seed (app/body/trend.py)
 UNDO_DAYS = 7
 DRAFT_TTL_DAYS = 7
 

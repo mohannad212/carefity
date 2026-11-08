@@ -22,6 +22,7 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy import Connection, text
 
+from app.body.trend import trend_at
 from app.coach import context as ctx
 from app.coach.tools.base import ToolUser
 from app.coach.tools.definitions import (
@@ -34,7 +35,6 @@ from app.coach.tools.definitions import (
 )
 from app.db.queries import training as training_q
 from app.engine.core.selection import EXERCISE_LEVELS, blocked_regions, user_level
-from app.engine.core.trend import trend_series
 from app.engine.service import active_plan_id, load_catalogue, load_input, plan_out
 from app.nutrition import catalogue as foods
 
@@ -201,7 +201,7 @@ def get_trends(conn: Connection, user: ToolUser, args: GetTrends, now: datetime)
         for r in conn.execute(WEIGHTS, {"u": user.id, "start": start, "end": end})
     ]
     rate = ctx.weight_rate(weigh_ins)
-    series = trend_series(weigh_ins)
+    trend = trend_at(conn, user.id, end)
     done = conn.execute(DONE, {"u": user.id, "start": start, "end": end}).scalar_one()
     plan_id = active_plan_id(conn, user.id)
     planned = (
@@ -217,7 +217,7 @@ def get_trends(conn: Connection, user: ToolUser, args: GetTrends, now: datetime)
     return {
         "range_days": args.range_days,
         "weight": {
-            "trend": weight(series[-1][1], user) if series else None,
+            "trend": weight(trend, user) if trend is not None else None,
             "change_per_week": (
                 {"kg": round(rate, 2), "lb": round(rate * LB, 2),
                  "display": ctx.fmt_rate(rate, user.units)}  # type: ignore[arg-type]

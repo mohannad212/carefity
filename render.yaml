@@ -150,6 +150,25 @@ services:
           name: carefity-staging-db
           property: connectionString
 
+  # The weight trend (prd/07 §3): 12:40 UTC, when "yesterday" has ended in every zone (UTC-12 to +14).
+  - type: cron
+    name: body-trend
+    runtime: image
+    image:
+      url: ghcr.io/mohannad212/carefity-api:latest
+      creds:
+        fromRegistryCreds:
+          name: ghcr
+    plan: starter
+    schedule: "40 12 * * *"
+    dockerCommand: python -m scripts.run_body_trend
+    envVars:
+      - fromGroup: carefity-staging
+      - key: DATABASE_URL
+        fromDatabase:
+          name: carefity-staging-db
+          property: connectionString
+
   - type: cron
     name: expire-plan-drafts
     runtime: image
