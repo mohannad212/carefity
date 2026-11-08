@@ -248,3 +248,36 @@ def test_the_prompt_forbids_identifiers_and_guessing() -> None:
     p = extract.SYSTEM_PROMPT.lower()
     assert "ignore personal identifiers" in p and "never guess" in p and "never compute" in p
     assert "is_inbody_report" in extract.SYSTEM_PROMPT
+
+
+# ---- the printed test date (app/body/inbody/dates.py) ----
+
+
+@pytest.mark.parametrize(
+    ("printed", "expected", "sure"),
+    [
+        # The owner's own InBody 370S sheets print both orders.
+        ("2026.09.26. 14:06", "2026-09-26T14:06", True),
+        ("2023.08.20. 19:08", "2023-08-20T19:08", True),
+        ("27.09.2023. 17:08", "2023-09-27T17:08", True),  # 27 can only be the day
+        ("11.07.2023. 18:51", "2023-07-11T18:51", False),  # 11 July or 7 November
+        ("04.09.2023. 17:39", "2023-09-04T17:39", False),
+        ("12/25/2025 09:30", "2025-12-25T09:30", True),  # US order, 25 can't be a month
+        ("05.05.2024", "2024-05-05T12:00", True),  # no time printed: noon
+        ("2026-10-31T14:12:00", "2026-10-31T14:12", True),
+    ],
+)
+def test_printed_dates_in_every_order(printed, expected, sure) -> None:  # type: ignore[no-untyped-def]
+    from app.body.inbody.dates import read_printed
+
+    got = read_printed(printed, "Asia/Amman")
+    assert got.at is not None and got.at.strftime("%Y-%m-%dT%H:%M") == expected
+    assert str(got.at.tzinfo) == "Asia/Amman" and got.sure is sure
+
+
+@pytest.mark.parametrize("printed", [None, "", "   ", "Test date", "31.02.2026", "2026.13.01"])
+def test_an_unreadable_date_is_never_guessed(printed) -> None:  # type: ignore[no-untyped-def]
+    from app.body.inbody.dates import read_printed
+
+    assert read_printed(printed, "UTC") == read_printed(None, "UTC")
+    assert read_printed(printed, "UTC").at is None and not read_printed(printed, "UTC").sure

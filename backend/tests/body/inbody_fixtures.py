@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
+from datetime import UTC, datetime
 from typing import Any
 
 from app.body.inbody.extract import ExtractCall, Kind
@@ -29,10 +30,12 @@ def sheet(
     *,
     is_report: bool = True,
     low: Iterable[str] = (),
-    test_datetime: str | None = None,
+    test_datetime: str | None = "today",
     **overrides: Any,
 ) -> InBodyExtraction:
     """A clean sheet; `name=(value, unit)` overrides a field, `low=[...]` marks low confidence."""
+    if test_datetime == "today":  # printed the way an InBody 370S prints it
+        test_datetime = datetime.now(UTC).strftime("%Y.%m.%d. %H:%M")
     data: dict[str, Any] = {
         "is_inbody_report": is_report,
         "device_model": "InBody 570",

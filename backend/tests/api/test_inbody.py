@@ -340,3 +340,49 @@ def test_a_value_outside_the_ranges_is_refused_on_patch(person, store) -> None: 
             f"/v1/inbody/{inbody_id}", headers=headers, json={"row_version": 1, "values": values}
         )
         assert r.json()["error"]["code"] == "VALIDATION_ERROR", values
+
+
+# ---- the printed date ----
+
+
+def test_an_ambiguous_date_is_flagged_until_the_user_sets_it(person, store) -> None:  # type: ignore[no-untyped-def]
+    client, headers, _, db = person
+    inbody_id = _upload(client, headers).json()["inbody_id"]
+    _work(db, store, StubModel(sheet(test_datetime="04.10.2026. 17:39")))
+    reading = client.get(f"/v1/inbody/{inbody_id}", headers=headers).json()
+    assert reading["fields_needing_review"] == ["measured_at"]
+    assert reading["local_date"] == "2026-10-04"  # day first assumed, and flagged
+
+    future = client.patch(
+        f"/v1/inbody/{inbody_id}", headers=headers,
+        json={"row_version": 1, "measured_at": "2099-01-01T10:00:00+00:00"},
+    )  # fmt: skip
+    assert future.json()["error"]["code"] == "VALIDATION_ERROR"
+    fixed = client.patch(
+        f"/v1/inbody/{inbody_id}", headers=headers,
+        json={"row_version": 1, "measured_at": "2026-04-10T17:39:00+00:00"},
+    ).json()  # fmt: skip
+    assert fixed["local_date"] == "2026-04-10" and fixed["fields_needing_review"] == []
+    assert fixed["corrected_fields"] == ["measured_at"]
+    ok = client.post(f"/v1/inbody/{inbody_id}/confirm", headers=headers, json={"row_version": 2})
+    assert ok.status_code == 200, ok.text
+
+
+def test_a_stale_sheet_is_caught_by_its_printed_date_not_the_upload_time(person, store) -> None:  # type: ignore[no-untyped-def]
+    """The bug the owner's own sheets found: dates as InBody prints them used to be unreadable,
+    so a 2023 sheet took the upload's time and passed I8."""
+    client, headers, _, db = person
+    inbody_id = _upload(client, headers).json()["inbody_id"]
+    _work(db, store, StubModel(sheet(test_datetime="2023.08.20. 19:08")))
+    reading = client.get(f"/v1/inbody/{inbody_id}", headers=headers).json()
+    assert reading["local_date"] == "2023-08-20"
+    assert "I8:measured_at" in reading["validation_flags"]
+
+
+def test_no_printed_date_uses_the_upload_time_and_asks(person, store) -> None:  # type: ignore[no-untyped-def]
+    client, headers, _, db = person
+    inbody_id = _upload(client, headers).json()["inbody_id"]
+    _work(db, store, StubModel(sheet(test_datetime=None)))
+    reading = client.get(f"/v1/inbody/{inbody_id}", headers=headers).json()
+    assert reading["fields_needing_review"] == ["measured_at"]
+    assert reading["local_date"] == datetime.now(UTC).date().isoformat()

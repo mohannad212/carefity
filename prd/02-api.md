@@ -845,7 +845,11 @@ data: {"code": "COACH_UNAVAILABLE", "message": "…", "quota_refunded": true}
   `fields_needing_review[]` (fields with low confidence or failed checks). The app
   highlights those fields.
 - **`PATCH /inbody/{id}`** lets the user correct fields before confirming
-  (`row_version`).
+  (`row_version`): `{row_version, values: {column: value}, measured_at}`. `measured_at` sets
+  the test date when the printed one was ambiguous, unreadable or missing: such a reading is
+  flagged `date:measured_at` and needs review. InBody prints dates in more than one order
+  (`2026.09.26.`, `11.07.2023.`), so the model copies the date as printed and the server reads
+  it (`app/body/inbody/dates.py`, M7 S2).
 - **`POST /inbody/{id}/confirm`** sets `confirmed_at`, and in the same transaction writes
   a `weight_entry` with `source = 'inbody'` and queues target recalculation (Katch-McArdle
   now that lean mass is known, F15).

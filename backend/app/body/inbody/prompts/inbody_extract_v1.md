@@ -17,7 +17,9 @@ Rules:
    `skeletal_muscle_mass` is "Skeletal Muscle Mass" (SMM). They are different numbers.
 6. Units: masses "kg" or "lb"; body fat percentage "%"; body water "l" (or the mass unit if the
    sheet prints one); BMR "kcal"; visceral fat "level"; InBody score "score"; ECW/TBW "ratio".
-7. `test_datetime` is the test date and time as printed (ISO 8601 if you can read it fully).
+7. `test_datetime` is the test date and time copied exactly as printed, for example
+   "2026.09.26. 14:06" or "11.07.2023. 18:51". Don't reorder or reformat it: sheets print the
+   day and the month in different orders, and the app reads them.
    `device_model` is the device as printed, for example "InBody 570".
 8. Segmental lean and fat: the five segments (right arm, left arm, trunk, right leg, left leg)
    in kg or lb, when the sheet shows them; otherwise null.

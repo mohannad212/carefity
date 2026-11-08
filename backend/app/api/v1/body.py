@@ -22,7 +22,14 @@ from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import APIRouter, Depends, File, Form, Query, Request, Response, UploadFile
-from pydantic import AwareDatetime, BaseModel, Field, ValidationError, field_validator
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    Field,
+    ValidationError,
+    field_validator,
+    model_validator,
+)
 from sqlalchemy import Connection
 
 from app.api.v1.auth import Strict
@@ -86,7 +93,14 @@ class InBodyConfirmed(BaseModel):
 
 class InBodyPatch(Strict):
     row_version: int = Field(ge=1)
-    values: dict[str, float | None] = Field(min_length=1)
+    values: dict[str, float | None] = Field(default_factory=dict)
+    measured_at: AwareDatetime | None = None  # the test date, when the printed one was unclear
+
+    @model_validator(mode="after")
+    def _something(self) -> InBodyPatch:
+        if not self.values and self.measured_at is None:
+            raise ValueError("send values, measured_at or both")
+        return self
 
     @field_validator("values")
     @classmethod
@@ -157,7 +171,9 @@ def patch_inbody(
     user: CurrentUser = Depends(current_user),
     conn: Connection = Depends(user_conn),
 ) -> Any:
-    return service.correct(conn, user.id, inbody_id, body.row_version, body.values)
+    return service.correct(
+        conn, user.id, inbody_id, body.row_version, body.values, measured_at=body.measured_at
+    )
 
 
 @router.post("/inbody/{inbody_id}/confirm", response_model=InBodyConfirmed)

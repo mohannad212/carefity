@@ -52,6 +52,7 @@ import yaml
 from PIL import Image, ImageOps, UnidentifiedImageError
 from sqlalchemy import Connection, text
 
+from app.body.inbody.dates import read_printed
 from app.body.inbody.extract import PROMPT_VERSION, InBodyModel, Kind
 from app.body.inbody.schema import (
     COLUMNS,
@@ -81,6 +82,7 @@ MAX_ATTEMPTS = 3
 LONG_EDGE = 2048
 JPEG_QUALITY = 90
 RECENT_WEIGHT_DAYS = 30  # I9 compares with the latest app weight from this window
+DATE_FLAG = "date:measured_at"  # the printed date was ambiguous, unreadable or missing
 EXPLAINERS = Path(__file__).resolve().parents[3] / "content" / "body" / "inbody_explainers_v1.yaml"
 
 UNREADABLE = (
@@ -252,23 +254,6 @@ INSERT = text(f"""
 JOB_RESULT = text("UPDATE ops.job SET result = CAST(:result AS jsonb) WHERE id = :id")
 
 
-def test_date(printed: str | None, tz: str) -> datetime | None:
-    """The sheet's printed test time, if it's an ISO date or date-time."""
-    if not printed:
-        return None
-    try:
-        parsed = datetime.fromisoformat(printed.strip())
-    except ValueError:
-        try:
-            day = date.fromisoformat(printed.strip()[:10])
-        except ValueError:
-            return None
-        parsed = datetime.combine(day, datetime.min.time().replace(hour=12))
-    if parsed.tzinfo is None:
-        parsed = parsed.replace(tzinfo=ZoneInfo(tz))
-    return parsed
-
-
 def _confidence(extraction: InBodyExtraction) -> float | None:
     """The share of the numbers read that the model rated clearly legible."""
     fields = [getattr(extraction, name) for name in COLUMNS]
@@ -321,13 +306,14 @@ def run_job(
         _fail(db, storage, job, UNREADABLE)
 
     tz = p["timezone"]
-    printed = test_date(extraction.test_datetime, tz)
-    measured_at = printed or datetime.fromisoformat(p["measured_at"])
+    printed = read_printed(extraction.test_datetime, tz)
+    measured_at = printed.at or datetime.fromisoformat(p["measured_at"])
+    date_flags = [] if printed.sure else [DATE_FLAG]
     local_now = now.astimezone(ZoneInfo(tz)).date()
     report = check(
         norm.values,
         low_confidence=norm.low_confidence,
-        earlier_flags=norm.flags,
+        earlier_flags=norm.flags + date_flags,
         test_date=measured_at.astimezone(ZoneInfo(tz)).date(),
         today=local_now,
         recent_weight_kg=float(recent) if recent is not None else None,
@@ -335,7 +321,8 @@ def run_job(
     raw = {
         "prompt_version": PROMPT_VERSION,
         "extraction": extraction.model_dump(mode="json"),
-        "measured_at_from": "sheet" if printed else "upload",
+        "measured_at_from": "sheet" if printed.at else "upload",
+        "printed_test_datetime": extraction.test_datetime,
         "notes": report.notes,
         "corrections": {},
     }
@@ -462,6 +449,7 @@ def _jsonable(out: dict[str, Any]) -> dict[str, Any]:
 
 UPDATE_VALUES = text(f"""
     UPDATE body.inbody_result SET {", ".join(f"{c} = :{c}" for c in FIELD_COLUMNS)},
+           measured_at = :measured_at, local_date = :local_date,
            raw_extraction = CAST(:raw AS jsonb), validation_flags = :flags,
            row_version = row_version + 1
      WHERE user_id = :u AND id = :id
@@ -470,12 +458,14 @@ UPDATE_VALUES = text(f"""
 
 def _recheck(
     conn: Connection, user_id: uuid.UUID, row: Any, values: dict[str, float | None],
-    corrected: set[str], now: datetime,
+    corrected: set[str], now: datetime, local_date: date,
 ) -> Report:  # fmt: skip
     """The rules again over the current values; a corrected field loses its reading flags."""
     raw = row.raw_extraction
     norm = normalise(InBodyExtraction.model_validate(raw["extraction"]))
     earlier = [f for f in norm.flags if f.split(":", 1)[1] not in corrected]
+    if DATE_FLAG in row.validation_flags and "measured_at" not in corrected:
+        earlier.append(DATE_FLAG)
     tz = conn.execute(USER, {"u": user_id}).one().timezone
     recent = conn.execute(
         RECENT_WEIGHT, {"u": user_id, "since": now - timedelta(days=RECENT_WEIGHT_DAYS)}
@@ -484,7 +474,7 @@ def _recheck(
         values,
         low_confidence=norm.low_confidence - corrected,
         earlier_flags=earlier,
-        test_date=row.local_date,
+        test_date=local_date,
         today=local_today(tz, now),
         recent_weight_kg=float(recent) if recent is not None else None,
     )
@@ -493,13 +483,16 @@ def _recheck(
 def correct(
     conn: Connection, user_id: uuid.UUID, inbody_id: uuid.UUID, version: int,
     changes: dict[str, float | None], now: datetime | None = None,
+    measured_at: datetime | None = None,
 ) -> dict[str, Any]:  # fmt: skip
-    """`PATCH /v1/inbody/{id}`: the user's corrections, before confirming."""
+    """`PATCH /v1/inbody/{id}`: the user's corrections (values, the test date) before confirming."""
     now = now or datetime.now(UTC)
     row = _locked(conn, user_id, inbody_id, version)
     if row.confirmed_at is not None:
         raise ApiError("INBODY_ALREADY_CONFIRMED")
     problems = []
+    if measured_at is not None and measured_at > now:
+        problems.append({"field": "measured_at", "issue": "not in the future"})
     for column, value in changes.items():
         if value is None:
             if column == "weight_kg":
@@ -519,11 +512,16 @@ def correct(
         raise ApiError("VALIDATION_ERROR", details={"fields": problems})
     raw = dict(row.raw_extraction)
     raw["corrections"] = {**raw.get("corrections", {}), **changes}
-    report = _recheck(conn, user_id, row, values, set(raw["corrections"]), now)
+    when, local_date = row.measured_at, row.local_date
+    if measured_at is not None:
+        tz = conn.execute(USER, {"u": user_id}).one().timezone
+        when, local_date = measured_at, measured_at.astimezone(ZoneInfo(tz)).date()
+        raw["corrections"]["measured_at"] = measured_at.isoformat()
+    report = _recheck(conn, user_id, row, values, set(raw["corrections"]), now, local_date)
     conn.execute(
         UPDATE_VALUES,
-        {"u": user_id, "id": inbody_id, **_db_values(report.values),
-         "raw": json.dumps(raw), "flags": report.flags},
+        {"u": user_id, "id": inbody_id, **_db_values(report.values), "raw": json.dumps(raw),
+         "flags": report.flags, "measured_at": when, "local_date": local_date},
     )  # fmt: skip
     return get(conn, user_id, inbody_id)
 

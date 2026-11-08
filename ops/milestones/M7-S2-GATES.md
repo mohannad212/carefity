@@ -54,6 +54,17 @@ The CHECKs ran as written on `feat/m7-s2-inbody`: G1 PASS (24 passed), G2 PASS (
   A first try at these controls ran with no script, so nothing was actually changed and all 33 passed. They were rerun with a real replace and every break was caught.
 - G3: backend 1331 passed, 48 skipped (the opt-in volume tests and the live key); ruff, black and mypy clean; OpenAPI current. Two `test_deletion.py` tests compared `run_once`'s counts and were updated for the new `failed` count. Mobile: 314 passed, tsc and eslint clean, `api.gen.ts` regenerated and current.
 
+## Finding from the owner's own sheets (2026-11-08)
+
+The owner supplied 6 real InBody 370S tests (2023-07 to 2026-10) as photos and scans. No API key exists yet, so Sonnet's read wasn't run: the printed values were transcribed by hand (kept outside the repo in the session scratchpad, since they are personal health data) and run through the real code.
+
+- **The validator agrees with all 6 real sheets.** No false flags; the margins are wide (BMR within 0.1 % of InBody's formula against a 2 % tolerance, water within 0.4 % against 6 %, lean + fat = weight to the printed 0.1 kg). The four 2023 sheets are flagged I8 (over 2 years old), as they should be.
+- **PR-2 on real phone photos:** all 5 HEIC photos (converted to JPEG) carried GPS and maker EXIF; after `sanitise` none did.
+- **Bug found and fixed:** InBody prints the test date in two orders on the same model (`2026.09.26. 14:06`, `11.07.2023. 18:51`), and the parser only read ISO, so **every** real date was unreadable. The reading silently took the upload time, so a 2023 sheet counted as measured today and slipped past I8. Now the model copies the date as printed (prompt rule 7), `app/body/inbody/dates.py` reads both orders, and an ambiguous (`04.09.2023`), unreadable or missing date is flagged `date:measured_at` for review. `PATCH` takes `measured_at` to set it. 23 tests added (the 6 real date strings among them); **negative control:** ignoring the printed date fails 2 of them.
+- **A case for AI-8's negatives:** one of the owner's files is a re-typeset "Body Composition Report" with the same numbers as a real test but no InBody branding. Whether that counts as `is_inbody_report` (prd/07 §2.1 accepts InBody printouts and LookinBody exports) is the owner's call.
+
+After the fix: backend 1348 passed, 48 skipped; OpenAPI and the app's API types regenerated; tsc clean.
+
 ## Handoffs
 
 - [ ] G4 ABANDON: the real extraction (Sonnet 5.5 on real sheets) and AI-8's gates - S3 builds the evaluation; running it needs `ANTHROPIC_API_KEY` and the owner's 60 + 20 sheets.

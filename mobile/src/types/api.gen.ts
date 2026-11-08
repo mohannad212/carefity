@@ -1911,10 +1911,12 @@ export interface components {
         };
         /** InBodyPatch */
         InBodyPatch: {
+            /** Measured At */
+            measured_at?: string | null;
             /** Row Version */
             row_version: number;
             /** Values */
-            values: {
+            values?: {
                 [key: string]: number | null;
             };
         };

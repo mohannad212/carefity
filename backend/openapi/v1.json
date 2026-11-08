@@ -1860,6 +1860,18 @@
       "InBodyPatch": {
         "additionalProperties": false,
         "properties": {
+          "measured_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Measured At"
+          },
           "row_version": {
             "minimum": 1.0,
             "title": "Row Version",
@@ -1876,14 +1888,12 @@
                 }
               ]
             },
-            "minProperties": 1,
             "title": "Values",
             "type": "object"
           }
         },
         "required": [
-          "row_version",
-          "values"
+          "row_version"
         ],
         "title": "InBodyPatch",
         "type": "object"
