@@ -599,6 +599,60 @@ export interface paths {
         patch: operations["edit_food_v1_foods__food_id__patch"];
         trace?: never;
     };
+    "/v1/inbody": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Inbody */
+        get: operations["list_inbody_v1_inbody_get"];
+        put?: never;
+        /** Upload Inbody */
+        post: operations["upload_inbody_v1_inbody_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inbody/{inbody_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Inbody */
+        get: operations["get_inbody_v1_inbody__inbody_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Inbody */
+        delete: operations["delete_inbody_v1_inbody__inbody_id__delete"];
+        options?: never;
+        head?: never;
+        /** Patch Inbody */
+        patch: operations["patch_inbody_v1_inbody__inbody_id__patch"];
+        trace?: never;
+    };
+    "/v1/inbody/{inbody_id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm Inbody */
+        post: operations["confirm_inbody_v1_inbody__inbody_id__confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/jobs/{job_id}": {
         parameters: {
             query?: never;
@@ -1260,6 +1314,15 @@ export interface components {
             /** Image */
             image: string;
         };
+        /** Body_upload_inbody_v1_inbody_post */
+        Body_upload_inbody_v1_inbody_post: {
+            /** File */
+            file: string;
+            /** Measured At */
+            measured_at: string;
+            /** Timezone */
+            timezone: string;
+        };
         /** Candidate */
         Candidate: {
             /** Confidence */
@@ -1603,6 +1666,15 @@ export interface components {
             /** Exercises */
             exercises: components["schemas"]["ExerciseOut"][];
         };
+        /** Extracted */
+        Extracted: {
+            /** Confidence */
+            confidence: string | null;
+            /** Unit */
+            unit: string | null;
+            /** Value */
+            value: number;
+        };
         /** Fallback */
         Fallback: {
             /** Skipped Reason */
@@ -1812,6 +1884,112 @@ export interface components {
             reps: number;
             /** Rir */
             rir: number | null;
+        };
+        /** InBodyConfirm */
+        InBodyConfirm: {
+            /**
+             * Keep Source
+             * @default false
+             */
+            keep_source: boolean;
+            /** Reviewed Fields */
+            reviewed_fields?: string[];
+            /** Row Version */
+            row_version: number;
+        };
+        /** InBodyConfirmed */
+        InBodyConfirmed: {
+            reading: components["schemas"]["InBodyReading"];
+            targets: components["schemas"]["TargetChange"] | null;
+        };
+        /** InBodyPage */
+        InBodyPage: {
+            /** Items */
+            items: components["schemas"]["InBodyReading"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** InBodyPatch */
+        InBodyPatch: {
+            /** Measured At */
+            measured_at?: string | null;
+            /** Row Version */
+            row_version: number;
+            /** Values */
+            values?: {
+                [key: string]: number | null;
+            };
+        };
+        /** InBodyReading */
+        InBodyReading: {
+            /** Confirmed */
+            confirmed: boolean;
+            /** Confirmed At */
+            confirmed_at: string | null;
+            /** Corrected Fields */
+            corrected_fields: string[];
+            /** Device Model */
+            device_model: string | null;
+            /** Explainers */
+            explainers?: {
+                [key: string]: string;
+            } | null;
+            /** Extracted */
+            extracted: {
+                [key: string]: components["schemas"]["Extracted"];
+            };
+            /** Fields Needing Review */
+            fields_needing_review: string[];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Keep Source */
+            keep_source: boolean;
+            /**
+             * Local Date
+             * Format: date
+             */
+            local_date: string;
+            /**
+             * Measured At
+             * Format: date-time
+             */
+            measured_at: string;
+            /** Notes */
+            notes: string[];
+            /** Row Version */
+            row_version: number;
+            /** Segmental */
+            segmental: {
+                [key: string]: {
+                    [key: string]: number;
+                };
+            } | null;
+            /** Source */
+            source: string;
+            /** Validation Flags */
+            validation_flags: string[];
+            /** Values */
+            values: {
+                [key: string]: number | null;
+            };
+            /** Weight Mismatch */
+            weight_mismatch: boolean;
+        };
+        /** InBodyStarted */
+        InBodyStarted: {
+            /**
+             * Inbody Id
+             * Format: uuid
+             */
+            inbody_id: string;
+            /**
+             * Job Id
+             * Format: uuid
+             */
+            job_id: string;
         };
         /** IngredientIn */
         IngredientIn: {
@@ -2983,6 +3161,18 @@ export interface components {
         /** SwapOut */
         SwapOut: {
             plan_exercise: components["schemas"]["PlanExerciseOut"];
+        };
+        /** TargetChange */
+        TargetChange: {
+            /**
+             * Effective From
+             * Format: date
+             */
+            effective_from: string;
+            /** Kcal */
+            kcal: number;
+            /** Method */
+            method: string;
         };
         /** Targets */
         Targets: {
@@ -4892,6 +5082,267 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FoodDetailOut"];
+                };
+            };
+            /** @description An error with a stable code (prd/02 §3.2) */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A server or dependency error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_inbody_v1_inbody_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InBodyPage"];
+                };
+            };
+            /** @description An error with a stable code (prd/02 §3.2) */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A server or dependency error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    upload_inbody_v1_inbody_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_inbody_v1_inbody_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InBodyStarted"];
+                };
+            };
+            /** @description An error with a stable code (prd/02 §3.2) */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A server or dependency error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_inbody_v1_inbody__inbody_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                inbody_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InBodyReading"];
+                };
+            };
+            /** @description An error with a stable code (prd/02 §3.2) */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A server or dependency error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    delete_inbody_v1_inbody__inbody_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                inbody_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description An error with a stable code (prd/02 §3.2) */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A server or dependency error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    patch_inbody_v1_inbody__inbody_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                inbody_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InBodyPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InBodyReading"];
+                };
+            };
+            /** @description An error with a stable code (prd/02 §3.2) */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A server or dependency error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    confirm_inbody_v1_inbody__inbody_id__confirm_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                inbody_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InBodyConfirm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InBodyConfirmed"];
                 };
             };
             /** @description An error with a stable code (prd/02 §3.2) */

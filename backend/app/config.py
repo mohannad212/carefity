@@ -136,6 +136,14 @@ class Settings(BaseSettings):
     plan_llm_price_cache_read: float = 0.20
     plan_llm_price_cache_write: float = 5.00
 
+    # ---- InBody extraction (prd/07 §2.2, B1, M7 S2): Sonnet 5.5 reads the sheet. ----
+    inbody_llm_model: str = "claude-sonnet-5-5"
+    inbody_llm_effort: str = "medium"
+    inbody_llm_timeout_s: float = 60.0
+    inbody_max_upload_mb: int = 10
+    inbody_max_pdf_pages: int = 5
+    inbody_source_keep_days: int = 30  # the sheet is deleted this long after confirming (B2)
+
     # ---- The coach (prd/05, M6). Every model choice is configuration (05 §2); changing one
     # needs a passing evaluation run (05 §12). ----
     coach_model_free: str = "claude-haiku-5-5"

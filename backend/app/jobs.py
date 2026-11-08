@@ -16,6 +16,7 @@ import time
 
 import httpx
 
+from app.body.inbody import service as inbody
 from app.coach import batches as coach_batches
 from app.coach import reviews as coach_reviews
 from app.coach import summary as coach_summary
@@ -28,6 +29,7 @@ from app.identity import deletion
 from app.identity.oauth import OAuthClient
 from app.nutrition import barcode
 from app.nutrition.off_live import OffClient
+from app.storage import from_settings as storage_from_settings
 from app.worker import Handler, WorkerContext, run_once
 
 logger = logging.getLogger(__name__)
@@ -38,6 +40,7 @@ HANDLERS: dict[str, Handler] = {
     personalise.JOB_KIND: personalise.handle,
     coach_summary.JOB_KIND: coach_summary.handle,
     coach_batches.JOB_KIND: coach_reviews.handle,
+    inbody.JOB_KIND: inbody.handle,
 }
 POLL_SECONDS = 1.0
 REAP_EVERY_SECONDS = 60.0
@@ -47,7 +50,11 @@ def main() -> None:  # pragma: no cover - the long-running process
     sentry.init("worker")
     ctx = WorkerContext(
         Database.from_url(settings.database_url, role=WORKER_ROLE),
-        clients={"oauth": OAuthClient(httpx.Client()), "off": OffClient(httpx.Client())},
+        clients={
+            "oauth": OAuthClient(httpx.Client()),
+            "off": OffClient(httpx.Client()),
+            "storage": storage_from_settings(),
+        },
     )
     last_reap = 0.0
     while True:
