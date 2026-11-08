@@ -19,22 +19,26 @@ Design choices to defend:
 - **A model refusal reads as `INBODY_UNREADABLE`** (and is refunded): the user's next step is the same.
 - **Unconfirmed readings lose their sheet 30 days after upload** (B2 minimisation; the spec only named confirmed ones).
 
-- [ ] G1: the validator and the upload, unit - I1-I10 each flag their fields (and a consistent sheet has none); lb to kg; unit and range problems; lean + fat beyond 0.5 kg kept out of the row; I6's typical band is a note; I9 isn't for review; PR-2 for photos (no EXIF, GPS or maker bytes, upright, 2,048 px) and PDFs (metadata gone, 5 pages at most); bad types, oversize and decompression bombs refused; the Claude request shape (structured output, effort medium, cached system prompt, image vs document block, no SDK retries, refusal)
+- [x] G1: the validator and the upload, unit - I1-I10 each flag their fields (and a consistent sheet has none); lb to kg; unit and range problems; lean + fat beyond 0.5 kg kept out of the row; I6's typical band is a note; I9 isn't for review; PR-2 for photos (no EXIF, GPS or maker bytes, upright, 2,048 px) and PDFs (metadata gone, 5 pages at most); bad types, oversize and decompression bombs refused; the Claude request shape (structured output, effort medium, cached system prompt, image vs document block, no SDK retries, refusal)
   CHECK: .venv/bin/pytest -q -p no:warnings tests/body/test_inbody_unit.py && echo GATE_G1_OK
   EXPECT: GATE_G1_OK
   CWD: backend
 
-- [ ] G2: FR-B1 on Postgres, with a stub model and the real worker - upload, the job, the readout, confirm: the weight entry (`source = 'inbody'`), today's target now `katch_mcardle`, metering; **nothing unconfirmed reaches the engine**; the stored sheet has no EXIF (PR-2); flagged fields block confirm until reviewed; corrections re-run the rules and are kept next to the raw read; version conflicts; `INBODY_ALREADY_CONFIRMED`; a non-InBody sheet fails as `INBODY_UNREADABLE`, refunded and deleted; errors retried 3 times then `SERVICE_UNAVAILABLE`, refunded; consent, the monthly quota, bad files at no cost; list, delete, the 30-day sweep (kept sheets stay)
+- [x] G2: FR-B1 on Postgres, with a stub model and the real worker - upload, the job, the readout, confirm: the weight entry (`source = 'inbody'`), today's target now `katch_mcardle`, metering; **nothing unconfirmed reaches the engine**; the stored sheet has no EXIF (PR-2); flagged fields block confirm until reviewed; corrections re-run the rules and are kept next to the raw read; version conflicts; `INBODY_ALREADY_CONFIRMED`; a non-InBody sheet fails as `INBODY_UNREADABLE`, refunded and deleted; errors retried 3 times then `SERVICE_UNAVAILABLE`, refunded; consent, the monthly quota, bad files at no cost; list, delete, the 30-day sweep (kept sheets stay)
   CHECK: TEST_DATABASE_URL=postgresql+psycopg://mohannadalhemsi@localhost:5432/postgres .venv/bin/pytest -q -p no:warnings tests/api/test_inbody.py && echo GATE_G2_OK
   EXPECT: GATE_G2_OK
   CWD: backend
 
-- [ ] G3: nothing else broke - the whole backend (ruff, black, mypy, every suite, OpenAPI current) and the app's API types current
+- [x] G3: nothing else broke - the whole backend (ruff, black, mypy, every suite, OpenAPI current) and the app's API types current
   CHECK: .venv/bin/ruff check . && .venv/bin/black --check . && .venv/bin/mypy app inference && TEST_DATABASE_URL=postgresql+psycopg://mohannadalhemsi@localhost:5432/postgres .venv/bin/pytest -q -p no:warnings && .venv/bin/python -m scripts.export_openapi --check && cd ../mobile && npm run -s types:check && echo GATE_G3_OK
   EXPECT: GATE_G3_OK
   CWD: backend
 
-## Evidence (development runs, 2026-11-08; CHECKs not yet owner-approved)
+## Gate run (owner-approved, 2026-11-08)
+
+The CHECKs ran as written on `feat/m7-s2-inbody`: G1 PASS (24 passed), G2 PASS (9 passed), G3 PASS (1331 passed, 48 skipped; lint, types, OpenAPI and the app's API types current).
+
+## Evidence (development runs, 2026-11-08)
 
 - G1: 24 passed. G2: 9 passed.
 - **Negative controls**, each a one-line break in `service.py`, restored afterwards:
