@@ -46,6 +46,7 @@ from zoneinfo import ZoneInfo
 import yaml
 from sqlalchemy import Connection, text
 
+from app.body.trend import SEED_DAYS
 from app.core.problems import ApiError
 from app.engine.core.adaptive import Estimate, IntakeDay, adaptive_targets, estimate, is_complete
 from app.engine.core.deload import deload_rir, deload_sets
@@ -56,7 +57,7 @@ from app.engine.service import load_input, local_today
 
 UNDO_DAYS = 7
 INTAKE_DAYS = 28
-WEIGHT_DAYS = 60
+WEIGHT_DAYS = SEED_DAYS + 7  # the trend now and a week ago, each seeded (app/body/trend.py)
 LIFT_DAYS = 35
 REVIEWS = Path(__file__).resolve().parents[2] / "content" / "reviews" / "weekly_v1.yaml"
 

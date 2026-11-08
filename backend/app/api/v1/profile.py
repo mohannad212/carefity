@@ -39,11 +39,11 @@ from sqlalchemy import Connection, text
 from app.api.v1.auth import Strict
 from app.api.v1.deps import CurrentUser, current_user, user_conn
 from app.api.v1.params import ClientId
+from app.body.trend import trend_points
 from app.coach import screening
 from app.config import settings
 from app.core.problems import ERROR_RESPONSES, ApiError
 from app.engine.content import EQUIPMENT
-from app.engine.core.trend import trend_series
 from app.engine.service import active_plan_id
 
 router = APIRouter(prefix="/v1", tags=["profile"], responses=ERROR_RESPONSES)
@@ -473,7 +473,7 @@ def list_weights(
         )
     )
     entries = [_weight_out(r) for r in rows]
-    trend = trend_series([(e.local_date, e.weight_kg) for e in entries])
+    trend = trend_points(conn, user.id, start, end)
     return WeightsOut(
         entries=entries,
         trend=[TrendPoint(local_date=d, trend_weight_kg=round(kg, 2)) for d, kg in trend],
