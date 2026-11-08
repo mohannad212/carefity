@@ -17,17 +17,17 @@ Design choices to defend:
 - **Reconciling:** the typists' entries must agree number-for-number (`83.70` and `83.7` agree); a disagreement is written as `{"conflict": [a, b]}` for a third person to resolve against the sheet, and `run` refuses until none is left. An existing truth file is never overwritten without `--force`, so a resolution survives a re-run.
 - **Exit codes:** 0 pass (or skip), 2 the gates fail, 1 a malformed set.
 
-- [ ] G1: the scorer and the gate maths on synthetic ground truth - exact match to the printed precision (a made-up extra digit is wrong, `72.40` = `72.4`), the unit must match, a missed and an invented value are wrong, clear vs hard split, caught = the field is in `fields_needing_review` after the real `normalise` + `check` + date reading, a failed or refused call on a real sheet counts its fields wrong but caught, the negatives (100 %), each gate's boundary (97 / 90 / 95 / 100 % pass exactly at the line, fail just under)
+- [x] G1: the scorer and the gate maths on synthetic ground truth - exact match to the printed precision (a made-up extra digit is wrong, `72.40` = `72.4`), the unit must match, a missed and an invented value are wrong, clear vs hard split, caught = the field is in `fields_needing_review` after the real `normalise` + `check` + date reading, a failed or refused call on a real sheet counts its fields wrong but caught, the negatives (100 %), each gate's boundary (97 / 90 / 95 / 100 % pass exactly at the line, fail just under)
   CHECK: .venv/bin/pytest -q -p no:warnings tests/test_eval_inbody.py -k "not cli" && echo GATE_G1_OK
   EXPECT: GATE_G1_OK
   CWD: backend
 
-- [ ] G2: the set format and the command line - reconciling two entries (agreed fields become truth, any disagreement is listed and blocks scoring until resolved), a malformed entry is refused with its file named, the template is a valid empty entry, and the script skips loudly (`SKIPPED:` on stderr, exit 0, no report) with no key or no set; the report is written to `training/reports/inbody/<date>.md` with no values from the sheets in it
+- [x] G2: the set format and the command line - reconciling two entries (agreed fields become truth, any disagreement is listed and blocks scoring until resolved), a malformed entry is refused with its file named, the template is a valid empty entry, and the script skips loudly (`SKIPPED:` on stderr, exit 0, no report) with no key or no set; the report is written to `training/reports/inbody/<date>.md` with no values from the sheets in it
   CHECK: .venv/bin/pytest -q -p no:warnings tests/test_eval_inbody.py -k cli && echo GATE_G2_OK
   EXPECT: GATE_G2_OK
   CWD: backend
 
-- [ ] G3: nothing else broke - ruff, black, mypy, the whole backend suite
+- [x] G3: nothing else broke - ruff, black, mypy, the whole backend suite
   CHECK: .venv/bin/ruff check . && .venv/bin/black --check . && .venv/bin/mypy app inference scripts/eval_inbody.py && TEST_DATABASE_URL=postgresql+psycopg://mohannadalhemsi@localhost:5432/postgres .venv/bin/pytest -q -p no:warnings && echo GATE_G3_OK
   EXPECT: GATE_G3_OK
   CWD: backend
@@ -36,7 +36,11 @@ Design choices to defend:
 
 - [ ] G4 ABANDON: the real AI-8 run - needs `ANTHROPIC_API_KEY` and the owner's 60 clear + 20 hard sheets and 20 negatives, consented, redacted and typed twice.
 
-## Evidence (development runs, 2026-11-08; the CHECKs above are not owner-approved yet)
+## Gate run (owner-approved, 2026-11-08)
+
+The CHECKs ran as written at `a041930` (the merged S3 tip): G1 PASS (25 passed), G2 PASS (14 passed), G3 PASS (ruff, black and mypy clean; 1387 passed, 48 skipped). G3's pytest output was piped through `tail` for this run, which hides pytest's exit code, so the pass is read from pytest's own summary line (`1387 passed`, no failures), not from the echo.
+
+## Evidence (development runs, 2026-11-08)
 
 - G1 + G2: `tests/test_eval_inbody.py` 39 passed.
 - **Negative controls**, each a one-line break in `scripts/eval_inbody.py`, restored afterwards (a real script file, not a bare `python3 -`):
