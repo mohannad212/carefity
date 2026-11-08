@@ -42,6 +42,7 @@ from __future__ import annotations
 import io
 import json
 import uuid
+from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from functools import lru_cache
 from pathlib import Path
@@ -52,7 +53,7 @@ import yaml
 from PIL import Image, ImageOps, UnidentifiedImageError
 from sqlalchemy import Connection, text
 
-from app.body.inbody.dates import read_printed
+from app.body.inbody.dates import PrintedDate, read_printed
 from app.body.inbody.extract import PROMPT_VERSION, InBodyModel, Kind
 from app.body.inbody.schema import (
     COLUMNS,
@@ -61,7 +62,7 @@ from app.body.inbody.schema import (
     INTEGER_COLUMNS,
     InBodyExtraction,
 )
-from app.body.inbody.validate import Report, check, normalise, review_fields
+from app.body.inbody.validate import Normalised, Report, check, normalise, review_fields
 from app.coach.llm import record_usage
 from app.config import settings
 from app.core.problems import ApiError
@@ -261,6 +262,44 @@ def _confidence(extraction: InBodyExtraction) -> float | None:
     return round(sum(f.confidence == "high" for f in read) / len(read), 3) if read else None
 
 
+@dataclass
+class Assessment:
+    norm: Normalised
+    printed: PrintedDate
+    measured_at: datetime
+    report: Report
+
+
+def assess(
+    extraction: InBodyExtraction, *, tz: str, fallback_at: datetime, today: date,
+    recent_weight_kg: float | None,
+) -> Assessment:  # fmt: skip
+    """What the job makes of a sheet the model read: the columns, the test time, I1-I10.
+
+    Pure, so the AI-8 evaluation (`scripts/eval_inbody.py`) scores exactly what users get."""
+    norm = normalise(extraction)
+    printed = read_printed(extraction.test_datetime, tz)
+    measured_at = printed.at or fallback_at
+    report = check(
+        norm.values,
+        low_confidence=norm.low_confidence,
+        earlier_flags=norm.flags + ([] if printed.sure else [DATE_FLAG]),
+        test_date=measured_at.astimezone(ZoneInfo(tz)).date(),
+        today=today,
+        recent_weight_kg=recent_weight_kg,
+    )
+    return Assessment(norm, printed, measured_at, report)
+
+
+def unreadable(extraction: InBodyExtraction | None) -> bool:
+    """The job answers `INBODY_UNREADABLE`: not a report, or no weight read from it."""
+    return (
+        extraction is None
+        or not extraction.is_inbody_report
+        or normalise(extraction).values["weight_kg"] is None
+    )
+
+
 def _fail(db: Database, storage: Storage, job: ClaimedJob, reason: tuple[str, str]) -> None:
     user_id = job.user_id
     assert user_id is not None
@@ -298,26 +337,19 @@ def run_job(
             raise RuntimeError(f"inbody extraction {call.outcome}")  # the worker retries
         _fail(db, storage, job, UNAVAILABLE)
     extraction = call.extraction
-    if call.outcome == "refusal" or extraction is None or not extraction.is_inbody_report:
+    if call.outcome == "refusal" or unreadable(extraction):
         _fail(db, storage, job, UNREADABLE)
     assert extraction is not None
-    norm = normalise(extraction)
-    if norm.values["weight_kg"] is None:
-        _fail(db, storage, job, UNREADABLE)
 
     tz = p["timezone"]
-    printed = read_printed(extraction.test_datetime, tz)
-    measured_at = printed.at or datetime.fromisoformat(p["measured_at"])
-    date_flags = [] if printed.sure else [DATE_FLAG]
-    local_now = now.astimezone(ZoneInfo(tz)).date()
-    report = check(
-        norm.values,
-        low_confidence=norm.low_confidence,
-        earlier_flags=norm.flags + date_flags,
-        test_date=measured_at.astimezone(ZoneInfo(tz)).date(),
-        today=local_now,
+    seen = assess(
+        extraction,
+        tz=tz,
+        fallback_at=datetime.fromisoformat(p["measured_at"]),
+        today=now.astimezone(ZoneInfo(tz)).date(),
         recent_weight_kg=float(recent) if recent is not None else None,
     )
+    norm, printed, measured_at, report = seen.norm, seen.printed, seen.measured_at, seen.report
     raw = {
         "prompt_version": PROMPT_VERSION,
         "extraction": extraction.model_dump(mode="json"),
