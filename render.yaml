@@ -169,6 +169,25 @@ services:
           name: carefity-staging-db
           property: connectionString
 
+  # InBody sheets past their 30 days (prd/07 B2).
+  - type: cron
+    name: sweep-inbody-sources
+    runtime: image
+    image:
+      url: ghcr.io/mohannad212/carefity-api:latest
+      creds:
+        fromRegistryCreds:
+          name: ghcr
+    plan: starter
+    schedule: "50 2 * * *"
+    dockerCommand: python -m scripts.sweep_inbody_sources
+    envVars:
+      - fromGroup: carefity-staging
+      - key: DATABASE_URL
+        fromDatabase:
+          name: carefity-staging-db
+          property: connectionString
+
   - type: cron
     name: expire-plan-drafts
     runtime: image

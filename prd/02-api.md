@@ -183,6 +183,8 @@ value. It replaces the rest.
 | `PLAN_VALIDATION_FAILED` | 422 | The rules engine rejected a change. `details.violations[]` | Show what can't be done and why |
 | `PHOTO_REJECTED` | 422 | `details.reason`: `nudity` \| `no_person` \| `multiple_people` \| `pose_invalid` \| `too_dark` \| `too_tilted`. **Nothing is stored.** | Capture guidance for the specific reason |
 | `CHECKIN_INCOMPLETE` | 409 | `details.missing_views` | Ask for the missing photos |
+| `INBODY_ALREADY_CONFIRMED` | 409 | `PATCH /inbody/{id}` on a confirmed reading (M7 S2) | Offer to delete and upload again |
+| `INBODY_UNREADABLE` | (job) | A failed `inbody_extract` job's `error.code`: not an InBody sheet, no readable weight, or the model declined. The unit is refunded and the file deleted (M7 S2) | Offer a sharper photo or the manual form |
 | **Billing** | | | |
 | `BILLING_PROVIDER_UNAVAILABLE` | 503 | RevenueCat is unreachable on `/billing/refresh` | The entitlement will update via webhook; show the pending state |
 
@@ -848,7 +850,17 @@ data: {"code": "COACH_UNAVAILABLE", "message": "…", "quota_refunded": true}
   a `weight_entry` with `source = 'inbody'` and queues target recalculation (Katch-McArdle
   now that lean mass is known, F15).
   - **Only confirmed readings affect plans** (`01 §8.2`).
-  - The uploaded sheet image is deleted 30 days later unless `keep_source: true` was sent.
+  - The uploaded sheet image is deleted 30 days later unless `keep_source: true` was sent
+    (kept in `body.inbody_result.keep_source`, migration 0012). A reading never confirmed
+    loses its sheet 30 days after upload.
+  - Body: `{row_version, reviewed_fields[], keep_source}`. **Every field in
+    `fields_needing_review` must be in `reviewed_fields`**, otherwise `409
+    CONFIRMATION_REQUIRED` with `details.confirm_field: "reviewed_fields"` and
+    `details.missing[]` (M7 S2). Confirming twice returns the reading and changes nothing.
+  - **A job's own failure:** a job that ends with a reason the user should see (here
+    `INBODY_UNREADABLE`, or `SERVICE_UNAVAILABLE` after 3 failed model calls) is `failed`
+    with that code in `GET /jobs/{id}`'s `error`; any other failure still reads
+    `INTERNAL_ERROR` (M7 S2).
 - **`GET /inbody?cursor=`** (Q19) and **`DELETE /inbody/{id}`**.
 
 ### 5.12 Body check-ins (photos)

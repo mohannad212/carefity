@@ -265,6 +265,7 @@ def test_db4_the_job_deletes_every_row_queues_every_file_and_keeps_only_what_it_
         "succeeded": 1,
         "retried": 0,
         "dead": 0,
+        "failed": 0,
     }
 
     assert rows_for(api_database, user_id) == {}
@@ -376,6 +377,7 @@ def test_jobs_without_a_handler_wait_instead_of_failing(api_database):
         "succeeded": 0,
         "retried": 0,
         "dead": 0,
+        "failed": 0,
     }
     with api_database.engine.connect() as conn:
         assert conn.execute(text("SELECT status, attempts FROM ops.job")).one() == ("queued", 0)

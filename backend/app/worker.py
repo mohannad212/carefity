@@ -17,6 +17,9 @@ HOW IT WORKS
 - **Success** marks the job `succeeded`. **Failure** puts it back with exponential backoff and
   random jitter (30 s doubling, capped at an hour), or marks it `dead` after `max_attempts`.
   A dead job is what the alert watches.
+- **A final answer that is a failure** (an InBody sheet that isn't one) raises `JobFailed`:
+  the job ends `failed` at once, with no retry, and its `{code, message}` goes in `result`, so
+  `GET /v1/jobs/{id}` can tell the app why (prd/02 §5.11, `INBODY_UNREADABLE`).
 - Delivery is at-least-once (the reaper re-queues a crashed worker's jobs), so every handler
   must be idempotent.
 """
@@ -49,6 +52,14 @@ FINISH = text("""
      WHERE id = :id
     """)
 
+FAIL = text("""
+    UPDATE ops.job SET status = 'failed', finished_at = now(), locked_by = NULL,
+                       locked_at = NULL, last_error = :code,
+                       result = jsonb_build_object('error', jsonb_build_object(
+                           'code', CAST(:code AS text), 'message', CAST(:message AS text)))
+     WHERE id = :id
+    """)
+
 RETRY_OR_BURY = text("""
     UPDATE ops.job
        SET status = CASE WHEN attempts >= max_attempts THEN 'dead' ELSE 'queued' END,
@@ -58,6 +69,15 @@ RETRY_OR_BURY = text("""
      WHERE id = :id
     RETURNING status
     """)
+
+
+class JobFailed(Exception):
+    """A handler's final, expected failure: no retry; `code` is shown to the user."""
+
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(code)
+        self.code = code
+        self.message = message
 
 
 @dataclass
@@ -81,10 +101,15 @@ def run_once(
     worker = worker or f"{socket.gethostname()}:{uuid.uuid4().hex[:6]}"
     with ctx.db.transaction(role=WORKER_ROLE) as conn:
         jobs = take_ready_jobs(conn, worker=worker, batch=batch, kinds=sorted(handlers))
-    outcome = {"succeeded": 0, "retried": 0, "dead": 0}
+    outcome = {"succeeded": 0, "retried": 0, "dead": 0, "failed": 0}
     for job in jobs:
         try:
             handlers[job.kind](ctx, job)
+        except JobFailed as failed:
+            with ctx.db.transaction(role=WORKER_ROLE) as conn:
+                conn.execute(FAIL, {"id": job.id, "code": failed.code, "message": failed.message})
+            outcome["failed"] += 1
+            continue
         except Exception as exc:  # recorded on the job; the loop keeps going
             logger.exception("job %s (%s) failed on attempt %s", job.id, job.kind, job.attempts)
             with ctx.db.transaction(role=WORKER_ROLE) as conn:

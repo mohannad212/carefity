@@ -1,0 +1,30 @@
+# Plain-language explanations shown on the InBody readout (prd/07 §2.4). Templates, not
+# medical interpretation: they say what a value is, never whether it is good or bad (B9).
+# Keyed by the body.inbody_result column. reviewed_by: null until the clinician's review (12 §8).
+version: 1
+reviewed_by: null
+fields:
+  weight_kg: >
+    Your weight on the scale at the time of the test.
+  skeletal_muscle_mass_kg: >
+    Skeletal muscle mass is the muscle you train. More of it raises the calories you burn at
+    rest.
+  body_fat_mass_kg: >
+    Body fat mass is the weight of the fat in your body, in kilograms.
+  lean_body_mass_kg: >
+    Lean body mass is everything that isn't fat: muscle, bone, organs and water. Your calorie
+    target uses it once you confirm this reading.
+  percent_body_fat: >
+    Body fat percentage is the share of your weight that is fat.
+  total_body_water_l: >
+    Total body water is the water in your body. It changes with what you drank and ate, so it
+    can move from day to day.
+  ecw_tbw_ratio: >
+    ECW/TBW compares the water outside your cells with all the water in your body. It is shown
+    as measured; it isn't a diagnosis.
+  visceral_fat_level: >
+    Visceral fat level is InBody's estimate of the fat around your organs, on its own scale.
+  bmr_kcal: >
+    Basal metabolic rate is InBody's estimate of the calories your body uses at complete rest.
+  inbody_score: >
+    The InBody score is InBody's own summary number for this test.

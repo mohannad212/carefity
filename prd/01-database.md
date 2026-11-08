@@ -1155,6 +1155,7 @@ CREATE TABLE body.inbody_result (
   raw_extraction           jsonb,                                    -- model output before the user edited it (for evaluation)
   validation_flags         text[] NOT NULL DEFAULT '{}',
   source_object_key        text,                                     -- the uploaded sheet; deleted 30 days after confirmation
+  keep_source              boolean NOT NULL DEFAULT false,          -- the user kept the sheet past 30 days (migration 0012, M7 S2)
   confirmed_at             timestamptz,                              -- NULL = waiting for the user; the engine ignores it
   created_at               timestamptz NOT NULL DEFAULT now(),
   updated_at               timestamptz NOT NULL DEFAULT now(),

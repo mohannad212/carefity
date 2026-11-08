@@ -119,6 +119,30 @@
         "title": "Body_create_recognition_v1_recognitions_post",
         "type": "object"
       },
+      "Body_upload_inbody_v1_inbody_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          },
+          "measured_at": {
+            "title": "Measured At",
+            "type": "string"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file",
+          "measured_at",
+          "timezone"
+        ],
+        "title": "Body_upload_inbody_v1_inbody_post",
+        "type": "object"
+      },
       "Candidate": {
         "properties": {
           "confidence": {
@@ -1094,6 +1118,43 @@
         "title": "ExercisesOut",
         "type": "object"
       },
+      "Extracted": {
+        "properties": {
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "value",
+          "unit",
+          "confidence"
+        ],
+        "title": "Extracted",
+        "type": "object"
+      },
       "Fallback": {
         "properties": {
           "skipped_reason": {
@@ -1715,6 +1776,299 @@
           "rir"
         ],
         "title": "HistorySet",
+        "type": "object"
+      },
+      "InBodyConfirm": {
+        "additionalProperties": false,
+        "properties": {
+          "keep_source": {
+            "default": false,
+            "title": "Keep Source",
+            "type": "boolean"
+          },
+          "reviewed_fields": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Reviewed Fields",
+            "type": "array"
+          },
+          "row_version": {
+            "minimum": 1.0,
+            "title": "Row Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "row_version"
+        ],
+        "title": "InBodyConfirm",
+        "type": "object"
+      },
+      "InBodyConfirmed": {
+        "properties": {
+          "reading": {
+            "$ref": "#/components/schemas/InBodyReading"
+          },
+          "targets": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TargetChange"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "reading",
+          "targets"
+        ],
+        "title": "InBodyConfirmed",
+        "type": "object"
+      },
+      "InBodyPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/InBodyReading"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "InBodyPage",
+        "type": "object"
+      },
+      "InBodyPatch": {
+        "additionalProperties": false,
+        "properties": {
+          "row_version": {
+            "minimum": 1.0,
+            "title": "Row Version",
+            "type": "integer"
+          },
+          "values": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "minProperties": 1,
+            "title": "Values",
+            "type": "object"
+          }
+        },
+        "required": [
+          "row_version",
+          "values"
+        ],
+        "title": "InBodyPatch",
+        "type": "object"
+      },
+      "InBodyReading": {
+        "properties": {
+          "confirmed": {
+            "title": "Confirmed",
+            "type": "boolean"
+          },
+          "confirmed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed At"
+          },
+          "corrected_fields": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Corrected Fields",
+            "type": "array"
+          },
+          "device_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Device Model"
+          },
+          "explainers": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Explainers"
+          },
+          "extracted": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Extracted"
+            },
+            "title": "Extracted",
+            "type": "object"
+          },
+          "fields_needing_review": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Fields Needing Review",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "keep_source": {
+            "title": "Keep Source",
+            "type": "boolean"
+          },
+          "local_date": {
+            "format": "date",
+            "title": "Local Date",
+            "type": "string"
+          },
+          "measured_at": {
+            "format": "date-time",
+            "title": "Measured At",
+            "type": "string"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "row_version": {
+            "title": "Row Version",
+            "type": "integer"
+          },
+          "segmental": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "additionalProperties": {
+                    "type": "number"
+                  },
+                  "type": "object"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Segmental"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "validation_flags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Validation Flags",
+            "type": "array"
+          },
+          "values": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Values",
+            "type": "object"
+          },
+          "weight_mismatch": {
+            "title": "Weight Mismatch",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "measured_at",
+          "local_date",
+          "source",
+          "device_model",
+          "values",
+          "segmental",
+          "extracted",
+          "corrected_fields",
+          "validation_flags",
+          "fields_needing_review",
+          "weight_mismatch",
+          "notes",
+          "confirmed",
+          "confirmed_at",
+          "keep_source",
+          "row_version"
+        ],
+        "title": "InBodyReading",
+        "type": "object"
+      },
+      "InBodyStarted": {
+        "properties": {
+          "inbody_id": {
+            "format": "uuid",
+            "title": "Inbody Id",
+            "type": "string"
+          },
+          "job_id": {
+            "format": "uuid",
+            "title": "Job Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "job_id",
+          "inbody_id"
+        ],
+        "title": "InBodyStarted",
         "type": "object"
       },
       "IngredientIn": {
@@ -5152,6 +5506,30 @@
         "title": "SwapOut",
         "type": "object"
       },
+      "TargetChange": {
+        "properties": {
+          "effective_from": {
+            "format": "date",
+            "title": "Effective From",
+            "type": "string"
+          },
+          "kcal": {
+            "title": "Kcal",
+            "type": "integer"
+          },
+          "method": {
+            "title": "Method",
+            "type": "string"
+          }
+        },
+        "required": [
+          "effective_from",
+          "kcal",
+          "method"
+        ],
+        "title": "TargetChange",
+        "type": "object"
+      },
       "Targets": {
         "properties": {
           "carbs_g": {
@@ -8587,6 +8965,445 @@
         "summary": "Edit Food",
         "tags": [
           "foods"
+        ]
+      }
+    },
+    "/v1/inbody": {
+      "get": {
+        "operationId": "list_inbody_v1_inbody_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InBodyPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "An error with a stable code (prd/02 \u00a73.2)"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A server or dependency error"
+          }
+        },
+        "summary": "List Inbody",
+        "tags": [
+          "body"
+        ]
+      },
+      "post": {
+        "operationId": "upload_inbody_v1_inbody_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_inbody_v1_inbody_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InBodyStarted"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "An error with a stable code (prd/02 \u00a73.2)"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A server or dependency error"
+          }
+        },
+        "summary": "Upload Inbody",
+        "tags": [
+          "body"
+        ]
+      }
+    },
+    "/v1/inbody/{inbody_id}": {
+      "delete": {
+        "operationId": "delete_inbody_v1_inbody__inbody_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "inbody_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Inbody Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "An error with a stable code (prd/02 \u00a73.2)"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A server or dependency error"
+          }
+        },
+        "summary": "Delete Inbody",
+        "tags": [
+          "body"
+        ]
+      },
+      "get": {
+        "operationId": "get_inbody_v1_inbody__inbody_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "inbody_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Inbody Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InBodyReading"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "An error with a stable code (prd/02 \u00a73.2)"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A server or dependency error"
+          }
+        },
+        "summary": "Get Inbody",
+        "tags": [
+          "body"
+        ]
+      },
+      "patch": {
+        "operationId": "patch_inbody_v1_inbody__inbody_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "inbody_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Inbody Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InBodyPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InBodyReading"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "An error with a stable code (prd/02 \u00a73.2)"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A server or dependency error"
+          }
+        },
+        "summary": "Patch Inbody",
+        "tags": [
+          "body"
+        ]
+      }
+    },
+    "/v1/inbody/{inbody_id}/confirm": {
+      "post": {
+        "operationId": "confirm_inbody_v1_inbody__inbody_id__confirm_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "inbody_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Inbody Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InBodyConfirm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InBodyConfirmed"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "An error with a stable code (prd/02 \u00a73.2)"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A server or dependency error"
+          }
+        },
+        "summary": "Confirm Inbody",
+        "tags": [
+          "body"
         ]
       }
     },

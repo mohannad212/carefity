@@ -26,6 +26,7 @@ from fastapi import FastAPI
 
 from app.api.v1 import (
     auth,
+    body,
     coach,
     foods,
     me,
@@ -78,6 +79,7 @@ ROUTERS = (
     recognitions.router,
     coach.router,
     onboarding.router,
+    body.router,
 )
 
 

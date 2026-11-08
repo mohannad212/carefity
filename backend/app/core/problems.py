@@ -99,6 +99,7 @@ CATALOGUE: dict[str, int] = {
     "MESSAGE_TOO_LONG": 422,
     "PROPOSAL_NOT_PENDING": 409,
     "ONBOARDING_COMPLETE": 409,
+    "INBODY_ALREADY_CONFIRMED": 409,
 }
 
 DEFAULT_MESSAGES: dict[str, str] = {
@@ -131,6 +132,7 @@ DEFAULT_MESSAGES: dict[str, str] = {
     "MESSAGE_TOO_LONG": "That message is too long.",
     "PROPOSAL_NOT_PENDING": "This suggestion can't be accepted any more.",
     "ONBOARDING_COMPLETE": "You've already finished setting up. Your coach is in the Coach tab.",
+    "INBODY_ALREADY_CONFIRMED": "This reading is already confirmed. Delete it to upload it again.",
     "NUTRITION_SOURCE_UNAVAILABLE": "Nutrition data is temporarily unavailable.",
 }
 

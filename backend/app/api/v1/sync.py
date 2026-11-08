@@ -210,9 +210,14 @@ def get_job(
     if row is None:
         raise ApiError("NOT_FOUND", details={"job_id": str(job_id)})
     status = "failed" if row.status in ("failed", "dead") else row.status
-    error = (
-        JobError(code="INTERNAL_ERROR", message="The job failed.") if status == "failed" else None
-    )
+    error = None
+    if status == "failed":  # a handler's own failure (JobFailed) says why; a crash doesn't
+        own = (row.result or {}).get("error") if row.status == "failed" else None
+        error = (
+            JobError(code=own["code"], message=own["message"])
+            if own
+            else JobError(code="INTERNAL_ERROR", message="The job failed.")
+        )
     return JobOut(
         id=row.id,
         kind=row.kind,
