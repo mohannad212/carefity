@@ -40,7 +40,7 @@ from app.config import settings
 from app.core import sentry
 from app.db.session import Database
 from app.storage import from_settings
-from inference import pipeline
+from inference import body, pipeline
 from inference.registry import Registry
 
 logger = logging.getLogger(__name__)
@@ -132,6 +132,32 @@ def create_app(registry: Registry | None = None, poll: bool = True) -> FastAPI:
         async with app.state.gate.slot():
             result = await run_in_threadpool(pipeline.analyze, models, photo)
         result["depth_source"] = "monocular"  # depth tiers arrive with prd/04's depth work
+        return result
+
+    @app.post("/internal/v1/body/analyze")
+    async def analyze_body(
+        image: UploadFile = File(...),
+        view: str = Form(...),
+        x_internal_auth: str = Header(default=""),
+    ) -> dict[str, Any]:
+        """A check-in photo's poses, faces and moderation score (prd/07 §4.3-§4.5)."""
+        if not hmac.compare_digest(x_internal_auth.encode(), settings.inference_secret.encode()):
+            raise HTTPException(401, "unauthorized")
+        if view not in ("front", "side", "back"):
+            raise HTTPException(422, "view is front, side or back")
+        reg: Registry = app.state.registry
+        models = reg.current
+        if models is None or not reg.body_ready:
+            raise HTTPException(503, "body models not loaded", headers={"Retry-After": "5"})
+        raw = await image.read()
+        try:
+            photo = Image.open(io.BytesIO(raw))
+            photo.load()
+            photo = photo.convert("RGB")
+        except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
+            raise HTTPException(422, "not an image") from None
+        async with app.state.gate.slot():
+            result: dict[str, Any] = await run_in_threadpool(body.analyze, models, photo)
         return result
 
     return app

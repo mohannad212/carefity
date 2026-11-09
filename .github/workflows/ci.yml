@@ -49,6 +49,8 @@ jobs:
       - run: pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
       # The API and the inference service are tested together; their images differ (F18).
       - run: pip install -e ".[dev,inference]"
+      # MediaPipe without its own requirements (they clash with headless OpenCV): pyproject.toml
+      - run: pip install --no-deps mediapipe==1.1.1
       # The real USDA release (public domain), for the label-map check (prd/03 §4): every
       # Food-101 label must resolve, and composite dishes to FNDDS (F12). About 11 MB, cached.
       - uses: actions/cache@v4

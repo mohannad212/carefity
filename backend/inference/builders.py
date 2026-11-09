@@ -111,3 +111,9 @@ def warm_up(models: Any, rounds: int) -> None:
             models.container.classify(dummy)
         if models.detect_fn is not None:
             models.detect_fn(dummy)
+        if getattr(models, "body_pose", None) is not None:
+            models.body_pose.poses(dummy)
+        if getattr(models, "face_detector", None) is not None:
+            models.face_detector.faces(dummy)
+        if getattr(models, "body_moderation", None) is not None:
+            models.body_moderation.score(dummy)

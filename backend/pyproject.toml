@@ -33,7 +33,17 @@ inference = [
   "torch>=2.2",
   "torchvision",
   "opencv-python-headless>=4.9",
+  # The check-in models (prd/07 §4.3-§4.5): Marqo/nsfw-image-detection-384 through timm (B6),
+  # and what MediaPipe needs at run time. MediaPipe itself is installed with --no-deps
+  # (Dockerfile.inference, CI): its own requirements pull opencv-contrib-python, which
+  # clashes with the headless OpenCV above, and sounddevice, which needs PortAudio.
+  "timm==1.0.30",
+  "safetensors>=0.4",
+  "absl-py~=2.3",
+  "flatbuffers~=25.9",
+  "matplotlib>=3.8",                   # imported by mediapipe's vision module, never used
 ]
+# MediaPipe is installed apart: `pip install --no-deps mediapipe==1.1.1` (Apache-2.0).
 # The checkers are pinned so CI and local runs judge the code with the same rules.
 dev = [
   "ruff==0.17.3",

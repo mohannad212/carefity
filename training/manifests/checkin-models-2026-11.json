@@ -1,0 +1,32 @@
+{
+  "purpose": "Published, pretrained check-in models (prd/07 §4.3-§4.5, B5-B7, B6 amended 2026-11-09). None is trained or fine-tuned by us; this file records where each came from, its licence and its bytes, in place of a training-data manifest (R10).",
+  "downloaded": "2026-11-09",
+  "models": [
+    {
+      "task": "body_pose",
+      "name": "MediaPipe Pose Landmarker (full, float16)",
+      "url": "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/latest/pose_landmarker_full.task",
+      "licence": "Apache-2.0",
+      "bytes": 9398198,
+      "sha256": "4eaa5eb7a98365221087693fcc286334cf0858e2eb6e15b506aa4a7ecdcec4ad"
+    },
+    {
+      "task": "face_detector",
+      "name": "MediaPipe Face Detector, BlazeFace full range (float16)",
+      "url": "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_full_range/float16/latest/blaze_face_full_range.tflite",
+      "licence": "Apache-2.0",
+      "bytes": 1083786,
+      "sha256": "3698b18f063835bc609069ef052228fbe86d9c9a6dc8dcb7c7c2d69aed2b181b"
+    },
+    {
+      "task": "body_moderation",
+      "name": "Marqo/nsfw-image-detection-384 (timm vit_tiny_patch16_384)",
+      "url": "https://huggingface.co/Marqo/nsfw-image-detection-384/resolve/main/model.safetensors",
+      "licence": "Apache-2.0 (model card, checked 2026-11-09)",
+      "training_data": "the maker's own, not published (220k images per the model card)",
+      "bytes": 22404720,
+      "sha256": "6bf2e0f64a1d20169736c2836e3a787b12379fdc08ba87f7d94a7a3d58eeefce",
+      "config_sha256": "ae848d1dca0aeccd38f2ebb4b1bb47219cdc7f34e3ddc50c8d6430abe74d79b4"
+    }
+  ]
+}
