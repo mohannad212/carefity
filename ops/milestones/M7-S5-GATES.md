@@ -8,32 +8,32 @@ Found while planning (both existed before M7):
 - **Withdrawing a data consent deleted nothing.** `PUT /v1/me/consents/{body_photos_store|images_train}` queues a `delete_consented_data` job, but no handler was registered, so the job waited forever.
 - **Nothing ran the object cleanup.** The triggers queue every deleted row's files in `ops.object_gc` (M1), but no cron or job called `object_gc.sweep`, so no queued file was ever removed from storage.
 
-- [ ] G1: alignment, unit - for any two poses (different distances, positions and image sizes) the crop boxes have the same aspect ratio, put the mid-hip at the same place, and make the nose-to-mid-ankle heights equal within 3 % once each crop is scaled to the same output height; a view without landmarks has no alignment
+- [x] G1: alignment, unit - for any two poses (different distances, positions and image sizes) the crop boxes have the same aspect ratio, put the mid-hip at the same place, and make the nose-to-mid-ankle heights equal within 3 % once each crop is scaled to the same output height; a view without landmarks has no alignment
   CHECK: .venv/bin/pytest -q -p no:warnings tests/body/test_align.py && echo GATE_G1_OK
   EXPECT: GATE_G1_OK
   CWD: backend
 
-- [ ] G2: comparing, on Postgres (FR-B5) - free users may compare only their first complete check-in with their latest; **every other free pair is `403 PRO_REQUIRED`** with `upgrade_prompt_key: compare_any_checkins`; Pro may compare any two; both must be complete; the answer has both check-ins' signed URLs and an `alignment` per view; another user's check-in is a 404
+- [x] G2: comparing, on Postgres (FR-B5) - free users may compare only their first complete check-in with their latest; **every other free pair is `403 PRO_REQUIRED`** with `upgrade_prompt_key: compare_any_checkins`; Pro may compare any two; both must be complete; the answer has both check-ins' signed URLs and an `alignment` per view; another user's check-in is a 404
   CHECK: TEST_DATABASE_URL=postgresql+psycopg://mohannadalhemsi@localhost:5432/postgres .venv/bin/pytest -q -p no:warnings tests/api/test_checkins_compare.py && echo GATE_G2_OK
   EXPECT: GATE_G2_OK
   CWD: backend
 
-- [ ] G3: PR-7, on Postgres with the real worker - withdrawing `body_photos_store` (with `confirm_delete`) deletes every check-in photo row and, after the object cleanup runs, **every file is gone from storage**; the check-in rows stay with their dates; an upload racing the withdrawal stores nothing; withdrawing `images_train` deletes the training samples and the kept recognition photos, files included; another user's data is untouched
+- [x] G3: PR-7, on Postgres with the real worker - withdrawing `body_photos_store` (with `confirm_delete`) deletes every check-in photo row and, after the object cleanup runs, **every file is gone from storage**; the check-in rows stay with their dates; an upload racing the withdrawal stores nothing; withdrawing `images_train` deletes the training samples and the kept recognition photos, files included; another user's data is untouched
   CHECK: TEST_DATABASE_URL=postgresql+psycopg://mohannadalhemsi@localhost:5432/postgres .venv/bin/pytest -q -p no:warnings tests/api/test_consent_cleanup.py && echo GATE_G3_OK
   EXPECT: GATE_G3_OK
   CWD: backend
 
-- [ ] G4: PR-6 - the Anthropic clients (the recognition fallback, the InBody reader, the coach) refuse a body image before any network call, whether it arrives as bytes or as a Pillow image; and a static check finds no import path from `app/body/checkins` to `anthropic`, `app.coach.llm`, `app.recognition.fallback_llm` or `app.body.inbody.extract`
+- [x] G4: PR-6 - the Anthropic clients (the recognition fallback, the InBody reader, the coach) refuse a body image before any network call, whether it arrives as bytes or as a Pillow image; and a static check finds no import path from `app/body/checkins` to `anthropic`, `app.coach.llm`, `app.recognition.fallback_llm` or `app.body.inbody.extract`
   CHECK: .venv/bin/pytest -q -p no:warnings tests/body/test_body_image_guard.py && echo GATE_G4_OK
   EXPECT: GATE_G4_OK
   CWD: backend
 
-- [ ] G5: the sweeps, on Postgres - the object cleanup cron deletes queued files; the weekly orphan sweep deletes objects under `u/` older than 24 hours that no row references and nothing has queued, and keeps referenced, recent and non-user objects
+- [x] G5: the sweeps, on Postgres - the object cleanup cron deletes queued files; the weekly orphan sweep deletes objects under `u/` older than 24 hours that no row references and nothing has queued, and keeps referenced, recent and non-user objects
   CHECK: TEST_DATABASE_URL=postgresql+psycopg://mohannadalhemsi@localhost:5432/postgres .venv/bin/pytest -q -p no:warnings tests/api/test_orphans.py && echo GATE_G5_OK
   EXPECT: GATE_G5_OK
   CWD: backend
 
-- [ ] G6: nothing else broke - ruff, black, mypy, the whole backend suite, OpenAPI current, the app's API types current
+- [x] G6: nothing else broke - ruff, black, mypy, the whole backend suite, OpenAPI current, the app's API types current
   CHECK: .venv/bin/ruff check . && .venv/bin/black --check . && .venv/bin/mypy app inference && TEST_DATABASE_URL=postgresql+psycopg://mohannadalhemsi@localhost:5432/postgres .venv/bin/pytest -q -p no:warnings && .venv/bin/python -m scripts.export_openapi --check && cd ../mobile && npm run -s types:check && echo GATE_G6_OK
   EXPECT: GATE_G6_OK
   CWD: backend
@@ -53,7 +53,11 @@ Design choices to defend:
 - **The orphan sweep keeps** anything a row, the cleanup queue or a queued/running job's `object_key` names (an InBody sheet waiting for a stopped worker isn't an orphan), only sweeps `u/`, and holds no transaction while calling storage (`01 §15.3`). `Storage` gained `list(prefix)`.
 - **The object cleanup runs every 15 minutes** (`run-object-gc`, `*/15`), up to 20 batches of 500, stopping early when only failures are left (retried next run). The orphan sweep is weekly (`20 3 * * 0`).
 
-## Evidence (development runs, 2026-11-09; the CHECKs above are not owner-approved yet)
+## Gate run (owner-approved, 2026-11-09)
+
+The CHECKs ran as written at `29b7041` (merged main): G1 PASS (7), G2 PASS (5), G3 PASS (4), G4 PASS (6), G5 PASS (2), G6 PASS (ruff, black, mypy clean; 1456 passed, 48 skipped; OpenAPI and the app's API types current). #59's CI needed one re-run: `test_prescreen.py`'s p99 timing test measured 5.20 ms against 5 ms on the runner; S5 changed nothing under `app/coach/safety` or `tests/coach`.
+
+## Evidence (development runs, 2026-11-09)
 
 - G6-style run: backend 1456 passed, 48 skipped (pytest exit 0); ruff, black, mypy clean; OpenAPI and `api.gen.ts` regenerated and current.
 - G1 7 passed, G2 5 passed, G3 4 passed, G4 6 passed, G5 2 passed; with the S4 check-in tests they share fixtures with, 42 passed.
