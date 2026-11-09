@@ -21,22 +21,22 @@ Design choices to defend:
 - **Deleting one view of a complete check-in reopens it** (`capturing`): a check-in is three photos.
 - **New code `CHECKIN_NOT_CAPTURING` (409):** adding a photo to a finished check-in. Added to `02 §3.2`.
 
-- [ ] G1: the pure parts, unit - every server pose rule (one person, whole body, distance, front / side / back pose, light, tilt) passes a good pose and fails each bad one with its `PHOTO_REJECTED` reason, the 1.2 tolerance loosens each limit (a pose just outside the phone's limit passes, one outside the server's fails); the moderation threshold (at the line rejects, just under passes, no score refuses); the blur covers the head region from the landmarks on every view and the enlarged face boxes on front and side, and isn't reversible by sharpening (pixelated); PR-2: the prepared JPEG has no EXIF, GPS or maker bytes, is upright and at most 2,048 px; non-JPEG, oversize and bomb images refused; signed media tokens verify, expire after 5 minutes and fail when tampered; production refuses the stub analyzer
+- [x] G1: the pure parts, unit - every server pose rule (one person, whole body, distance, front / side / back pose, light, tilt) passes a good pose and fails each bad one with its `PHOTO_REJECTED` reason, the 1.2 tolerance loosens each limit (a pose just outside the phone's limit passes, one outside the server's fails); the moderation threshold (at the line rejects, just under passes, no score refuses); the blur covers the head region from the landmarks on every view and the enlarged face boxes on front and side, and isn't reversible by sharpening (pixelated); PR-2: the prepared JPEG has no EXIF, GPS or maker bytes, is upright and at most 2,048 px; non-JPEG, oversize and bomb images refused; signed media tokens verify, expire after 5 minutes and fail when tampered; production refuses the stub analyzer
   CHECK: .venv/bin/pytest -q -p no:warnings tests/body/test_checkins_unit.py && echo GATE_G1_OK
   EXPECT: GATE_G1_OK
   CWD: backend
 
-- [ ] G2: FR-B4 on Postgres with the stub analyzer - create a check-in (next `sequence_no`, idempotent on its id); upload the three views; **a rejection (each reason) or an analyzer outage (503) stores nothing**: no object, no row; the stored bytes have no EXIF (PR-2); `face_redacted` is always true and `nudity_score` is stored; re-uploading a view replaces it and the old objects go to the cleanup queue; `CHECKIN_INCOMPLETE` lists the missing views; complete; list and get return signed URLs that serve the image with `Cache-Control: private, max-age=300` and stop working after 5 minutes; consent (`403 CONSENT_REQUIRED`), under 18 (`403 AGE_RESTRICTED`), another user's check-in is a 404; deleting a photo or a check-in removes the rows and queues the objects
+- [x] G2: FR-B4 on Postgres with the stub analyzer - create a check-in (next `sequence_no`, idempotent on its id); upload the three views; **a rejection (each reason) or an analyzer outage (503) stores nothing**: no object, no row; the stored bytes have no EXIF (PR-2); `face_redacted` is always true and `nudity_score` is stored; re-uploading a view replaces it and the old objects go to the cleanup queue; `CHECKIN_INCOMPLETE` lists the missing views; complete; list and get return signed URLs that serve the image with `Cache-Control: private, max-age=300` and stop working after 5 minutes; consent (`403 CONSENT_REQUIRED`), under 18 (`403 AGE_RESTRICTED`), another user's check-in is a 404; deleting a photo or a check-in removes the rows and queues the objects
   CHECK: TEST_DATABASE_URL=postgresql+psycopg://mohannadalhemsi@localhost:5432/postgres .venv/bin/pytest -q -p no:warnings tests/api/test_checkins.py && echo GATE_G2_OK
   EXPECT: GATE_G2_OK
   CWD: backend
 
-- [ ] G3: nothing else broke - ruff, black, mypy, the whole backend suite, OpenAPI current, the app's API types current
+- [x] G3: nothing else broke - ruff, black, mypy, the whole backend suite, OpenAPI current, the app's API types current
   CHECK: .venv/bin/ruff check . && .venv/bin/black --check . && .venv/bin/mypy app inference && TEST_DATABASE_URL=postgresql+psycopg://mohannadalhemsi@localhost:5432/postgres .venv/bin/pytest -q -p no:warnings && .venv/bin/python -m scripts.export_openapi --check && cd ../mobile && npm run -s types:check && echo GATE_G3_OK
   EXPECT: GATE_G3_OK
   CWD: backend
 
-- [ ] G4: the spec no longer names AWS for moderation - no `Rekognition`, `MODERATION_EXPLICIT_MIN` or `moderation_labels` left in `prd/`
+- [x] G4: the spec no longer names AWS for moderation - no `Rekognition`, `MODERATION_EXPLICIT_MIN` or `moderation_labels` left in `prd/`
   CHECK: ! grep -rn "Rekognition\|MODERATION_EXPLICIT_MIN\|moderation_labels" ../prd | grep -v "replaces AWS Rekognition" && echo GATE_G4_OK
   EXPECT: GATE_G4_OK
   CWD: backend
@@ -55,7 +55,7 @@ Design choices to defend:
 - **Published files are registered as they ship** (`register_model --format mediapipe_task|timm`); the manifest records where each came from, its licence and its bytes, since there's no training data of ours to describe (R10).
 - **The moderation answer names its model** (`Marqo/nsfw-image-detection-384@<version>`), which the API checks against `content/body/moderation_v1.yaml`.
 
-- [ ] G5: the models in the inference service - the registry loads the three body tasks beside food (food stays ready without them), a wrong format is refused, the endpoint needs its secret, its models and a view and refuses a non-image, its answer is exactly what the API's `parse` reads, the API's client talks to the real endpoint, and (on a machine with the files) the real models load and answer, with the NSFW label at index 0
+- [x] G5: the models in the inference service - the registry loads the three body tasks beside food (food stays ready without them), a wrong format is refused, the endpoint needs its secret, its models and a view and refuses a non-image, its answer is exactly what the API's `parse` reads, the API's client talks to the real endpoint, and (on a machine with the files) the real models load and answer, with the NSFW label at index 0
   CHECK: TEST_DATABASE_URL=postgresql+psycopg://mohannadalhemsi@localhost:5432/postgres .venv/bin/pytest -q -p no:warnings tests/inference/test_body.py && echo GATE_G5_OK
   EXPECT: GATE_G5_OK
   CWD: backend
@@ -89,7 +89,11 @@ Design choices to defend:
 - G3: backend 1427 passed, 48 skipped (pytest exit 0); ruff, black, mypy clean; OpenAPI regenerated and current; `api.gen.ts` regenerated, `types:check` current, `tsc` clean.
 - G4: no `Rekognition`, `MODERATION_EXPLICIT_MIN` or `moderation_labels` left in `prd/` except the amendment note.
 
-## S4b evidence (development runs, 2026-11-09; G5's CHECK is not owner-approved yet)
+## Gate run, G5 (owner-approved, 2026-11-09)
+
+The CHECK ran as written at `e3b2288` (merged main): G5 PASS, 5 passed, none skipped, so the real-model test ran with the downloaded files.
+
+## S4b evidence (development runs, 2026-11-09)
 
 - G5: `tests/inference/test_body.py` 5 passed (the real-model test ran: the files are on this Mac).
 - **The real chain, locally:** migration 0013 on the dev database; the three files registered and promoted; the inference service restarted and `/ready` listed all three; a check-in photo with nobody in it went API → inference → real models → `422 PHOTO_REJECTED` (`no_person`), nothing stored. 20 uploads: median 123 ms, p95 153 ms (see G7 for why that's not the real p95).
