@@ -901,7 +901,11 @@ CONSENT_REQUIRED`.
      the key and its expiry; the token is the permission, since an image view sends no
      bearer token). A bad or expired token is a `404`.
 5. **`GET /checkins/compare?from={id}&to={id}`** returns both check-ins' URLs plus
-   alignment hints (crop boxes from the pose keypoints).
+   alignment hints (crop boxes from the pose keypoints): `{from, to, alignment: {front|side|
+   back: {aspect, from: {box, padded}, to: {box, padded}} | null}}`. `from` is always the
+   earlier check-in, whatever order the ids came in. Both must be complete (`409
+   CHECKIN_INCOMPLETE` otherwise). A box is normalised to its photo and may reach past an edge
+   (`padded: true`): the app fills the margin, so both photos keep the same geometry.
    - **Free users may compare only the first check-in with the latest.** Any other pair
      returns `403 PRO_REQUIRED` with
      `upgrade_prompt_key: "compare_any_checkins"` (`00 §5`).

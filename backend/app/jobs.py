@@ -25,7 +25,7 @@ from app.core import sentry
 from app.db.queries.jobs import requeue_stale_jobs
 from app.db.session import WORKER_ROLE, Database
 from app.engine import personalise
-from app.identity import deletion
+from app.identity import consent_cleanup, deletion
 from app.identity.oauth import OAuthClient
 from app.nutrition import barcode
 from app.nutrition.off_live import OffClient
@@ -41,6 +41,7 @@ HANDLERS: dict[str, Handler] = {
     coach_summary.JOB_KIND: coach_summary.handle,
     coach_batches.JOB_KIND: coach_reviews.handle,
     inbody.JOB_KIND: inbody.handle,
+    consent_cleanup.JOB_KIND: consent_cleanup.handle,  # PR-7 (unhandled before M7 S5)
 }
 POLL_SECONDS = 1.0
 REAP_EVERY_SECONDS = 60.0

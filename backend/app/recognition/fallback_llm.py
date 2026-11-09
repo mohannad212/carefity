@@ -36,6 +36,7 @@ from typing import Any, Literal
 from PIL import Image, ImageDraw
 
 from app.config import settings
+from app.core import body_images
 from app.recognition.schemas import FallbackItem, FallbackResult
 
 PROMPT_VERSION = "fallback_system_v1"
@@ -149,6 +150,8 @@ class FallbackClient:
 
     def identify(self, image: Image.Image, hints: list[Hint], mode: str) -> Call:
         import anthropic
+
+        body_images.refuse(image, "recognition fallback")  # PR-6, before anything is sent
 
         photo = base64.standard_b64encode(annotate(image, hints)).decode()
         started = time.perf_counter()

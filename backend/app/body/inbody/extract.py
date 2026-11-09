@@ -33,6 +33,7 @@ from pydantic import ValidationError
 from app.body.inbody.schema import InBodyExtraction
 from app.coach.llm import Usage
 from app.config import settings
+from app.core import body_images
 
 PROMPT_VERSION = "inbody_extract_v1"
 SYSTEM_PROMPT = (Path(__file__).parent / "prompts" / f"{PROMPT_VERSION}.md").read_text()
@@ -83,6 +84,7 @@ class ClaudeInBodyModel:
     def extract(self, kind: Kind, data: bytes) -> ExtractCall:
         import anthropic
 
+        body_images.refuse(data, "InBody reader")  # PR-6, before anything is sent
         started = time.perf_counter()
 
         def done(outcome: Outcome, usage: Usage | None = None, parsed: Any = None) -> ExtractCall:

@@ -46,6 +46,7 @@ from typing import Any, Literal
 from sqlalchemy import Connection, text
 
 from app.config import settings
+from app.core import body_images
 from app.core.uuid7 import new_id
 
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
@@ -135,7 +136,17 @@ def request_params(
     messages: list[dict[str, Any]],
     tools: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """Keyword arguments for `client.beta.messages.stream/create/parse` on route `r`."""
+    """Keyword arguments for `client.beta.messages.stream/create/parse` on route `r`.
+
+    PR-6: the coach is text only. A body photo anywhere in the request, or any image or
+    document block at all, is refused here, before a request exists to send."""
+    body_images.refuse_in((system, messages, tools), "coach")
+    for message in messages:
+        content = message.get("content")
+        if isinstance(content, list) and any(
+            isinstance(b, dict) and b.get("type") in ("image", "document") for b in content
+        ):
+            raise body_images.BodyImageRefused("coach: requests carry text only")
     thinking: dict[str, Any] = {"type": "adaptive"}
     betas: list[str] = []
     params: dict[str, Any] = {
