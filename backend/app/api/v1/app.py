@@ -27,6 +27,7 @@ from fastapi import FastAPI
 from app.api.v1 import (
     auth,
     body,
+    checkins,
     coach,
     foods,
     me,
@@ -47,6 +48,8 @@ from app.api.v1.middleware import (
     UnhandledErrorMiddleware,
     UserRateLimitMiddleware,
 )
+from app.body.checkins import analyzer as body_analyzer_mod
+from app.body.checkins.analyzer import BodyAnalyzer
 from app.coach.model import ClaudeCoachModel, CoachModel
 from app.coach.onboarding import OnboardingToolbox
 from app.coach.safety import content as safety_content
@@ -80,6 +83,7 @@ ROUTERS = (
     coach.router,
     onboarding.router,
     body.router,
+    checkins.router,
 )
 
 
@@ -95,6 +99,7 @@ def install_v1(
     coach_model: CoachModel | None = None,
     coach_tools: Toolbox | None = None,
     safety_classifier: SafetyClassifier | None = None,
+    body_analyzer: BodyAnalyzer | None = None,
 ) -> None:
     # Production refuses safety content no clinician has reviewed (prd/12 §8): fail at startup.
     safety_content.load(settings.app_env)
@@ -115,6 +120,8 @@ def install_v1(
         llm_fallback if llm_fallback is not None else FallbackClient.from_settings()
     )
     app.state.storage = storage or storage_from_settings()
+    # Production refuses the stub: no check-in photo is stored unmoderated (prd/07 §4.4).
+    app.state.body_analyzer = body_analyzer or body_analyzer_mod.from_settings()
     app.state.oauth = oauth or OAuthClient(httpx.Client())
     app.state.off_client = off_client or OffClient(httpx.Client())
     for router in ROUTERS:

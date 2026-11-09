@@ -36,7 +36,7 @@ evidence that phase-2 body measurements must meet before they can ship.
 | B3 | **The weight trend is an exponentially weighted moving average (EWMA) with α = 0.10 per day**, the same one the adaptive engine uses (`06 §3.6`). | One definition of "trend" everywhere. |
 | B4 | **Check-ins in v1 are photos only:** front, side and back, all three required. No numbers (D9). | The main value, with no accuracy risk. |
 | B5 | **Live capture guidance on the phone** uses MediaPipe Pose Landmarker (Apache-2.0) in a native module, `modules/body-capture`. **The server repeats every check.** | Consistent photos, and phone-side checks can't be trusted alone. |
-| B6 | **Moderation uses AWS Rekognition `DetectModerationLabels`** on the image bytes (not stored on AWS). Photos in the *explicit nudity* categories are rejected. *Swimwear/underwear* is allowed. The AWS Organizations **AI services opt-out policy** is turned on. | Well-defined categories, about $0.001 per image, and no model of our own to train or defend. |
+| B6 | **Moderation runs on our own inference service** with a pretrained, open-licence classifier: **`Marqo/nsfw-image-detection-384`** (Apache-2.0, a small ViT through `timm`), used as published, never retrained. The photo never leaves our infrastructure. A photo whose NSFW score reaches `MODERATION_NSFW_MIN` is rejected; sportswear and swimwear must pass (§4.6 sets the threshold). *Amended 2026-11-09: replaces AWS Rekognition; no AWS until the product expands (M7 decision 3).* | No third-party processor sees a body photo, no per-image cost, and no model of our own to train or defend. The price: no vendor's published detection performance to lean on (§4.6 says how detection is evidenced instead). |
 | B7 | **Faces are always blurred** in v1, using face detection with a head region from the pose landmarks as a backup. | Privacy, and a leaked photo is far less harmful without a face. |
 | B8 | **EXIF metadata is removed and every image re-encoded** (`02 §11`). | Phone photos carry location and device data. |
 | B9 | **No body photo ever reaches a language model** (D16). There's no body "score", no rating, and no comparison with an "ideal". | Privacy and wellbeing (`12 §10`). |
@@ -233,7 +233,8 @@ check, so the UI can show hints in plain language.
    from §4.2, with slightly looser thresholds (+20%), since the phone already guided the
    capture. A failure → `422 PHOTO_REJECTED` with `no_person`, `multiple_people`,
    `pose_invalid` or `too_tilted`.
-5. **Moderation** (§4.4). A failure → `422 PHOTO_REJECTED, reason: nudity`.
+5. **Moderation** (§4.4), in the inference service with the pose check. A failure →
+   `422 PHOTO_REJECTED, reason: nudity`.
 6. **Face blur** (§4.5).
 7. **Thumbnail** at 512 px, from the blurred image.
 8. **Store** both objects under `u/{user_id}/checkins/{checkin_id}/{view}-{uuid}.jpg`
@@ -243,24 +244,30 @@ check, so the UI can show hints in plain language.
 
 ### 4.4 Moderation (B6)
 
-- **Call:** `DetectModerationLabels` with the image **bytes**: the re-encoded image at
-  2048 px, JPEG quality 85 (under the API's 5 MB limit for bytes). The image is never
-  uploaded to S3.
-- **Reject** when any label from the explicit-nudity part of the moderation taxonomy has a
-  confidence at or above `MODERATION_EXPLICIT_MIN` (default **60**). **Swimwear/underwear
-  labels are expected and allowed.** The exact label names are pinned in
-  `content/body/moderation_labels_v1.yaml` against the moderation model version that
-  AWS returns.
-- **If Rekognition can't be reached:** `503`, "Please try again in a minute." **A photo is
-  never stored without passing moderation.**
-- **Logging:** only the label names, their confidences and the model version. Never the
-  image.
-- **Privacy:**
-  - AWS is a listed processor (`12 §4`);
-  - the AI services opt-out policy is set at the AWS Organization level before launch
-    (`11 §10`);
-  - the image is processed only for the length of the API call.
-- **Cost:** about $0.001 per image, so roughly $0.003 per check-in. Negligible.
+- **Where:** the inference service (`11 §4`), in the same internal call as the pose check
+  and face detection (`POST /internal/v1/body/analyze`). The API sends the re-encoded,
+  EXIF-free image at 2,048 px; nothing leaves our infrastructure, nothing is kept by the
+  inference service.
+- **Model:** `Marqo/nsfw-image-detection-384`, **Apache-2.0** (licence checked on its model
+  card, 2026-11-09), a ViT-Tiny at 384 × 384 through `timm` (Apache-2.0). Used exactly as
+  published: no training, no fine-tuning (D16's spirit: no model of ours to defend). It's
+  registered in `ml.model_version` (task `body_moderation`) like every model, with its
+  sha256, so a change of model is a promotion with an evaluation (§4.6), never a silent swap.
+- **Reject** when the NSFW probability is at or above `MODERATION_NSFW_MIN` (default
+  **0.80**, a provisional starting point until the §4.6 false-rejection gate sets it). The rule, the label it reads and the
+  threshold are pinned in `content/body/moderation_v1.yaml` against the model version.
+  **Swimwear and sports bras are expected and must pass.**
+- **The score is stored** as `body.photo.nudity_score` (0–1) on every accepted photo, so a
+  threshold change can be checked against what was accepted.
+- **If the inference service can't answer, or the model isn't loaded:** `503`, "Please try
+  again in a minute." **A photo is never stored without passing moderation.** Production
+  refuses to start with the stub moderator (like an unreviewed safety file).
+- **Logging:** the score, the threshold and the model version. Never the image.
+- **Privacy:** no processor sees body photos, so `12 §4` lists none for them.
+- **Cost:** CPU time on the inference service (to be measured in the §4.6 timing run); no per-image fee.
+- **Known limits, recorded:** the training data is the maker's own and not published, so
+  its coverage of skin tones and body types can't be checked; the §4.6 sportswear set is
+  how we test that it doesn't reject legitimate photos unevenly.
 
 ### 4.5 Face blurring (B7)
 
@@ -282,14 +289,23 @@ check, so the UI can show hints in plain language.
 
 | Metric | Gate |
 |---|---|
-| Photos of legitimate sportswear wrongly rejected | **≤ 2%** (tune `MODERATION_EXPLICIT_MIN`) |
+| Photos of legitimate sportswear wrongly rejected | **≤ 2%** (tune `MODERATION_NSFW_MIN`) |
 | Heads blurred on front and side views (manual check) | **100%** |
 | A blurred face isn't identifiable (2 reviewers) | 100% |
 | End-to-end processing time | p95 ≤ 4 s |
 
-- **Detection of explicit images** relies on AWS's published performance. **We don't
-  collect explicit test images.** That's a deliberate legal and ethical choice, recorded
-  here.
+- **How detection of explicit images is evidenced.** **We don't collect explicit test
+  images**: a deliberate legal and ethical choice, recorded here. So detection rests on two
+  things, stated honestly:
+  1. **The model's published figures**, which we haven't verified: 98.56 % accuracy on its
+     maker's 20,000-image test set (10,000 NSFW), per its model card.
+  2. **What a miss costs here.** Check-in photos are visible **only to the person who took
+     them**: never shared, never shown to staff, never sent to a language model (B9, PR-6),
+     always face-blurred, and deletable at any time. Moderation's job is that **we don't
+     store explicit images**, not protecting other viewers from them. A miss means an image
+     only its owner can see sits in their private vault until they delete it.
+  - Revisit (and add a second model or a vendor) if check-in photos are ever shown to anyone
+    other than their owner.
 
 ### 4.7 The vault and comparing check-ins
 
@@ -422,14 +438,14 @@ backend/app/body/
   trend.py                       # EWMA shared with engine/core/adaptive.py
   checkins/service.py · checkins/pose.py · checkins/moderation.py · checkins/redact.py · checkins/align.py
   measure/  (P2) segment.py · girths.py · rfm.py · calibrate.py
-backend/content/body/inbody_explainers_v1.yaml · moderation_labels_v1.yaml
+backend/content/body/inbody_explainers_v1.yaml · moderation_v1.yaml
 mobile/modules/body-capture/   (Swift + Kotlin, MediaPipe Tasks Pose Landmarker lite, motion sensor)
 ```
 
 | Config key | Default |
 |---|---|
 | `INBODY_MODEL` | `claude-sonnet-5-5` |
-| `MODERATION_EXPLICIT_MIN` | 60 |
+| `MODERATION_NSFW_MIN` | 0.80 |
 | `POSE_SERVER_TOLERANCE` | 1.2 |
 | `CHECKIN_REMINDER_DAYS` | 28 |
 | `features.body_measurements` | false |

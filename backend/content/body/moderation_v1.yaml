@@ -1,0 +1,12 @@
+# Check-in photo moderation (prd/07 B6, §4.4). Amended 2026-11-09: no AWS.
+# The model runs in our inference service (task body_moderation in ml.model_version), used
+# exactly as published. Its licence was checked on its model card: Apache-2.0.
+# The threshold is MODERATION_NSFW_MIN (default 0.80, provisional) until the §4.6
+# sportswear false-rejection gate (≤ 2 %) sets it; record the tuned value and its run here.
+version: 1
+model: Marqo/nsfw-image-detection-384
+licence: Apache-2.0
+reads: the softmax probability of the model's "NSFW" label (0-1)
+rejects: score >= MODERATION_NSFW_MIN
+must_pass: [sports bra and shorts, swimwear, t-shirt, loose clothing]
+threshold_tuned_by: null   # the §4.6 run (date, set size, false-rejection rate)

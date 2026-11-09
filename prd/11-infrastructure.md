@@ -34,7 +34,7 @@ or scripted, and every runbook fits on one screen.
 | I2 | **Cloudflare in front** for DNS, TLS, the WAF and DDoS protection. API caching is **off**. | Free protection at the edge. |
 | I3 | **Cloudflare R2** for object storage (private buckets, no egress fees) | Photos and models are served often. No egress cost. |
 | I4 | **Off-site backups in AWS S3** (us-west-2) **with Object Lock** (compliance mode, 30-day retention) | A copy that survives the loss of a provider account or ransomware. |
-| I5 | **A separate AWS account** for Rekognition (`07 §4.4`) and backups, inside an AWS Organization with the **AI services opt-out policy** | Least privilege, and the opt-out applies to every account in the organization. |
+| I5 | **A separate AWS account** for backups, inside an AWS Organization with the **AI services opt-out policy**. *Amended 2026-11-09: photo moderation no longer uses AWS (`07` B6); the backup half of I4/I5 is open (no AWS until expansion).* | Least privilege, and the opt-out applies to every account in the organization. |
 | I6 | **Infrastructure as code:** a Render Blueprint (`render.yaml`) plus scripted Cloudflare and AWS set-up (`infra/README.md`) | The whole environment can be rebuilt from the repository. |
 | I7 | **One Docker image for the API and worker,** and one for inference (CPU PyTorch) | Small, consistent images. |
 | I8 | **Migrations run as Render's pre-deploy command,** following the expand/contract rules (`01 §18`) | They run once per deploy, before new code gets traffic, and rolling back the code is always safe. |
@@ -55,7 +55,7 @@ or scripted, and every runbook fits on one screen.
                                                      └──► R2: u/* (photos), exports
  Render: worker (background worker) ── job loops: ops.job, provider events, notification sender/receipts
  Render: cron jobs ── partitions · retention · reconcile · batches · OFF import · USDA check · backups · sweeps
- external: Anthropic API · RevenueCat · Expo Push · Resend · AWS Rekognition · Open Food Facts export · AdMob (callback in)
+ external: Anthropic API · RevenueCat · Expo Push · Resend · Open Food Facts export · AdMob (callback in)
  off-site: AWS S3 (Object Lock) ◄── nightly pg_dump (encrypted)
 ```
 
@@ -260,7 +260,7 @@ succeeded in 26 hours.**
 | `worker` 1 CPU / 2 GB | $25 |
 | `inference` 2 CPU / 4 GB | $85 |
 | `pg-prod` 2 CPU / 4 GB **+ HA standby** | ~$150 |
-| Postgres storage, cron minutes, R2 storage beyond the free 10 GB, S3 backups, Rekognition | ~$10 |
+| Postgres storage, cron minutes, R2 storage beyond the free 10 GB, S3 backups | ~$10 |
 | Apple developer ($99/year), domain | ~$10 |
 | Cloudflare, Sentry, Better Stack, PostHog, Resend, RevenueCat | $0 (free tiers) |
 | **Total** | **≈ $330–355** |
@@ -305,7 +305,6 @@ succeeded in 26 hours.**
 
 - **AWS:**
   - an Organization with the AI services opt-out policy (I5);
-  - an IAM user limited to `rekognition:DetectModerationLabels`;
   - a backup role that can only `PutObject` to the backup bucket, which has Object Lock;
   - root accounts with hardware-key MFA.
 - **Dependencies:** Dependabot (weekly), `pip-audit` and `npm audit` in CI, Trivy on the
@@ -360,7 +359,7 @@ The migration plan, written when a trigger fires:
 
 ```
 render.yaml                         # Render Blueprint: all services, cron jobs, env groups (I6)
-infra/README.md                     # Cloudflare, R2, AWS org/IAM/S3 Object Lock, Rekognition, Resend DNS — scripted steps
+infra/README.md                     # Cloudflare, R2, AWS org/IAM/S3 Object Lock, Resend DNS — scripted steps
 backend/Dockerfile.api · backend/Dockerfile.inference
 docker-compose.yml                  # local dev (Postgres 17, MinIO, Mailpit) — never auto-started
 .github/workflows/ci.yml · deploy.yml · evals-weekly.yml
