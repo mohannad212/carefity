@@ -38,7 +38,7 @@ based on data.
 | RevenueCat | Free up to $2,500 monthly tracked revenue, then 1% | 2026 pricing |
 | Paddle (P2) | 5% + $0.50 per transaction | 2026 |
 | AdMob rewarded eCPM (2026 benchmarks) | ~$15 US and UAE (iOS + Android average); Middle East Android ~$2.30, iOS ~$8.40; banners $0.05–0.55 | Mistplay mobile eCPM report, 2026 |
-| AWS Rekognition moderation | ~$0.001 per image | AWS pricing (re-check) |
+| Photo moderation (own inference service, `07` B6) | CPU time only, no per-image fee | — |
 | Cloudflare R2 | $0.015 per GB-month beyond 10 GB free; no egress charge | 2026 |
 | PostHog / Resend / Sentry free tiers | 1M events / 3,000 emails / 5,000 errors per month | 2026 |
 

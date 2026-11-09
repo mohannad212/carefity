@@ -100,6 +100,10 @@ CATALOGUE: dict[str, int] = {
     "PROPOSAL_NOT_PENDING": 409,
     "ONBOARDING_COMPLETE": 409,
     "INBODY_ALREADY_CONFIRMED": 409,
+    # Body check-ins (M7)
+    "PHOTO_REJECTED": 422,
+    "CHECKIN_INCOMPLETE": 409,
+    "CHECKIN_NOT_CAPTURING": 409,
 }
 
 DEFAULT_MESSAGES: dict[str, str] = {
@@ -126,6 +130,9 @@ DEFAULT_MESSAGES: dict[str, str] = {
     "PLAN_NOT_ACTIVATABLE": "This plan can't be switched on any more.",
     "PLAN_VALIDATION_FAILED": "This plan doesn't pass our safety checks.",
     "UNDO_NOT_AVAILABLE": "These changes can't be undone any more.",
+    "PHOTO_REJECTED": "This photo can't be used. Follow the hint and take it again.",
+    "CHECKIN_INCOMPLETE": "This check-in still needs its other photos.",
+    "CHECKIN_NOT_CAPTURING": "This check-in is finished; start a new one to add photos.",
     "COACH_BUSY": "Your coach is still answering your last message.",
     "COACH_UNAVAILABLE": "Your coach is temporarily unavailable.",
     "COACHING_PAUSED": "Coaching is paused for now.",

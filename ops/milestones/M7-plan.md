@@ -60,13 +60,11 @@ measurements and body-fat ranges) and HealthKit / Health Connect (`07 §6`) are 
 2. **Test sets: the owner arranges them** through the gym contacts: the 60 + 20 InBody sheets
    and sportswear photos, with consent forms. M7 builds both evaluations and runs them when the
    sets arrive.
-3. **No AWS for now; the owner says this was agreed for until the product expands.** But `07 B6`,
-   `11 I5`, `12 §4` and `13` still name Rekognition, and no record of the change was found. So
-   **B6 has to be amended before S4**, with a moderation choice that has no AWS. Open, decided at
-   S4: a pretrained open-licence nudity classifier in the inference service, behind the same
-   interface (licence checked, no training of our own, with the §4.6 false-rejection gate still
-   applying). Because "detection relies on AWS's published performance" no longer holds, the
-   spec has to say how explicit-image detection is evidenced without collecting explicit images.
+3. **No AWS for now; the owner says this was agreed for until the product expands.** **Decided
+   2026-11-09 (S4):** B6 now uses `Marqo/nsfw-image-detection-384` (Apache-2.0) in our own
+   inference service; detection is evidenced by its model card (unverified) plus the low cost
+   of a miss (photos are private to their owner). `07` B6/§4.4/§4.6, `11` I5, `12 §4` and `13`
+   amended. **Still open:** `11` I4's off-site backups in AWS S3 (an M8/infra call).
 4. **The guided camera and Expo Go: open, decided at S6.** Logging in doesn't change this: Expo
    Go can't load a custom native module whoever is signed in. The login only makes EAS Build
    possible. The choices:

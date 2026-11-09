@@ -144,6 +144,15 @@ class Settings(BaseSettings):
     inbody_max_pdf_pages: int = 5
     inbody_source_keep_days: int = 30  # the sheet is deleted this long after confirming (B2)
 
+    # ---- Body check-ins (prd/07 §4.3-§4.5, B5-B8) ----
+    # "inference": the inference service's /internal/v1/body/analyze. "stub": accepts every
+    # photo with made-up landmarks, for local runs without the models; production refuses it.
+    body_analyzer: str = "inference"
+    moderation_nsfw_min: float = 0.80  # B6; provisional until the §4.6 false-rejection gate
+    pose_server_tolerance: float = 1.2  # the server's limits are 20% looser than the phone's
+    checkin_max_upload_mb: int = 8
+    media_url_ttl_s: int = 300  # every photo URL expires after 5 minutes (prd/02 §5.12)
+
     # ---- The coach (prd/05, M6). Every model choice is configuration (05 §2); changing one
     # needs a passing evaluation run (05 §12). ----
     coach_model_free: str = "claude-haiku-5-5"

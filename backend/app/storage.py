@@ -107,6 +107,16 @@ class R2Storage:
     def delete(self, key: str) -> None:
         self.client.delete_object(Bucket=self.bucket, Key=check_key(key))
 
+    def presign(self, key: str, ttl_s: int, cache_control: str) -> str:  # pragma: no cover
+        """A GET URL valid for `ttl_s` seconds (body photos, prd/02 §5.12)."""
+        url: str = self.client.generate_presigned_url(
+            "get_object",
+            Params={"Bucket": self.bucket, "Key": check_key(key),
+                    "ResponseCacheControl": cache_control},
+            ExpiresIn=ttl_s,
+        )  # fmt: skip
+        return url
+
     def exists(self, key: str) -> bool:
         try:
             self.client.head_object(Bucket=self.bucket, Key=check_key(key))

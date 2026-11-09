@@ -94,7 +94,7 @@ Each of those has to exist in the code before launch, not be added after a compl
 | Render | Hosting, database | Everything stored | US (Virginia) | DPA + standard contractual clauses |
 | Cloudflare | DNS, TLS, WAF, R2 storage | Traffic metadata; stored objects (encrypted) | Global edge; R2 storage location hint for eastern North America | DPA + SCCs |
 | Anthropic | Coach, food fallback, InBody extraction, summaries, reviews | Chat, context snapshot, food photos (when the fallback runs), InBody images | US | Commercial terms + DPA. API inputs aren't used for training by default. Retention as in Anthropic's commercial terms (recorded at signing). |
-| AWS | Photo moderation (Rekognition); off-site backups (S3) | Body photos for the length of the moderation call; encrypted database dumps | us-east-1 / us-west-2 | DPA + SCCs, with the AI services opt-out (`11` I5) |
+| AWS | Off-site backups (S3) | Encrypted database dumps | us-west-2 | DPA + SCCs, with the AI services opt-out (`11` I5) |
 | RevenueCat | Subscription management | User UUID, purchases, store receipts | US | DPA + SCCs |
 | Apple, Google | App stores, billing, sign-in | Purchases, sign-in identity | Global | Their terms |
 | Google AdMob | Rewarded ads | Device and ad-interaction data (non-personalised) | Global | Google's ads terms + consent tool. **No health data.** |

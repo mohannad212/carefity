@@ -183,6 +183,7 @@ value. It replaces the rest.
 | `PLAN_VALIDATION_FAILED` | 422 | The rules engine rejected a change. `details.violations[]` | Show what can't be done and why |
 | `PHOTO_REJECTED` | 422 | `details.reason`: `nudity` \| `no_person` \| `multiple_people` \| `pose_invalid` \| `too_dark` \| `too_tilted`. **Nothing is stored.** | Capture guidance for the specific reason |
 | `CHECKIN_INCOMPLETE` | 409 | `details.missing_views` | Ask for the missing photos |
+| `CHECKIN_NOT_CAPTURING` | 409 | The check-in is complete (or rejected); photos can't be added | Start a new check-in |
 | `INBODY_ALREADY_CONFIRMED` | 409 | `PATCH /inbody/{id}` on a confirmed reading (M7 S2) | Offer to delete and upload again |
 | `INBODY_UNREADABLE` | (job) | A failed `inbody_extract` job's `error.code`: not an InBody sheet, no readable weight, or the model declined. The unit is refunded and the file deleted (M7 S2) | Offer a sharper photo or the manual form |
 | **Billing** | | | |
@@ -883,7 +884,11 @@ CONSENT_REQUIRED`.
    - make a 512 px thumbnail;
    - save to private storage, then insert the `body.photo` row.
 
-   A rejected photo returns `422 PHOTO_REJECTED`, and **nothing is stored** (`01 §8.3`).
+   A rejected photo returns `422 PHOTO_REJECTED` (`details.reason`, plus `details.check`
+   naming the rule for the hint), and **nothing is stored** (`01 §8.3`). If the models can't
+   answer (the inference service is down, or there's no moderation score), it's `503
+   SERVICE_UNAVAILABLE` with `Retry-After: 60`, and nothing is stored either (`07 §4.4`).
+   Uploading a view again replaces it; the old files go through the cleanup trigger.
    The pose check is the same one the camera ran live (`07`); the server repeats it
    because the app can't be trusted.
 3. **`POST /checkins/{id}/complete`**: requires all three views ("3 pics"). Otherwise `409
@@ -892,6 +897,9 @@ CONSENT_REQUIRED`.
    **`GET /checkins/{id}`** returns full-size photo URLs.
    - **Every URL is signed and expires after 5 minutes.**
    - The images are served with `Cache-Control: private, max-age=300`.
+   - With R2 the URL is presigned; in local storage it's `GET /v1/media/{token}` (an HMAC of
+     the key and its expiry; the token is the permission, since an image view sends no
+     bearer token). A bad or expired token is a `404`.
 5. **`GET /checkins/compare?from={id}&to={id}`** returns both check-ins' URLs plus
    alignment hints (crop boxes from the pose keypoints).
    - **Free users may compare only the first check-in with the latest.** Any other pair
