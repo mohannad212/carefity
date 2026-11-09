@@ -334,7 +334,12 @@ check, so the UI can show hints in plain language.
   through the cleanup trigger (`01 §10.2`).
 - **Withdrawing `body_photos_store`** deletes **every** check-in photo after an explicit
   confirmation (`02 §5.2`). The check-in rows remain, with dates only, so the history
-  timeline still shows when check-ins happened.
+  timeline still shows when check-ins happened (each goes back to `capturing`).
+  - It runs as the `delete_consented_data` job (`app/identity/consent_cleanup.py`) and deletes
+    what existed **when the user withdrew**: photos taken after opting in again survive.
+  - An upload in flight when consent is withdrawn re-checks consent at the moment of storing,
+    so it stores nothing.
+  - The files go through `ops.object_gc`, emptied every 15 minutes (`scripts/run_object_gc.py`).
 
 ---
 

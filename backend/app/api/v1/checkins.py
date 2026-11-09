@@ -19,7 +19,7 @@ from typing import Any, Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import APIRouter, Depends, File, Form, Query, Request, Response, UploadFile
-from pydantic import AwareDatetime, BaseModel, field_validator
+from pydantic import AwareDatetime, BaseModel, Field, field_validator
 from sqlalchemy import Connection
 
 from app import media
@@ -145,6 +145,41 @@ def list_checkins(
 ) -> Any:
     items, next_before = service.page(conn, user.id, before, limit)
     return {"items": [_signed(request, i) for i in items], "next_before": next_before}
+
+
+class Crop(BaseModel):
+    box: list[float]  # x0, y0, x1, y1, normalised to the photo; may reach past its edges
+    padded: bool  # the box reaches past the photo: the app fills the margin
+
+
+class ViewAlignment(BaseModel):
+    aspect: float  # width / height of both crops
+    from_: Crop = Field(alias="from")
+    to: Crop
+
+    model_config = {"populate_by_name": True}
+
+
+class Comparison(BaseModel):
+    from_: Checkin = Field(alias="from")
+    to: Checkin
+    alignment: dict[ViewName, ViewAlignment | None]
+
+    model_config = {"populate_by_name": True}
+
+
+@router.get("/checkins/compare", response_model=Comparison, response_model_by_alias=True)
+def compare_checkins(
+    request: Request,
+    from_id: uuid.UUID = Query(alias="from"),
+    to_id: uuid.UUID = Query(alias="to"),
+    user: CurrentUser = Depends(current_user),
+    conn: Connection = Depends(user_conn),
+) -> Any:
+    """Two complete check-ins, earlier first; free: first vs latest only (prd/07 §4.7)."""
+    out = service.compare(conn, user.id, user.tier, from_id, to_id)
+    return {"from": _signed(request, out["from"]), "to": _signed(request, out["to"]),
+            "alignment": out["alignment"]}  # fmt: skip
 
 
 @router.get("/checkins/{checkin_id}", response_model=Checkin)

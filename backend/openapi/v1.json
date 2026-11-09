@@ -941,6 +941,44 @@
         "title": "CoachUsageOut",
         "type": "object"
       },
+      "Comparison": {
+        "properties": {
+          "alignment": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ViewAlignment"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "propertyNames": {
+              "enum": [
+                "front",
+                "side",
+                "back"
+              ]
+            },
+            "title": "Alignment",
+            "type": "object"
+          },
+          "from": {
+            "$ref": "#/components/schemas/Checkin"
+          },
+          "to": {
+            "$ref": "#/components/schemas/Checkin"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "alignment"
+        ],
+        "title": "Comparison",
+        "type": "object"
+      },
       "ConsentIn": {
         "additionalProperties": false,
         "properties": {
@@ -990,6 +1028,27 @@
           "document_version"
         ],
         "title": "ConsentStateOut",
+        "type": "object"
+      },
+      "Crop": {
+        "properties": {
+          "box": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Box",
+            "type": "array"
+          },
+          "padded": {
+            "title": "Padded",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "box",
+          "padded"
+        ],
+        "title": "Crop",
         "type": "object"
       },
       "DayOut": {
@@ -6144,6 +6203,27 @@
         "title": "UserOut",
         "type": "object"
       },
+      "ViewAlignment": {
+        "properties": {
+          "aspect": {
+            "title": "Aspect",
+            "type": "number"
+          },
+          "from": {
+            "$ref": "#/components/schemas/Crop"
+          },
+          "to": {
+            "$ref": "#/components/schemas/Crop"
+          }
+        },
+        "required": [
+          "aspect",
+          "from",
+          "to"
+        ],
+        "title": "ViewAlignment",
+        "type": "object"
+      },
       "WeightIn": {
         "additionalProperties": false,
         "properties": {
@@ -7419,6 +7499,86 @@
           }
         },
         "summary": "Create Checkin",
+        "tags": [
+          "checkins"
+        ]
+      }
+    },
+    "/v1/checkins/compare": {
+      "get": {
+        "description": "Two complete check-ins, earlier first; free: first vs latest only (prd/07 \u00a74.7).",
+        "operationId": "compare_checkins_v1_checkins_compare_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "From",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "To",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Comparison"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "An error with a stable code (prd/02 \u00a73.2)"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A server or dependency error"
+          }
+        },
+        "summary": "Compare Checkins",
         "tags": [
           "checkins"
         ]

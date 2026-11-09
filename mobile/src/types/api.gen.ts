@@ -209,6 +209,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/checkins/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Compare Checkins
+         * @description Two complete check-ins, earlier first; free: first vs latest only (prd/07 §4.7).
+         */
+        get: operations["compare_checkins_v1_checkins_compare_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/checkins/{checkin_id}": {
         parameters: {
             query?: never;
@@ -1683,6 +1703,15 @@ export interface components {
             /** Used */
             used: number;
         };
+        /** Comparison */
+        Comparison: {
+            /** Alignment */
+            alignment: {
+                [key: string]: components["schemas"]["ViewAlignment"] | null;
+            };
+            from: components["schemas"]["Checkin"];
+            to: components["schemas"]["Checkin"];
+        };
         /** ConsentIn */
         ConsentIn: {
             /**
@@ -1701,6 +1730,13 @@ export interface components {
             document_version: string | null;
             /** Granted */
             granted: boolean;
+        };
+        /** Crop */
+        Crop: {
+            /** Box */
+            box: number[];
+            /** Padded */
+            padded: boolean;
         };
         /** DayOut */
         DayOut: {
@@ -3457,6 +3493,13 @@ export interface components {
              */
             unit_system: "metric" | "imperial";
         };
+        /** ViewAlignment */
+        ViewAlignment: {
+            /** Aspect */
+            aspect: number;
+            from: components["schemas"]["Crop"];
+            to: components["schemas"]["Crop"];
+        };
         /** WeightIn */
         WeightIn: {
             /** External Id */
@@ -4184,6 +4227,49 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Checkin"];
+                };
+            };
+            /** @description An error with a stable code (prd/02 §3.2) */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A server or dependency error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    compare_checkins_v1_checkins_compare_get: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Comparison"];
                 };
             };
             /** @description An error with a stable code (prd/02 §3.2) */

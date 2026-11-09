@@ -22,6 +22,8 @@ HOW IT WORKS
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -74,6 +76,16 @@ class LocalStorage:
     def exists(self, key: str) -> bool:
         return self._path(key).exists()
 
+    def list(self, prefix: str) -> Iterator[tuple[str, datetime]]:
+        """Every object key under `prefix`, with its last-modified time (the orphan sweep)."""
+        base = self.root / prefix
+        if not base.exists():
+            return
+        for path in base.rglob("*"):
+            if path.is_file() and not path.name.endswith(".part"):
+                key = str(path.relative_to(self.root))
+                yield key, datetime.fromtimestamp(path.stat().st_mtime, UTC)
+
 
 class R2Storage:
     """A private Cloudflare R2 bucket, through its S3-compatible API."""
@@ -106,6 +118,14 @@ class R2Storage:
 
     def delete(self, key: str) -> None:
         self.client.delete_object(Bucket=self.bucket, Key=check_key(key))
+
+    def list(self, prefix: str) -> Iterator[tuple[str, datetime]]:  # pragma: no cover - R2 (O6)
+        pages = self.client.get_paginator("list_objects_v2").paginate(
+            Bucket=self.bucket, Prefix=prefix
+        )
+        for page in pages:
+            for obj in page.get("Contents", []):
+                yield obj["Key"], obj["LastModified"]
 
     def presign(self, key: str, ttl_s: int, cache_control: str) -> str:  # pragma: no cover
         """A GET URL valid for `ttl_s` seconds (body photos, prd/02 §5.12)."""

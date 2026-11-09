@@ -41,9 +41,10 @@ from zoneinfo import ZoneInfo
 from PIL import Image, ImageOps, UnidentifiedImageError
 from sqlalchemy import Connection, text
 
-from app.body.checkins import moderation, pose, redact
+from app.body.checkins import align, moderation, pose, redact
 from app.body.checkins.analyzer import VIEWS, AnalyzerUnavailable, BodyAnalyzer, View
 from app.config import settings
+from app.core import body_images
 from app.core.problems import ApiError
 from app.db.queries import identity as identity_q
 from app.db.session import Database
@@ -90,6 +91,10 @@ LIST = text("""
     ORDER BY sequence_no DESC LIMIT :n
     """)
 DELETE_CHECKIN = text("DELETE FROM body.checkin WHERE user_id = :u AND id = :id RETURNING id")
+ENDS = text("""
+    SELECT min(sequence_no) AS first, max(sequence_no) AS latest FROM body.checkin
+    WHERE user_id = :u AND status = 'complete'
+    """)
 
 
 # ---- the checks before anything else ------------------------------------------------------
@@ -144,7 +149,8 @@ def prepare(raw: bytes) -> Image.Image:
     image.thumbnail((LONG_EDGE, LONG_EDGE), Image.Resampling.LANCZOS)
     if min(image.size) < MIN_SHORT_EDGE:
         raise ApiError("IMAGE_TOO_SMALL", details={"min_px": MIN_SHORT_EDGE})
-    return Image.open(io.BytesIO(encode(image)))  # what's analysed is what's stored
+    prepared = Image.open(io.BytesIO(encode(image)))  # what's analysed is what's stored
+    return body_images.mark_image(prepared)
 
 
 def encode(image: Image.Image) -> bytes:
@@ -152,7 +158,7 @@ def encode(image: Image.Image) -> bytes:
     asked)."""
     out = io.BytesIO()
     image.save(out, "JPEG", quality=JPEG_QUALITY, optimize=True)
-    return out.getvalue()
+    return body_images.mark_bytes(out.getvalue())  # PR-6: marked wherever it travels
 
 
 def _capture_meta(raw: str | None) -> dict[str, Any]:
@@ -240,6 +246,8 @@ def put_photo(
     storage.put(thumb_key, encode(thumb), "image/jpeg")
     try:
         with db.transaction(user_id) as conn:
+            # again, at the moment of storing: consent withdrawn mid-upload stores nothing (PR-7)
+            require_allowed(conn, user_id, now)
             if _checkin(conn, user_id, checkin_id).status != "capturing":
                 raise ApiError("CHECKIN_NOT_CAPTURING")
             conn.execute(DELETE_VIEW, {"u": user_id, "c": checkin_id, "v": view})
@@ -283,6 +291,36 @@ def page(
 
 def get(conn: Connection, user_id: uuid.UUID, checkin_id: uuid.UUID) -> dict[str, Any]:
     return _out(conn, user_id, [_checkin(conn, user_id, checkin_id)], full=True)[0]
+
+
+def compare(
+    conn: Connection, user_id: uuid.UUID, tier: str, from_id: uuid.UUID, to_id: uuid.UUID
+) -> dict[str, Any]:
+    """Two complete check-ins, earlier first, with an alignment per view (prd/07 §4.7).
+
+    Free users compare their first complete check-in with their latest, and nothing else
+    (`00 §5`); Pro compares any two."""
+    if from_id == to_id:
+        raise ApiError("VALIDATION_ERROR", details={"fields": [
+            {"field": "to", "issue": "two different check-ins"}]})  # fmt: skip
+    rows = sorted((_checkin(conn, user_id, i) for i in (from_id, to_id)),
+                  key=lambda r: r.sequence_no)  # fmt: skip
+    for row in rows:
+        if row.status != "complete":
+            missing = _out(conn, user_id, [row])[0]["missing_views"]
+            raise ApiError("CHECKIN_INCOMPLETE", details={"checkin_id": str(row.id),
+                                                          "missing_views": missing})  # fmt: skip
+    if tier != "pro":
+        ends = conn.execute(ENDS, {"u": user_id}).one()
+        if (rows[0].sequence_no, rows[1].sequence_no) != (ends.first, ends.latest):
+            raise ApiError(
+                "PRO_REQUIRED",
+                details={"feature": "compare_any_checkins",
+                         "upgrade_prompt_key": "compare_any_checkins"},
+            )  # fmt: skip
+    earlier, later = _out(conn, user_id, rows, full=True)
+    alignment = {view: align.pair(earlier["photos"][view], later["photos"][view]) for view in VIEWS}
+    return {"from": earlier, "to": later, "alignment": alignment}
 
 
 def delete_checkin(conn: Connection, user_id: uuid.UUID, checkin_id: uuid.UUID) -> None:
