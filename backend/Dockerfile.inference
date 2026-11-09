@@ -12,7 +12,8 @@ COPY app ./app
 COPY inference ./inference
 # CPU wheels: the default Linux wheels pull ~2 GB of CUDA libraries a CPU instance never uses.
 RUN pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu \
-    && pip install ".[inference]"
+    && pip install ".[inference]" \
+    && pip install --no-deps mediapipe==1.1.1  # its requirements clash with headless OpenCV
 
 RUN useradd --create-home --uid 10001 carefity && mkdir -p /app/.data && chown carefity /app/.data
 USER carefity

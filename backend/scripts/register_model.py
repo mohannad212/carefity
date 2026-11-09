@@ -108,9 +108,16 @@ def main() -> None:  # pragma: no cover - thin CLI wrapper
     parser.add_argument("--promote", action="store_true")
     parser.add_argument("--shadow", action="store_true")
     parser.add_argument("--database-url", default=settings.database_url)
+    parser.add_argument(
+        "--format", choices=["mediapipe_task", "timm"],
+        help="register --source's bytes as they are (the check-in models, prd/07 §4.3)",
+    )  # fmt: skip
     args = parser.parse_args()
     labels = json.loads(args.labels.read_text()) if args.labels else None
-    artifact, fmt = build_artifact(args.source, labels)
+    if args.format:  # a published file, used exactly as its maker ships it
+        artifact, fmt = Path(args.source).read_bytes(), args.format
+    else:
+        artifact, fmt = build_artifact(args.source, labels)
     metrics = json.loads(args.metrics.read_text()) if args.metrics else {}
     metrics.update(format=fmt, temperature=args.temperature, calibrated=args.calibrated)
     if args.shadow:

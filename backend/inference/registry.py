@@ -49,6 +49,9 @@ logger = logging.getLogger(__name__)
 
 READONLY_ROLE = "app_readonly"
 REQUIRED = ("food_gate", "food_classifier", "segmenter")
+# The check-in models (prd/07 §4.3-§4.5): optional for /ready, so recognition never waits on
+# them; /internal/v1/body/analyze answers 503 until all three serve.
+BODY_TASKS = ("body_pose", "face_detector", "body_moderation")
 WARMUPS = 3
 
 
@@ -96,6 +99,9 @@ class ModelSet:
     container: Any = None
     detect_fn: Callable[[Any], list[Any]] | None = None
     shadow: Classifier | None = None
+    body_pose: Any = None
+    face_detector: Any = None
+    body_moderation: Any = None
     loaded_at: float = field(default_factory=time.monotonic)
 
     def signature(self) -> dict[str, str]:
@@ -143,6 +149,11 @@ class Registry:
         current = self.current
         return current is not None and all(t in current.versions for t in REQUIRED)
 
+    @property
+    def body_ready(self) -> bool:
+        current = self.current
+        return current is not None and all(t in current.versions for t in BODY_TASKS)
+
     # ---- loading ----
 
     def _artifact(self, row: Row[Any]) -> Path:
@@ -176,7 +187,18 @@ class Registry:
         metrics = dict(row.metrics or {})
         version = Version(row.id, task, row.version, metrics, row.taxonomy)
         fmt = metrics.get("format", "torchscript")
-        if fmt == "torchvision_detector":
+        if task in BODY_TASKS:
+            from inference import body
+
+            if task == "body_pose" and fmt == "mediapipe_task":
+                models.body_pose = body.pose_model(path)
+            elif task == "face_detector" and fmt == "mediapipe_task":
+                models.face_detector = body.face_model(path)
+            elif task == "body_moderation" and fmt == "timm":
+                models.body_moderation = body.moderation_model(path, metrics)
+            else:
+                raise ValueError(f"{task!r} can't be served in format {fmt!r}")
+        elif fmt == "torchvision_detector":
             models.detect_fn = builders.coco_detect_fn(path, self.device)
         else:
             module, labels = self._torchscript(path)
