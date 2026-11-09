@@ -107,3 +107,4 @@ Design choices to defend:
 
 - G3-style run: backend 1432 passed, 48 skipped (pytest exit 0); ruff, black, mypy clean. A first run stopped at `black --check` (one test file unformatted) before the suite started; formatted and re-run.
 - Not verified here: `Dockerfile.inference` wasn't built (MediaPipe on `python:3.11-slim` may need more system libraries than `libglib2.0-0`); CI installs the same packages on Ubuntu and runs the stand-in tests.
+- **CI caught what I couldn't run locally:** squawk failed #57's first run on 0013 (`ban-drop-constraint`, and `VALIDATE` in the same transaction as `NOT VALID`). Fixed with the repo's own 0002 pattern: a commented `squawk-ignore` on the drop that the wider check replaces in the same transaction, and `VALIDATE` in its own autocommit block. squawk (the pinned `squawk-cli`, now installed locally) then found 0 issues in 13 migrations; `tests/db` + `tests/inference/test_body.py` 319 passed.

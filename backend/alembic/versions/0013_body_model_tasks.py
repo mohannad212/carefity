@@ -5,8 +5,9 @@ face detection (MediaPipe Face Detector) and moderation (`Marqo/nsfw-image-detec
 registered like every model (prd/01 §6.1, FR-X3): a version, its sha256, one `serving` row per
 task, promotions and rollbacks. `ml.model_version.task` gains the three task names.
 
-The CHECK is replaced `NOT VALID` and then validated, so the table isn't locked against writes
-while the existing rows are checked (they all pass: the list only grows).
+The CHECK is replaced `NOT VALID` and then validated in its own transaction (the 0002 pattern),
+so the table is never locked against reads while the existing rows are checked; they all pass,
+since the list only grows.
 """
 
 from collections.abc import Sequence
@@ -27,13 +28,20 @@ NEW = OLD + ",'body_pose','face_detector','body_moderation'"
 
 def _replace(tasks: str) -> None:
     op.execute("SET ROLE app_owner")
-    op.execute("ALTER TABLE ml.model_version DROP CONSTRAINT IF EXISTS model_version_task_check")
+    # Replaced by the wider check right below, in the same transaction (as in 0002).
+    op.execute("""
+        -- squawk-ignore ban-drop-constraint
+        ALTER TABLE ml.model_version DROP CONSTRAINT IF EXISTS model_version_task_check
+        """)
     op.execute(
         "ALTER TABLE ml.model_version ADD CONSTRAINT model_version_task_check "
         f"CHECK (task IN ({tasks})) NOT VALID"
     )
-    op.execute("ALTER TABLE ml.model_version VALIDATE CONSTRAINT model_version_task_check")
     op.execute("RESET ROLE")
+    with op.get_context().autocommit_block():  # validated in its own transaction
+        op.execute("SET ROLE app_owner")
+        op.execute("ALTER TABLE ml.model_version VALIDATE CONSTRAINT model_version_task_check")
+        op.execute("RESET ROLE")
 
 
 def upgrade() -> None:
