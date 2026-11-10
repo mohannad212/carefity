@@ -18,7 +18,7 @@ const config: ExpoConfig = {
     bundleIdentifier: 'com.carefity.app',
     infoPlist: {
       NSCameraUsageDescription:
-        'Carefity uses the camera to photograph your meals so it can recognise the food and estimate the portion.',
+        'Carefity uses the camera to photograph your meals, so it can recognise the food and estimate the portion, and for the progress check-in photos you choose to take.',
     },
   },
   android: {

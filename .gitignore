@@ -48,3 +48,8 @@ backend/alembic/versions/__pycache__/
 
 # ---- Downloaded datasets (USDA FoodData Central, Open Food Facts) ----
 backend/.data/
+
+# ---- Generated native projects (Expo prebuild) and downloaded models ----
+mobile/ios/
+mobile/android/
+mobile/modules/*/ios/models/*.task
