@@ -2,7 +2,7 @@
 
 OWNS: mobile/src/features/progress/capture/**, mobile/src/i18n/en.json, mobile/tests/progress/capture/**, backend/tests/vectors/pose_frames_v1.json, backend/tests/vectors/make_pose_frames.py, backend/tests/body/test_pose_vectors.py, ops/milestones/M7-S6-GATES.md
 
-Scope (owner, 2026-11-10: Xcode installed, carry on with the native path), in two halves:
+Scope (owner, 2026-11-10: Xcode installed, carry on with the native path; later the same day, after phone tests, the owner replaced live guidance with the instant photo check, `prd/07` B5), in two halves:
 - **S6a (G1-G3):** the `prd/07 §4.2` checks as pure TypeScript, fed by landmark frames; the capture state machine (steadiness, the 3-second countdown, auto-capture only when every check passes, the manual shutter); the ghost overlay's outline; the TypeScript interface the native module fills. The phone and the server judge the same recorded frames the same way (shared vectors, like S1's trend).
 - **S6b:** the Swift module (`mobile/modules/body-capture`: Expo Modules API, MediaPipe Pose Landmarker lite at about 10 fps, the motion sensor, an image-injection hook for E2E-7) and an iOS development build. Needs the owner's OK for its downloads. **Android/Kotlin waits:** there's no Android SDK here, and the owner asked not to write native code nothing can compile.
 
@@ -11,7 +11,7 @@ Scope (owner, 2026-11-10: Xcode installed, carry on with the native path), in tw
   EXPECT: GATE_G1_OK
   CWD: backend
 
-- [ ] G2: the capture state machine - all checks pass and the landmarks stay within 1 % of the frame for 1.5 s → a 3-second countdown with a beep each second → one capture; any check failing or movement during the countdown cancels it; **no frame sequence with a failing check ever auto-captures** (a property test over random frames); the manual shutter captures at any time; the first failing check's hint is shown, in the server's order
+- [ ] G2: the self-timer and the instant check (*amended 2026-11-10, `prd/07` B5 and §4.2*) - the timer runs 10 s by default or 3 s, beeps at each of the last 3 seconds and fires exactly once; cancelling it fires nothing; the instant check reports a tilted phone **before** whole-body and distance (and otherwise the first failing rule in the server's order); it uses the tilt recorded with the shot, not a later reading; a photo with no person, or one the native side couldn't analyse, fails with a hint; a passing photo passes; **the check never passes a photo that `evaluate` (the server's order) fails** (a property test over random frames); the native adapter passes `analyzePhoto`, the shot's tilt and level events through
   CHECK: npx jest tests/progress/capture && echo GATE_G2_OK
   EXPECT: GATE_G2_OK
   CWD: mobile
@@ -20,6 +20,8 @@ Scope (owner, 2026-11-10: Xcode installed, carry on with the native path), in tw
   CHECK: npx jest && npx tsc --noEmit -p . && npx eslint . && cd ../backend && TEST_DATABASE_URL=postgresql+psycopg://mohannadalhemsi@localhost:5432/postgres .venv/bin/pytest -q -p no:warnings && echo GATE_G3_OK
   EXPECT: GATE_G3_OK
   CWD: mobile
+
+- [ ] G7: the instant check on a real phone - in the capture lab on the owner's iPhone 12, a front photo taken with the self-timer gets a verdict in **≤ 1 s** after the shutter, shown with the photo; a deliberately tilted phone gets "Straighten the phone"; a correct pose passes. Evidence is the owner's screen recording (no CHECK command: it needs the phone and a person).
 
 ## Handoffs
 

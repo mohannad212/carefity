@@ -1,7 +1,7 @@
-// Development only: a bare test bench for the body-capture native module (M7 S6b), so the module
-// can be tried on a real phone before the Progress tab's capture screen exists (S7). It shows the
-// live preview, runs every frame through the shared checks and state machine (capture.ts), and
-// prints what they decide. Not the S7 screen: no ghost overlay, no sounds, no upload.
+// Development only: a test bench for the body-capture native module (M7 S6b, prd/07 B5 and §4.2
+// as amended 2026-11-10), so the flow can be tried on a real phone before the Progress tab's
+// screen exists (S7): framing with the level indicator, the self-timer or the shutter, then the
+// instant check of the taken photo. Not the S7 screen: no ghost, no sounds, no upload.
 import { useCameraPermissions } from 'expo-camera';
 import { requireNativeView } from 'expo';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -10,69 +10,98 @@ import { useTranslation } from 'react-i18next';
 
 import { AppText, Button } from '@/components';
 import {
-  bodyCapture, initial, shutter, step, type CaptureState, type LiveFrame, type View as PoseView,
+  type Analysis, type Level, LIMITS, type Shot, TIMER_S, TIMER_SHORT_S, type Timer, type Verdict,
+  type View as PoseView, bodyCapture, checkShot, remaining, startTimer, tick,
 } from '@/features/progress/capture';
 import { useTheme } from '@/theme';
 
 const Preview = requireNativeView('BodyCapture');
 const VIEWS: PoseView[] = ['front', 'side', 'back'];
+const INSTRUCTIONS: Record<PoseView, string> = {
+  front: 'Face the camera, arms slightly away from your sides, feet hip-width apart.',
+  side: 'Turn fully to the side, arms hanging slightly in front of you.',
+  back: 'Turn your back to the camera, arms slightly away, feet hip-width apart.',
+};
 
-type Photo = { uri: string; width: number; height: number };
+type Result = { shot: Shot; analysis: Analysis & { analyzeMs?: number }; verdict: Verdict; totalMs: number };
 
 export function CaptureLab({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
   const { colors, spacing } = useTheme();
   const [permission, requestPermission] = useCameraPermissions();
-  const [view, setView] = useState<PoseView>('front');
-  const [state, setState] = useState<CaptureState>(initial);
-  const [frame, setFrame] = useState<LiveFrame | null>(null);
-  const [fps, setFps] = useState(0);
-  const [photo, setPhoto] = useState<Photo | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const stateRef = useRef(state);
-  const viewRef = useRef(view);
-  const stamps = useRef<number[]>([]);
-  // once: bodyCapture() builds a new wrapper each call, and a new one in the effect's deps
-  // restarted the camera on every frame (auto-exposure reset, ~5 fps)
   const module = useMemo(bodyCapture, []);
-
+  const [view, setView] = useState<PoseView>('front');
+  const [level, setLevel] = useState<Level | null>(null);
+  const [timer, setTimer] = useState<Timer | null>(null);
+  const [now, setNow] = useState(Date.now());
+  const [checking, setChecking] = useState(false);
+  const [result, setResult] = useState<Result | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const timerRef = useRef<Timer | null>(null);
+  const viewRef = useRef(view);
   viewRef.current = view;
 
-  const take = async () => {
-    try {
-      setPhoto(await module!.capture());
-    } catch (e) {
-      setError(String(e));
-    }
-  };
+  const live = !!module && !!permission?.granted && !result;
 
   useEffect(() => {
-    if (!module || !permission?.granted || photo) return undefined;
-    let live = true;
-    const sub = module.addFrameListener((f) => {
-      if (!live) return;
-      const now = Date.now();
-      stamps.current = [...stamps.current.filter((s) => now - s < 1000), now];
-      setFps(stamps.current.length);
-      setFrame(f);
-      const next = step(stateRef.current, f, viewRef.current, now);
-      stateRef.current = next.state;
-      setState(next.state);
-      if (next.events.some((e) => e.type === 'capture')) void take();
-    });
-    module.start({ fps: 10 }).catch((e) => setError(String(e)));
+    if (!live || !module) return undefined;
+    const sub = module.addLevelListener(setLevel);
+    module.start({ fps: 5 }).catch((e) => setError(String(e)));
     return () => {
-      live = false;
       sub.remove();
       void module.stop();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- restart only when these change
-  }, [module, permission?.granted, photo]);
+  }, [live, module]);
 
-  const again = () => {
-    stateRef.current = initial();
-    setState(initial());
-    setPhoto(null);
+  const shoot = async () => {
+    if (!module) return;
+    const firedAt = Date.now();
+    setChecking(true);
+    setError(null);
+    try {
+      const shot = await module.capture();
+      const analysis = await module.analyzePhoto(shot.uri);
+      const verdict = checkShot(analysis, shot, viewRef.current);
+      setResult({ shot, analysis, verdict, totalMs: Date.now() - firedAt });
+    } catch (e) {
+      setError(String(e));
+    } finally {
+      setChecking(false);
+    }
+  };
+
+  // the self-timer: tick every 100 ms while it runs
+  useEffect(() => {
+    if (!timer) return undefined;
+    const id = setInterval(() => {
+      const at = Date.now();
+      setNow(at);
+      const current = timerRef.current;
+      if (!current) return;
+      const out = tick(current, at);
+      timerRef.current = out.timer;
+      if (out.events.some((e) => e.type === 'shoot')) {
+        timerRef.current = null;
+        setTimer(null);
+        void shoot();
+      }
+    }, 100);
+    return () => clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- restarts only with a new timer
+  }, [timer]);
+
+  const begin = (seconds: number) => {
+    const started = startTimer(seconds, Date.now());
+    timerRef.current = started;
+    setNow(Date.now());
+    setTimer(started);
+  };
+  const cancel = () => {
+    timerRef.current = null;
+    setTimer(null);
+  };
+  const retake = () => {
+    setResult(null);
     setError(null);
   };
 
@@ -89,56 +118,73 @@ export function CaptureLab({ onClose }: { onClose: () => void }) {
     );
   }
 
-  if (photo) {
+  if (result) {
+    const { shot, analysis, verdict, totalMs } = result;
     return (
-      <View style={[styles.fill, { backgroundColor: colors.background, padding: spacing.lg, gap: spacing.md }]}>
-        <Image source={{ uri: photo.uri }} style={{ flex: 1 }} resizeMode="contain" />
-        <AppText variant="caption">{`${photo.width}×${photo.height}  ${photo.uri.split('/').pop()}`}</AppText>
-        <Button block label="Again" onPress={again} />
-        <Button block variant="secondary" label="Close" onPress={onClose} />
+      <View style={[styles.fill, { backgroundColor: colors.background, padding: spacing.lg, gap: spacing.sm }]}>
+        <Image source={{ uri: shot.uri }} style={{ flex: 1 }} resizeMode="contain" />
+        <AppText variant="title" color={verdict ? 'danger' : 'success'}>
+          {verdict ? t(`capture.hint.${verdict.check}`) : t('capture.passed')}
+        </AppText>
+        <AppText variant="caption" numeric>
+          {[
+            `verdict in ${totalMs} ms (analysis ${fmt(analysis.analyzeMs)} ms)`,
+            `tilt at shot: pitch ${fmt(shot.pitchDeg)}°  roll ${fmt(shot.rollDeg)}°`,
+            `people ${analysis.poses.length}  visible ${visibleCount(analysis)}/33`,
+            analysis.light ? `light person ${fmt(analysis.light.person)} bg ${fmt(analysis.light.background)}` : 'light –',
+            verdict ? `${verdict.reason}/${verdict.check}` : 'all checks passed',
+            analysis.error ? `native: ${analysis.error}` : '',
+          ].filter(Boolean).join('\n')}
+        </AppText>
+        <View style={[styles.row, { gap: spacing.sm }]}>
+          <Button label={t('capture.retake')} onPress={retake} />
+          {verdict ? <Button variant="secondary" label={t('capture.useAnyway')} onPress={retake} /> : null}
+          <Button variant="secondary" label="Close" onPress={onClose} />
+        </View>
       </View>
     );
   }
 
-  const hint = state.verdict
-    ? t(`capture.hint.${state.verdict.check}`)
-    : state.phase === 'countdown'
-      ? t('capture.countdown', { seconds: 3 - state.beeped + 1 })
-      : t('capture.holdStill');
-  const pose = frame?.poses[0];
-  const visible = pose ? pose.filter((l) => l[2] > 0.5).length : 0;
+  const pitch = level?.pitchDeg;
+  const roll = level?.rollDeg;
+  const levelOk = pitch !== undefined && roll !== undefined
+    && Math.abs(pitch) <= LIMITS.tiltDeg && Math.abs(roll) <= LIMITS.tiltDeg;
 
   return (
     <View style={[styles.fill, { backgroundColor: colors.background }]}>
       <Preview style={styles.fill} />
+      {timer ? (
+        <View style={[styles.overlay, styles.center]} pointerEvents="none">
+          <AppText variant="display" numeric>{t('capture.timer', { seconds: remaining(timer, now) })}</AppText>
+        </View>
+      ) : null}
       <View style={[styles.panel, { backgroundColor: colors.surface, padding: spacing.lg, gap: spacing.sm }]}>
-        <AppText variant="title">{hint}</AppText>
-        <AppText variant="caption" numeric>
-          {[
-            `js ${fps} fps  camera ${fmt(frame?.diag?.cameraFps)}  native ${fmt(frame?.diag?.emitFps)}  frame ${frame?.width ?? 0}×${frame?.height ?? 0}  detect ${fmt(frame?.diag?.detectMs)} ms`,
-            frame?.diag ? `buffer ${frame.diag.format ?? '?'}  centre [${(frame.diag.centre ?? []).join(',')}]  luma ${fmt(frame.diag.lumaMin)}–${fmt(frame.diag.lumaMax)} mean ${fmt(frame.diag.lumaMean)}` : 'buffer –',
-            frame?.diag ? `iso ${fmt(frame.diag.iso)}  exposure ${fmt(frame.diag.exposureMs)} ms  bias ${fmt(frame.diag.bias)}${frame.diag.lowLight ? '  low-light' : ''}` : 'camera –',
-            `people ${frame?.poses.length ?? 0}`,
-            `visible ${visible}/33`,
-            `pitch ${fmt(frame?.pitchDeg)}°  roll ${fmt(frame?.rollDeg)}°`,
-            frame?.light ? `light person ${fmt(frame.light.person)} bg ${fmt(frame.light.background)}` : 'light –',
-            `phase ${state.phase}${state.verdict ? `  (${state.verdict.reason}/${state.verdict.check})` : ''}`,
-          ].join('\n')}
+        <AppText variant="body">{INSTRUCTIONS[view]}</AppText>
+        <AppText variant="title" color={levelOk ? 'success' : 'warning'} numeric>
+          {`${levelOk ? '●' : '○'} ${t('capture.level')}  ${fmt(pitch)}° / ${fmt(roll)}°`}
         </AppText>
-        {frame?.error ? <AppText variant="caption" color="danger">{`native: ${frame.error}`}</AppText> : null}
+        <AppText variant="caption" numeric>
+          {level?.diag
+            ? `camera ${fmt(level.diag.cameraFps)} fps  iso ${fmt(level.diag.iso)}  exposure ${fmt(level.diag.exposureMs)} ms  bias ${fmt(level.diag.bias)}`
+            : 'camera –'}
+        </AppText>
+        {checking ? <AppText>{t('capture.checking')}</AppText> : null}
         {error ? <AppText variant="caption" color="danger">{error}</AppText> : null}
         <View style={[styles.row, { gap: spacing.sm }]}>
           {VIEWS.map((v) => (
-            <Button key={v} variant={v === view ? 'primary' : 'secondary'} label={v} onPress={() => { setView(v); again(); }} />
+            <Button key={v} variant={v === view ? 'primary' : 'secondary'} label={v} onPress={() => setView(v)} />
           ))}
         </View>
         <View style={[styles.row, { gap: spacing.sm }]}>
-          <Button label={t('capture.shutter')} onPress={() => {
-            const next = shutter(stateRef.current);
-            stateRef.current = next.state;
-            setState(next.state);
-            void take();
-          }} />
+          {timer ? (
+            <Button variant="secondary" label="Cancel timer" onPress={cancel} />
+          ) : (
+            <>
+              <Button label={t('capture.timerStart', { seconds: TIMER_S })} onPress={() => begin(TIMER_S)} disabled={checking} />
+              <Button variant="secondary" label={`${TIMER_SHORT_S} s`} onPress={() => begin(TIMER_SHORT_S)} disabled={checking} />
+              <Button variant="secondary" label={t('capture.shutter')} onPress={() => void shoot()} disabled={checking} />
+            </>
+          )}
           <Button variant="secondary" label="Close" onPress={onClose} />
         </View>
       </View>
@@ -156,11 +202,13 @@ function Message({ text, onClose }: { text: string; onClose: () => void }) {
   );
 }
 
-const fmt = (n: number | undefined) => (n === undefined ? '–' : n.toFixed(Math.abs(n) < 10 ? 2 : 0));
+const visibleCount = (a: Analysis) => (a.poses[0] ? a.poses[0].filter((l) => l[2] > 0.5).length : 0);
+const fmt = (n: number | undefined) => (n === undefined ? '–' : n.toFixed(Math.abs(n) < 10 ? 1 : 0));
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   center: { alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', flexWrap: 'wrap' },
-  panel: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingBottom: 40, opacity: 0.9 },
+  overlay: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
+  panel: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingBottom: 40, opacity: 0.92 },
 });

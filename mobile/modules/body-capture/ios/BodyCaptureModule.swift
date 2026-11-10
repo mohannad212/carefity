@@ -1,5 +1,5 @@
-// The `BodyCapture` Expo module (prd/07 §4.2): JavaScript's handle on CaptureController, plus the
-// camera preview view. The contract it fills is src/features/progress/capture/native.ts.
+// The `BodyCapture` Expo module (prd/07 B5 and §4.2): JavaScript's handle on CaptureController,
+// plus the camera preview view. The contract it fills is src/features/progress/capture/native.ts.
 
 import AVFoundation
 import ExpoModulesCore
@@ -8,11 +8,11 @@ public class BodyCaptureModule: Module {
   public func definition() -> ModuleDefinition {
     Name("BodyCapture")
 
-    Events("onFrame")
+    Events("onLevel")
 
-    OnCreate {
-      CaptureController.shared.onFrame = { [weak self] frame in
-        self?.sendEvent("onFrame", frame)
+    OnCreate { [weak self] in
+      CaptureController.shared.onLevel = { level in
+        self?.sendEvent("onLevel", level)
       }
     }
 
@@ -33,16 +33,20 @@ public class BodyCaptureModule: Module {
       }
     }
 
+    AsyncFunction("analyzePhoto") { (uri: String, promise: Promise) in
+      CaptureController.shared.analyze(uri) { result in promise.resolve(result) }
+    }
+
     AsyncFunction("injectImages") { (uris: [String]) in
-      try CaptureController.shared.inject(uris)
+      CaptureController.shared.inject(uris)
     }
 
     View(BodyCapturePreview.self) {}
   }
 }
 
-/// The live camera preview, letterboxed (not cropped), so the landmarks' normalised coordinates
-/// map straight onto it for the ghost overlay.
+/// The live camera preview, letterboxed (not cropped), so what the user sees is what the photo
+/// frames.
 public class BodyCapturePreview: ExpoView {
   private let preview = AVCaptureVideoPreviewLayer(session: CaptureController.shared.session)
 

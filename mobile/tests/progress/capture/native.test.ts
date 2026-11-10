@@ -1,59 +1,96 @@
 // The adapter between the Swift module's shape and the screens' contract (native.ts).
+import type * as Capture from '@/features/progress/capture';
+
 const mockRequireOptional = jest.fn();
 jest.mock('expo', () => ({
   requireOptionalNativeModule: (name: string) => mockRequireOptional(name),
 }));
 
-import { bodyCapture, evaluate, toFrame } from '@/features/progress/capture';
+// native.ts caches the handle, so each test loads a fresh copy of the module.
+const load = (): typeof Capture => {
+  let mod: typeof Capture | undefined;
+  jest.isolateModules(() => {
+    mod = jest.requireActual('@/features/progress/capture');
+  });
+  return mod!;
+};
+
+function fakeNative() {
+  let emit: (l: unknown) => void = () => undefined;
+  const native = {
+    start: jest.fn(async () => undefined),
+    stop: jest.fn(async () => undefined),
+    capture: jest.fn(async () => ({ uri: 'file:///tmp/a.jpg', width: 3024, height: 4032, pitchDeg: 1, rollDeg: -2 })),
+    analyzePhoto: jest.fn(async () => ({
+      poses: [[[0.5, 0.2, 0.9]]], width: 3024, height: 4032, person: 120, background: 130, analyzeMs: 180,
+    })),
+    injectImages: jest.fn(async () => undefined),
+    addListener: jest.fn((_event: string, listener: (l: unknown) => void) => {
+      emit = listener;
+      return { remove: jest.fn() };
+    }),
+  };
+  return { native, emit: (l: unknown) => emit(l) };
+}
 
 describe('the BodyCapture native module', () => {
   beforeEach(() => mockRequireOptional.mockReset());
 
-  it('is null in Expo Go, where custom native modules can\'t load', () => {
+  it("is null in Expo Go, where custom native modules can't load", () => {
     mockRequireOptional.mockReturnValue(null);
-    expect(bodyCapture()).toBeNull();
+    expect(load().bodyCapture()).toBeNull();
     expect(mockRequireOptional).toHaveBeenCalledWith('BodyCapture');
   });
 
-  it('passes calls through and turns native frames into checkable frames', async () => {
-    let emit: (f: unknown) => void = () => undefined;
-    const native = {
-      start: jest.fn(async () => undefined), stop: jest.fn(async () => undefined),
-      capture: jest.fn(async () => ({ uri: 'file:///tmp/a.jpg', width: 3024, height: 4032 })),
-      injectImages: jest.fn(async () => undefined),
-      addListener: jest.fn((_event: string, listener: (f: unknown) => void) => {
-        emit = listener;
-        return { remove: jest.fn() };
-      }),
-    };
+  it('passes the camera calls through, with the tilt recorded at the shot', async () => {
+    const { native } = fakeNative();
     mockRequireOptional.mockReturnValue(native);
-    const module = bodyCapture()!;
-    await module.start({ fps: 10 });
-    expect(native.start).toHaveBeenCalledWith(10);
-    await expect(module.capture()).resolves.toEqual({ uri: 'file:///tmp/a.jpg', width: 3024, height: 4032 });
+    const module = load().bodyCapture()!;
+    await module.start({ fps: 5 });
+    expect(native.start).toHaveBeenCalledWith(5);
+    await expect(module.capture()).resolves.toEqual(
+      { uri: 'file:///tmp/a.jpg', width: 3024, height: 4032, pitchDeg: 1, rollDeg: -2 });
     await module.injectImages(['file:///a.jpg']);
     expect(native.injectImages).toHaveBeenCalledWith(['file:///a.jpg']);
-
-    const frames: unknown[] = [];
-    module.addFrameListener((f) => frames.push(f));
-    expect(native.addListener).toHaveBeenCalledWith('onFrame', expect.any(Function));
-    emit({ poses: [], width: 1080, height: 1440, mirrored: true, pitchDeg: 1, rollDeg: -2,
-           person: 120, background: 130 });
-    expect(frames).toEqual([{ poses: [], width: 1080, height: 1440, mirrored: true, pitchDeg: 1,
-                              rollDeg: -2, light: { person: 120, background: 130 } }]);
+    await module.stop();
+    expect(native.stop).toHaveBeenCalled();
   });
 
-  it('a frame without light (no pose found) is still checkable', () => {
-    const frame = toFrame({ poses: [], width: 10, height: 10, mirrored: false });
-    expect(frame.light).toBeUndefined();
-    expect(evaluate(frame, 'front')).toEqual({ reason: 'no_person', check: 'one_person' });
+  it('turns a native photo analysis into a checkable frame', async () => {
+    const { native } = fakeNative();
+    mockRequireOptional.mockReturnValue(native);
+    const { bodyCapture, checkShot } = load();
+    const analysis = await bodyCapture()!.analyzePhoto('file:///tmp/a.jpg');
+    expect(native.analyzePhoto).toHaveBeenCalledWith('file:///tmp/a.jpg');
+    expect(analysis).toEqual({ poses: [[[0.5, 0.2, 0.9]]], width: 3024, height: 4032,
+                               light: { person: 120, background: 130 }, analyzeMs: 180 });
+    // one landmark isn't a body: a malformed pose fails with a hint instead of crashing the rules
+    expect(checkShot(analysis, { pitchDeg: 0 }, 'front')).toEqual({ reason: 'no_person', check: 'one_person' });
   });
-});
 
-test('bodyCapture returns the same handle every call (safe in hook deps)', () => {
-  mockRequireOptional.mockReturnValue({
-    start: jest.fn(), stop: jest.fn(), capture: jest.fn(), injectImages: jest.fn(), addListener: jest.fn(),
+  it('an analysis without light or with an error is still checkable', () => {
+    const { toAnalysis, checkShot } = load();
+    const empty = toAnalysis({ poses: [], width: 10, height: 10 });
+    expect(empty.light).toBeUndefined();
+    expect(checkShot(empty, {}, 'front')).toEqual({ reason: 'no_person', check: 'one_person' });
+    const failed = toAnalysis({ poses: [], width: 10, height: 10, error: 'decode failed' });
+    expect(failed.error).toBe('decode failed');
   });
-  expect(bodyCapture()).not.toBeNull();
-  expect(bodyCapture()).toBe(bodyCapture());
+
+  it('level events reach the listener as they are', () => {
+    const { native, emit } = fakeNative();
+    mockRequireOptional.mockReturnValue(native);
+    const levels: unknown[] = [];
+    load().bodyCapture()!.addLevelListener((l) => levels.push(l));
+    expect(native.addListener).toHaveBeenCalledWith('onLevel', expect.any(Function));
+    emit({ pitchDeg: 2, rollDeg: -1 });
+    expect(levels).toEqual([{ pitchDeg: 2, rollDeg: -1 }]);
+  });
+
+  it('returns the same handle every call (safe in hook deps)', () => {
+    mockRequireOptional.mockReturnValue(fakeNative().native);
+    const { bodyCapture } = load();
+    expect(bodyCapture()).not.toBeNull();
+    expect(bodyCapture()).toBe(bodyCapture());
+  });
 });

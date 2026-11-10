@@ -1,10 +1,10 @@
-# The body-capture native module (prd/07 §4.2, B5): MediaPipe Pose Landmarker lite on the camera
-# preview, plus the motion sensor. A local Expo module, autolinked from mobile/modules.
+# The body-capture native module (prd/07 B5 and §4.2): the camera, the motion sensor, and MediaPipe
+# Pose Landmarker lite run once on each taken photo. A local Expo module, autolinked from mobile/modules.
 Pod::Spec.new do |s|
   s.name           = 'BodyCapture'
   s.version        = '1.0.0'
-  s.summary        = 'Guided body check-in capture for Carefity'
-  s.description    = 'Live pose landmarks, device tilt and light for the guided check-in camera.'
+  s.summary        = 'Body check-in capture and instant photo check for Carefity'
+  s.description    = 'Device tilt while framing; pose landmarks and light for each taken check-in photo.'
   s.license        = { type: 'Proprietary' }
   s.author         = 'Carefity'
   s.homepage       = 'https://github.com/mohannad212/carefity'

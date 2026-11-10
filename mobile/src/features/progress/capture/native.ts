@@ -1,72 +1,70 @@
-// The `body-capture` native module (prd/07 §4.2, B5): mobile/modules/body-capture (Swift,
-// MediaPipe Pose Landmarker lite at about 10 fps, plus the motion sensor). Expo Go can't load a
-// custom native module, so there `bodyCapture()` is null and the screen offers the plain camera
-// with the manual shutter; the server repeats every check either way.
+// The `body-capture` native module (prd/07 B5 and §4.2): mobile/modules/body-capture (Swift,
+// the camera, the motion sensor, and MediaPipe Pose Landmarker lite run once on each taken
+// photo). Expo Go can't load a custom native module, so there `bodyCapture()` is null and the
+// screen offers the plain camera with the shutter; the server repeats every check either way.
 
 import { requireOptionalNativeModule } from 'expo';
 
-import type { Frame, Landmark } from './checks';
+import type { Analysis } from './capture';
+import type { Landmark } from './checks';
 
-/** `error`: the native analysis failed on this frame (it carries no poses). */
-export type LiveFrame = Frame & { mirrored: boolean; error?: string; diag?: CaptureDiag };
-
-/** Development readout (capture lab): the native side's timings and camera exposure. */
+/** Development readout (capture lab): the camera's exposure and frame rate. */
 export type CaptureDiag = {
-  detectMs: number; iso: number; exposureMs: number; bias: number; lowLight: boolean;
-  format?: string; centre?: number[]; lumaMin?: number; lumaMax?: number; lumaMean?: number;
-  cameraFps?: number; emitFps?: number;
+  iso: number; exposureMs: number; bias: number; cameraFps?: number;
 };
-export type FrameListener = (frame: LiveFrame) => void;
+
+/** The live level indicator: the phone's tilt, a few times a second while the camera runs. */
+export type Level = { pitchDeg: number; rollDeg: number; diag?: CaptureDiag };
+
+/** A taken photo, with the tilt the motion sensor read when the shutter fired. */
+export type Shot = { uri: string; width: number; height: number; pitchDeg?: number; rollDeg?: number };
 
 export interface BodyCaptureModule {
-  /** Start analysing the camera preview; frames arrive at about `fps` per second. */
+  /** Start the camera preview and the level events (about `fps` per second). */
   start(options: { fps: number }): Promise<void>;
   stop(): Promise<void>;
-  addFrameListener(listener: FrameListener): { remove(): void };
-  /** Take the photo: a file URI of the full-resolution JPEG. */
-  capture(): Promise<{ uri: string; width: number; height: number }>;
+  addLevelListener(listener: (level: Level) => void): { remove(): void };
+  /** Take the photo: a file URI of the full-resolution JPEG, and the tilt at that moment. */
+  capture(): Promise<Shot>;
+  /** The instant check's input: pose landmarks and light for one photo (≤ 1 s on an iPhone 12). */
+  analyzePhoto(uri: string): Promise<Analysis & { analyzeMs?: number }>;
   /**
-   * Preview builds (E2E-7): analyse these images instead of the camera, in order, so a
-   * Maestro flow runs the guided capture on a simulator, which has no camera.
+   * Preview builds (E2E-7): the next `capture()` calls return these images, in order, instead
+   * of the camera's, so a Maestro flow runs on a simulator, which has no camera.
    */
   injectImages(uris: string[]): Promise<void>;
 }
 
-/** What the Swift module sends with each `onFrame` event. */
-export type NativeFrame = {
+/** What the Swift module returns from `analyzePhoto`. */
+export type NativeAnalysis = {
   poses: number[][][];
   width: number;
   height: number;
-  mirrored: boolean;
-  pitchDeg?: number;
-  rollDeg?: number;
   person?: number;
   background?: number;
   error?: string;
-  diag?: CaptureDiag;
+  analyzeMs?: number;
 };
 
 type NativeShape = {
   start(fps: number): Promise<void>;
   stop(): Promise<void>;
-  capture(): Promise<{ uri: string; width: number; height: number }>;
+  capture(): Promise<Shot>;
+  analyzePhoto(uri: string): Promise<NativeAnalysis>;
   injectImages(uris: string[]): Promise<void>;
-  addListener(event: 'onFrame', listener: (frame: NativeFrame) => void): { remove(): void };
+  addListener(event: 'onLevel', listener: (level: Level) => void): { remove(): void };
 };
 
-export function toFrame(n: NativeFrame): LiveFrame {
+export function toAnalysis(n: NativeAnalysis): Analysis & { analyzeMs?: number } {
   return {
     poses: n.poses.map((pose) => pose.map(([x, y, v]) => [x ?? 0, y ?? 0, v ?? 0] as Landmark)),
     width: n.width,
     height: n.height,
-    mirrored: n.mirrored,
-    pitchDeg: n.pitchDeg,
-    rollDeg: n.rollDeg,
     light: n.person !== undefined && n.background !== undefined
       ? { person: n.person, background: n.background }
       : undefined,
     ...(n.error !== undefined ? { error: n.error } : {}),
-    ...(n.diag !== undefined ? { diag: n.diag } : {}),
+    ...(n.analyzeMs !== undefined ? { analyzeMs: n.analyzeMs } : {}),
   };
 }
 
@@ -81,8 +79,9 @@ export function bodyCapture(): BodyCaptureModule | null {
     start: ({ fps }) => native.start(fps),
     stop: () => native.stop(),
     capture: () => native.capture(),
+    analyzePhoto: async (uri) => toAnalysis(await native.analyzePhoto(uri)),
     injectImages: (uris) => native.injectImages(uris),
-    addFrameListener: (listener) => native.addListener('onFrame', (n) => listener(toFrame(n))),
+    addLevelListener: (listener) => native.addListener('onLevel', listener),
   };
   return cached;
 }

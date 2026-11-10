@@ -80,7 +80,7 @@ function distance(pose: Pose, t: number): Check | null {
   return null;
 }
 
-function tilted(f: Frame, t: number): boolean {
+export function tilted(f: Frame, t = 1.0): boolean {
   const limit = LIMITS.tiltDeg * t;
   return [f.pitchDeg, f.rollDeg].some((v) => typeof v === 'number' && Math.abs(v) > limit);
 }

@@ -835,9 +835,14 @@
       "light": "Face the light",
       "backlit": "Avoid standing in front of a window"
     },
-    "holdStill": "Hold still",
-    "countdown": "{{seconds}}",
+    "timer": "{{seconds}}",
     "shutter": "Take photo",
-    "noGuidance": "Live guidance needs the full app. Take the photo yourself; we'll check it."
+    "timerStart": "Start {{seconds}} s timer",
+    "level": "Keep the phone upright",
+    "checking": "Checking the photo…",
+    "passed": "Looks good",
+    "retake": "Retake",
+    "useAnyway": "Use anyway",
+    "noCheck": "We'll check this photo after it's uploaded."
   }
 }

@@ -1,16 +1,19 @@
-// The guided check-in camera's native half (prd/07 §4.2, B5). It only measures: the checks
-// themselves are TypeScript (src/features/progress/capture/checks.ts), so the phone and the
-// server judge every frame with the same rules.
+// The check-in camera's native half (prd/07 B5 and §4.2; amended 2026-11-10: the user takes the
+// photo, the phone checks it at once). It only measures: the rules themselves are TypeScript
+// (src/features/progress/capture/checks.ts), so the phone and the server judge with the same rules.
 //
-// - The front camera (the phone stands 2-3 m away, facing the person, so they can see the
-//   hints), upright, at the photo preset (3:4).
-// - About 10 frames a second go to MediaPipe Pose Landmarker lite (video mode, up to 2 poses,
-//   so a second person is reported rather than ignored). Late frames are dropped.
-// - Each frame reports the landmarks (normalised), the device's pitch and roll from gravity
-//   (0° when the phone stands upright), and the light: mean luminance of the person's box and of
-//   the rest of the frame, from the camera buffer (BGRA, which MediaPipe requires).
-// - `injectImages` runs the same analysis on image files instead of the camera, so a simulator
-//   (which has no camera) runs the whole guided flow for E2E-7.
+// - The front camera (the phone stands 2-3 m away, facing the person), upright, at the photo
+//   preset (3:4). No pose model runs on the preview.
+// - While the camera runs: `onLevel` events a few times a second with the device's pitch and roll
+//   from gravity (0° when the phone stands upright), for the level indicator; and exposure metered
+//   on the middle of the frame, where the person stands, not on the whole frame (a propped-up phone
+//   sees the ceiling lamp, and the camera's own metering then leaves the person near black).
+// - `capture`: the full-resolution JPEG, with the pitch and roll at the moment of the shot.
+// - `analyzePhoto`: MediaPipe Pose Landmarker lite (image mode, up to 2 poses, so a second person
+//   is reported rather than ignored) once on a photo, plus the light: mean luminance of the
+//   person's box and of the rest of the photo.
+// - `injectImages`: the next captures return these files instead of the camera's, so a simulator
+//   (which has no camera) runs the whole flow for E2E-7.
 
 import AVFoundation
 import CoreMotion
@@ -18,19 +21,23 @@ import ExpoModulesCore
 import MediaPipeTasksVision
 import UIKit
 
-final class CameraNotAuthorizedException: Exception {
+final class CameraNotAuthorizedException: Exception, @unchecked Sendable {
   override var reason: String { "Camera access hasn't been granted" }
 }
 
-final class NoCameraException: Exception {
+final class NoCameraException: Exception, @unchecked Sendable {
   override var reason: String { "This device has no camera; use injectImages" }
 }
 
-final class ModelMissingException: Exception {
+final class ModelMissingException: Exception, @unchecked Sendable {
   override var reason: String { "The pose model isn't bundled (run modules/body-capture/scripts/fetch-model.sh)" }
 }
 
-/// Mean luminance on a coarse grid (0-255), enough for the §4.2 light rule.
+final class PhotoUnreadableException: Exception, @unchecked Sendable {
+  override var reason: String { "The photo couldn't be read" }
+}
+
+/// Mean luminance on a coarse grid (0-255), enough for the §4.2 light rule and the metering.
 struct LumaGrid {
   static let columns = 48
   static let rows = 64
@@ -129,28 +136,25 @@ final class CaptureController: NSObject, AVCaptureVideoDataOutputSampleBufferDel
   static let shared = CaptureController()
 
   let session = AVCaptureSession()
-  var onFrame: (([String: Any]) -> Void)?
+  var onLevel: (([String: Any]) -> Void)?
 
   private let queue = DispatchQueue(label: "app.carefity.bodycapture")
+  private let analysisQueue = DispatchQueue(label: "app.carefity.bodycapture.analysis")
   private let videoOutput = AVCaptureVideoDataOutput()
   private let photoOutput = AVCapturePhotoOutput()
   private let motion = CMMotionManager()
-  private var videoLandmarker: PoseLandmarker?
-  private var imageLandmarker: PoseLandmarker?
-  private var configured = false
-  private var minInterval: CFTimeInterval = 0.1
-  private var lastFrameAt: CFTimeInterval = 0
-  private var injecting = false
-  private var photoDelegates: [PhotoDelegate] = []
+  private var imageLandmarker: PoseLandmarker? // analysisQueue only
   private var camera: AVCaptureDevice?
-  /// Diagnostics for the capture lab: the last detect's duration and the camera's exposure.
-  private var detectMs: Double = 0
-  private var probe: [String: Any] = [:]
-  // frame-rate counters (diagnostics): camera deliveries vs frames sent to JavaScript
-  private var cameraFrames = 0, emittedFrames = 0
-  private var rateWindowStart: CFTimeInterval = 0
-  private var cameraFps = 0.0, emitFps = 0.0
+  private var configured = false
+  private var minInterval: CFTimeInterval = 0.2
+  private var lastLevelAt: CFTimeInterval = 0
   private var lastMeterAt: CFTimeInterval = 0
+  private var injected: [String] = [] // queue only
+  private var photoDelegates: [PhotoDelegate] = []
+  // the camera's delivery rate (capture-lab diagnostics)
+  private var cameraFrames = 0
+  private var rateWindowStart: CFTimeInterval = 0
+  private var cameraFps = 0.0
 
   // MARK: the model
 
@@ -163,14 +167,6 @@ final class CaptureController: NSObject, AVCaptureVideoDataOutputSampleBufferDel
     return path
   }
 
-  private func landmarker(_ mode: RunningMode) throws -> PoseLandmarker {
-    let options = PoseLandmarkerOptions()
-    options.baseOptions.modelAssetPath = try modelPath()
-    options.runningMode = mode
-    options.numPoses = 2
-    return try PoseLandmarker(options: options)
-  }
-
   // MARK: the camera
 
   func start(fps: Double) throws {
@@ -180,7 +176,7 @@ final class CaptureController: NSObject, AVCaptureVideoDataOutputSampleBufferDel
     minInterval = 1.0 / max(fps, 1)
     try queue.sync { try configureIfNeeded() }
     if motion.isDeviceMotionAvailable {
-      motion.deviceMotionUpdateInterval = 0.1
+      motion.deviceMotionUpdateInterval = 0.05
       motion.startDeviceMotionUpdates()
     }
     queue.async { [session] in if !session.isRunning { session.startRunning() } }
@@ -200,7 +196,6 @@ final class CaptureController: NSObject, AVCaptureVideoDataOutputSampleBufferDel
     guard let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .front)
       ?? AVCaptureDevice.default(for: .video) else { throw NoCameraException() }
     camera = device
-    videoLandmarker = try landmarker(.video)
     session.beginConfiguration()
     defer { session.commitConfiguration() }
     session.sessionPreset = .photo
@@ -208,7 +203,6 @@ final class CaptureController: NSObject, AVCaptureVideoDataOutputSampleBufferDel
     if session.canAddInput(input) { session.addInput(input) }
     videoOutput.alwaysDiscardsLateVideoFrames = true
     videoOutput.videoSettings = [
-      // MediaPipe's MPImage(sampleBuffer:) only takes 32-bit BGRA; YUV frames fail every detect
       kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
     ]
     videoOutput.setSampleBufferDelegate(self, queue: queue)
@@ -228,111 +222,55 @@ final class CaptureController: NSObject, AVCaptureVideoDataOutputSampleBufferDel
     }
   }
 
+  /// The device's tilt now: 0° pitch and roll when the phone stands upright in portrait (gravity
+  /// points down its long edge).
+  private func tilt() -> (pitch: Double, roll: Double)? {
+    guard let gravity = motion.deviceMotion?.gravity else { return nil }
+    return (atan2(gravity.z, -gravity.y) * 180 / .pi, atan2(gravity.x, -gravity.y) * 180 / .pi)
+  }
+
   func captureOutput(
     _ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection
   ) {
     let now = CACurrentMediaTime()
     cameraFrames += 1
     if now - rateWindowStart >= 1 {
-      if rateWindowStart > 0 {
-        cameraFps = Double(cameraFrames) / (now - rateWindowStart)
-        emitFps = Double(emittedFrames) / (now - rateWindowStart)
-      }
-      (cameraFrames, emittedFrames, rateWindowStart) = (0, 0, now)
+      if rateWindowStart > 0 { cameraFps = Double(cameraFrames) / (now - rateWindowStart) }
+      (cameraFrames, rateWindowStart) = (0, now)
     }
-    guard !injecting, now - lastFrameAt >= minInterval,
-          let landmarker = videoLandmarker,
-          let pixels = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
-    lastFrameAt = now
-    let stamp = Int(CMTimeGetSeconds(CMSampleBufferGetPresentationTimeStamp(sampleBuffer)) * 1000)
-    let (width, height) = (CVPixelBufferGetWidth(pixels), CVPixelBufferGetHeight(pixels))
-    do {
-      let image = try MPImage(sampleBuffer: sampleBuffer, orientation: .up)
-      let began = CACurrentMediaTime()
-      let result = try landmarker.detect(videoFrame: image, timestampInMilliseconds: stamp)
-      detectMs = (CACurrentMediaTime() - began) * 1000
-      let luma = LumaGrid(pixelBuffer: pixels)
-      probe = Self.probe(pixels, luma)
-      emit(result, width: width, height: height, luma: luma, mirrored: true)
-    } catch {
-      // still a frame (no poses), so the screen can say what went wrong instead of freezing
-      onFrame?(["poses": [[[Double]]](), "width": width, "height": height, "mirrored": true,
-                "error": String(describing: error)])
-    }
-  }
-
-  /// Development probe: the buffer's pixel format, its centre pixel's raw bytes and the grid's range.
-  private static func probe(_ pixels: CVPixelBuffer, _ luma: LumaGrid?) -> [String: Any] {
-    let code = CVPixelBufferGetPixelFormatType(pixels)
-    let fourcc = String((0..<4).map { Character(UnicodeScalar(UInt8((code >> (24 - $0 * 8)) & 0xff))) })
-    var centre: [Int] = []
-    CVPixelBufferLockBaseAddress(pixels, .readOnly)
-    if CVPixelBufferGetPlaneCount(pixels) == 0, let base = CVPixelBufferGetBaseAddress(pixels) {
-      let bytes = base.assumingMemoryBound(to: UInt8.self)
-      let p = CVPixelBufferGetHeight(pixels) / 2 * CVPixelBufferGetBytesPerRow(pixels) + CVPixelBufferGetWidth(pixels) / 2 * 4
-      centre = (0..<4).map { Int(bytes[p + $0]) }
-    }
-    CVPixelBufferUnlockBaseAddress(pixels, .readOnly)
-    let cells = luma?.cells ?? []
-    return [
-      "format": fourcc, "centre": centre,
-      "lumaMin": cells.min() ?? -1, "lumaMax": cells.max() ?? -1,
-      "lumaMean": cells.isEmpty ? -1 : cells.reduce(0, +) / Double(cells.count),
-    ]
-  }
-
-  // MARK: frames out
-
-  private func emit(
-    _ result: PoseLandmarkerResult, width: Int, height: Int, luma: LumaGrid?, mirrored: Bool
-  ) {
-    let poses: [[[Double]]] = result.landmarks.map { pose in
-      pose.map { [Double($0.x), Double($0.y), Double($0.visibility?.floatValue ?? 0)] }
-    }
-    var payload: [String: Any] = [
-      "poses": poses, "width": width, "height": height, "mirrored": mirrored,
-    ]
-    if let gravity = motion.deviceMotion?.gravity {
-      // 0° when the phone stands upright in portrait: gravity points down its long edge
-      payload["pitchDeg"] = atan2(gravity.z, -gravity.y) * 180 / .pi
-      payload["rollDeg"] = atan2(gravity.x, -gravity.y) * 180 / .pi
-    }
-    var personLuma: Double?
-    if let luma, let first = poses.first, !first.isEmpty {
-      let (person, background) = luma.split(box: personBox(first))
-      payload["person"] = person
-      payload["background"] = background
-      personLuma = person
-    }
-    if let luma, mirrored { meter(person: personLuma, frame: luma) }
-    emittedFrames += 1
+    guard now - lastLevelAt >= minInterval, let pixels = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
+    lastLevelAt = now
+    if let luma = LumaGrid(pixelBuffer: pixels) { meter(luma) }
+    guard let (pitch, roll) = tilt() else { return }
+    var level: [String: Any] = ["pitchDeg": pitch, "rollDeg": roll]
     if let camera {
-      payload["diag"] = [
-        "detectMs": detectMs,
+      level["diag"] = [
         "iso": Double(camera.iso),
         "exposureMs": CMTimeGetSeconds(camera.exposureDuration) * 1000,
         "bias": Double(camera.exposureTargetBias),
-        "lowLight": camera.isLowLightBoostEnabled,
-        "cameraFps": cameraFps, "emitFps": emitFps,
-      ].merging(probe) { a, _ in a } as [String: Any]
+        "cameraFps": cameraFps,
+      ]
     }
-    onFrame?(payload)
+    onLevel?(level)
   }
 
-  /// Exposure for the person, not the room. A propped-up phone leans back and sees the ceiling
-  /// lamp, and the camera's own metering then exposes for the lamp: the person reads ~4/255 in a
-  /// lit room. The camera keeps its continuous auto-exposure; this nudges its target bias (at most
-  /// 1 EV every half second, with a ¼ EV dead band) until the person's box reads about 110/255,
-  /// from the same luminance the §4.2 light rule uses. Provisional: tuned on one iPhone 12.
+  // MARK: exposure
+
+  /// Where the person stands when framed as instructed (§4.1): the middle of the frame.
+  static let personArea = (0.3, 0.1, 0.7, 0.95)
+  /// Exposure for the person, not the room: the camera keeps continuous auto-exposure, and this
+  /// nudges its target bias (at most 1 EV every half second, with a ¼ EV dead band) until the
+  /// person's area reads about 110/255, from the same luminance the §4.2 light rule uses.
+  /// Provisional: tuned on one iPhone 12.
   static let meterTarget = 110.0
 
-  private func meter(person: Double?, frame luma: LumaGrid) {
+  private func meter(_ luma: LumaGrid) {
     guard let camera else { return }
     let now = CACurrentMediaTime()
     guard now - lastMeterAt >= 0.5 else { return }
     lastMeterAt = now
-    let measured = person ?? (luma.cells.reduce(0, +) / Double(max(luma.cells.count, 1)))
-    let delta = log2(Self.meterTarget / max(measured, 1)) // EV
+    let (person, _) = luma.split(box: Self.personArea)
+    let delta = log2(Self.meterTarget / max(person, 1)) // EV
     guard abs(delta) > 0.25 else { return }
     let step = Float(min(max(delta, -1), 1))
     let bias = min(max(camera.exposureTargetBias + step, camera.minExposureTargetBias),
@@ -340,6 +278,90 @@ final class CaptureController: NSObject, AVCaptureVideoDataOutputSampleBufferDel
     guard bias != camera.exposureTargetBias, (try? camera.lockForConfiguration()) != nil else { return }
     camera.setExposureTargetBias(bias)
     camera.unlockForConfiguration()
+  }
+
+  // MARK: the photo
+
+  func capture(_ done: @escaping (Result<[String: Any], Error>) -> Void) {
+    let shotTilt = tilt()
+    let finish: (Result<[String: Any], Error>) -> Void = { result in
+      done(result.map { photo in
+        var photo = photo
+        if let shotTilt { (photo["pitchDeg"], photo["rollDeg"]) = (shotTilt.pitch, shotTilt.roll) }
+        return photo
+      })
+    }
+    queue.async { [self] in
+      if !injected.isEmpty {
+        let uri = injected.removeFirst()
+        let path = URL(string: uri)?.path ?? uri
+        guard let size = UIImage(contentsOfFile: path)?.size else { finish(.failure(PhotoUnreadableException())); return }
+        finish(.success(["uri": uri, "width": Int(size.width), "height": Int(size.height)]))
+        return
+      }
+      guard session.isRunning else { finish(.failure(NoCameraException())); return }
+      let settings = AVCapturePhotoSettings(format: [AVVideoCodecKey: AVVideoCodecType.jpeg])
+      var delegate: PhotoDelegate!
+      delegate = PhotoDelegate { [weak self] result in
+        self?.queue.async { self?.photoDelegates.removeAll { $0 === delegate } }
+        finish(result)
+      }
+      photoDelegates.append(delegate)
+      photoOutput.capturePhoto(with: settings, delegate: delegate)
+    }
+  }
+
+  // MARK: the instant check's measurements
+
+  /// One photo through the pose model and the light measurement, off the camera's queue.
+  func analyze(_ uri: String, _ done: @escaping ([String: Any]) -> Void) {
+    analysisQueue.async { [self] in
+      let began = CACurrentMediaTime()
+      var result: [String: Any]
+      do {
+        result = try measure(uri)
+      } catch {
+        result = ["poses": [[[Double]]](), "width": 0, "height": 0, "error": String(describing: error)]
+      }
+      result["analyzeMs"] = (CACurrentMediaTime() - began) * 1000
+      done(result)
+    }
+  }
+
+  private func measure(_ uri: String) throws -> [String: Any] {
+    let path = URL(string: uri)?.path ?? uri
+    guard let loaded = UIImage(contentsOfFile: path), let picture = upright(loaded),
+          let cgImage = picture.cgImage else { throw PhotoUnreadableException() }
+    if imageLandmarker == nil {
+      let options = PoseLandmarkerOptions()
+      options.baseOptions.modelAssetPath = try modelPath()
+      options.runningMode = .image
+      options.numPoses = 2
+      imageLandmarker = try PoseLandmarker(options: options)
+    }
+    guard let landmarker = imageLandmarker else { throw ModelMissingException() }
+    let result = try landmarker.detect(image: try MPImage(uiImage: picture))
+    let poses: [[[Double]]] = result.landmarks.map { pose in
+      pose.map { [Double($0.x), Double($0.y), Double($0.visibility?.floatValue ?? 0)] }
+    }
+    var payload: [String: Any] = ["poses": poses, "width": cgImage.width, "height": cgImage.height]
+    if let luma = LumaGrid(cgImage: cgImage), let first = poses.first, !first.isEmpty {
+      let (person, background) = luma.split(box: personBox(first))
+      payload["person"] = person
+      payload["background"] = background
+    }
+    return payload
+  }
+
+  /// The photo redrawn with its pixels upright, so the landmarks and the light grid share one frame
+  /// (a JPEG may carry its rotation in EXIF instead).
+  private func upright(_ image: UIImage) -> UIImage? {
+    if image.imageOrientation == .up { return image }
+    let format = UIGraphicsImageRendererFormat.default()
+    format.scale = 1
+    return UIGraphicsImageRenderer(size: image.size, format: format).image { _ in
+      image.draw(in: CGRect(origin: .zero, size: image.size))
+    }
   }
 
   /// The same box as the server's pose.py: the landmarks' extent, padded 10 % across, 5 % down.
@@ -350,36 +372,10 @@ final class CaptureController: NSObject, AVCaptureVideoDataOutputSampleBufferDel
     return (max(x0 - padX, 0), max(y0 - padY, 0), min(x1 + padX, 1), min(y1 + padY, 1))
   }
 
-  // MARK: the photo
-
-  func capture(_ done: @escaping (Result<[String: Any], Error>) -> Void) {
-    guard session.isRunning else { done(.failure(NoCameraException())); return }
-    let settings = AVCapturePhotoSettings(format: [AVVideoCodecKey: AVVideoCodecType.jpeg])
-    var delegate: PhotoDelegate!
-    delegate = PhotoDelegate { [weak self] result in
-      self?.queue.async { self?.photoDelegates.removeAll { $0 === delegate } }
-      done(result)
-    }
-    queue.async { [self] in
-      photoDelegates.append(delegate)
-      photoOutput.capturePhoto(with: settings, delegate: delegate)
-    }
-  }
-
   // MARK: image injection (E2E-7, preview builds)
 
-  func inject(_ uris: [String]) throws {
-    if imageLandmarker == nil { imageLandmarker = try landmarker(.image) }
-    guard let landmarker = imageLandmarker else { return }
-    queue.sync { injecting = true }
-    defer { queue.sync { injecting = false } }
-    for uri in uris {
-      let path = URL(string: uri)?.path ?? uri
-      guard let picture = UIImage(contentsOfFile: path), let cgImage = picture.cgImage else { continue }
-      let result = try landmarker.detect(image: try MPImage(uiImage: picture))
-      emit(result, width: cgImage.width, height: cgImage.height, luma: LumaGrid(cgImage: cgImage),
-           mirrored: false)
-    }
+  func inject(_ uris: [String]) {
+    queue.sync { injected = uris }
   }
 }
 
