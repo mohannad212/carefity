@@ -817,5 +817,27 @@
       "session_other": "{{title}} · {{count}} exercises",
       "start": "Start my plan"
     }
+  },
+  "capture": {
+    "hint": {
+      "one_person": "Make sure only you are in the frame",
+      "whole_body": "Step back so your whole body fits",
+      "step_closer": "Step closer",
+      "step_back": "Step back",
+      "phone_upright": "Straighten the phone",
+      "face_camera": "Face the camera",
+      "turn_around": "Turn around",
+      "shoulders_level": "Stand straight, shoulders level",
+      "arms_away": "Arms slightly away from your sides",
+      "feet_hip_width": "Feet about hip-width apart",
+      "turn_to_side": "Turn fully to the side",
+      "arms_forward": "Let your arms hang slightly in front of you",
+      "light": "Face the light",
+      "backlit": "Avoid standing in front of a window"
+    },
+    "holdStill": "Hold still",
+    "countdown": "{{seconds}}",
+    "shutter": "Take photo",
+    "noGuidance": "Live guidance needs the full app. Take the photo yourself; we'll check it."
   }
 }
