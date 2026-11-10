@@ -4,7 +4,7 @@
 // prints what they decide. Not the S7 screen: no ghost overlay, no sounds, no upload.
 import { useCameraPermissions } from 'expo-camera';
 import { requireNativeView } from 'expo';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
@@ -32,7 +32,9 @@ export function CaptureLab({ onClose }: { onClose: () => void }) {
   const stateRef = useRef(state);
   const viewRef = useRef(view);
   const stamps = useRef<number[]>([]);
-  const module = bodyCapture();
+  // once: bodyCapture() builds a new wrapper each call, and a new one in the effect's deps
+  // restarted the camera on every frame (auto-exposure reset, ~5 fps)
+  const module = useMemo(bodyCapture, []);
 
   viewRef.current = view;
 
@@ -113,7 +115,9 @@ export function CaptureLab({ onClose }: { onClose: () => void }) {
         <AppText variant="title">{hint}</AppText>
         <AppText variant="caption" numeric>
           {[
-            `${fps} fps`,
+            `js ${fps} fps  camera ${fmt(frame?.diag?.cameraFps)}  native ${fmt(frame?.diag?.emitFps)}  frame ${frame?.width ?? 0}×${frame?.height ?? 0}  detect ${fmt(frame?.diag?.detectMs)} ms`,
+            frame?.diag ? `buffer ${frame.diag.format ?? '?'}  centre [${(frame.diag.centre ?? []).join(',')}]  luma ${fmt(frame.diag.lumaMin)}–${fmt(frame.diag.lumaMax)} mean ${fmt(frame.diag.lumaMean)}` : 'buffer –',
+            frame?.diag ? `iso ${fmt(frame.diag.iso)}  exposure ${fmt(frame.diag.exposureMs)} ms  bias ${fmt(frame.diag.bias)}${frame.diag.lowLight ? '  low-light' : ''}` : 'camera –',
             `people ${frame?.poses.length ?? 0}`,
             `visible ${visible}/33`,
             `pitch ${fmt(frame?.pitchDeg)}°  roll ${fmt(frame?.rollDeg)}°`,

@@ -142,6 +142,15 @@ final class CaptureController: NSObject, AVCaptureVideoDataOutputSampleBufferDel
   private var lastFrameAt: CFTimeInterval = 0
   private var injecting = false
   private var photoDelegates: [PhotoDelegate] = []
+  private var camera: AVCaptureDevice?
+  /// Diagnostics for the capture lab: the last detect's duration and the camera's exposure.
+  private var detectMs: Double = 0
+  private var probe: [String: Any] = [:]
+  // frame-rate counters (diagnostics): camera deliveries vs frames sent to JavaScript
+  private var cameraFrames = 0, emittedFrames = 0
+  private var rateWindowStart: CFTimeInterval = 0
+  private var cameraFps = 0.0, emitFps = 0.0
+  private var lastMeterAt: CFTimeInterval = 0
 
   // MARK: the model
 
@@ -179,6 +188,10 @@ final class CaptureController: NSObject, AVCaptureVideoDataOutputSampleBufferDel
 
   func stop() {
     motion.stopDeviceMotionUpdates()
+    if let camera, camera.exposureTargetBias != 0, (try? camera.lockForConfiguration()) != nil {
+      camera.setExposureTargetBias(0)
+      camera.unlockForConfiguration()
+    }
     queue.async { [session] in if session.isRunning { session.stopRunning() } }
   }
 
@@ -186,6 +199,7 @@ final class CaptureController: NSObject, AVCaptureVideoDataOutputSampleBufferDel
     if configured { return }
     guard let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .front)
       ?? AVCaptureDevice.default(for: .video) else { throw NoCameraException() }
+    camera = device
     videoLandmarker = try landmarker(.video)
     session.beginConfiguration()
     defer { session.commitConfiguration() }
@@ -218,6 +232,14 @@ final class CaptureController: NSObject, AVCaptureVideoDataOutputSampleBufferDel
     _ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection
   ) {
     let now = CACurrentMediaTime()
+    cameraFrames += 1
+    if now - rateWindowStart >= 1 {
+      if rateWindowStart > 0 {
+        cameraFps = Double(cameraFrames) / (now - rateWindowStart)
+        emitFps = Double(emittedFrames) / (now - rateWindowStart)
+      }
+      (cameraFrames, emittedFrames, rateWindowStart) = (0, 0, now)
+    }
     guard !injecting, now - lastFrameAt >= minInterval,
           let landmarker = videoLandmarker,
           let pixels = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
@@ -226,13 +248,37 @@ final class CaptureController: NSObject, AVCaptureVideoDataOutputSampleBufferDel
     let (width, height) = (CVPixelBufferGetWidth(pixels), CVPixelBufferGetHeight(pixels))
     do {
       let image = try MPImage(sampleBuffer: sampleBuffer, orientation: .up)
+      let began = CACurrentMediaTime()
       let result = try landmarker.detect(videoFrame: image, timestampInMilliseconds: stamp)
-      emit(result, width: width, height: height, luma: LumaGrid(pixelBuffer: pixels), mirrored: true)
+      detectMs = (CACurrentMediaTime() - began) * 1000
+      let luma = LumaGrid(pixelBuffer: pixels)
+      probe = Self.probe(pixels, luma)
+      emit(result, width: width, height: height, luma: luma, mirrored: true)
     } catch {
       // still a frame (no poses), so the screen can say what went wrong instead of freezing
       onFrame?(["poses": [[[Double]]](), "width": width, "height": height, "mirrored": true,
                 "error": String(describing: error)])
     }
+  }
+
+  /// Development probe: the buffer's pixel format, its centre pixel's raw bytes and the grid's range.
+  private static func probe(_ pixels: CVPixelBuffer, _ luma: LumaGrid?) -> [String: Any] {
+    let code = CVPixelBufferGetPixelFormatType(pixels)
+    let fourcc = String((0..<4).map { Character(UnicodeScalar(UInt8((code >> (24 - $0 * 8)) & 0xff))) })
+    var centre: [Int] = []
+    CVPixelBufferLockBaseAddress(pixels, .readOnly)
+    if CVPixelBufferGetPlaneCount(pixels) == 0, let base = CVPixelBufferGetBaseAddress(pixels) {
+      let bytes = base.assumingMemoryBound(to: UInt8.self)
+      let p = CVPixelBufferGetHeight(pixels) / 2 * CVPixelBufferGetBytesPerRow(pixels) + CVPixelBufferGetWidth(pixels) / 2 * 4
+      centre = (0..<4).map { Int(bytes[p + $0]) }
+    }
+    CVPixelBufferUnlockBaseAddress(pixels, .readOnly)
+    let cells = luma?.cells ?? []
+    return [
+      "format": fourcc, "centre": centre,
+      "lumaMin": cells.min() ?? -1, "lumaMax": cells.max() ?? -1,
+      "lumaMean": cells.isEmpty ? -1 : cells.reduce(0, +) / Double(cells.count),
+    ]
   }
 
   // MARK: frames out
@@ -251,12 +297,49 @@ final class CaptureController: NSObject, AVCaptureVideoDataOutputSampleBufferDel
       payload["pitchDeg"] = atan2(gravity.z, -gravity.y) * 180 / .pi
       payload["rollDeg"] = atan2(gravity.x, -gravity.y) * 180 / .pi
     }
+    var personLuma: Double?
     if let luma, let first = poses.first, !first.isEmpty {
       let (person, background) = luma.split(box: personBox(first))
       payload["person"] = person
       payload["background"] = background
+      personLuma = person
+    }
+    if let luma, mirrored { meter(person: personLuma, frame: luma) }
+    emittedFrames += 1
+    if let camera {
+      payload["diag"] = [
+        "detectMs": detectMs,
+        "iso": Double(camera.iso),
+        "exposureMs": CMTimeGetSeconds(camera.exposureDuration) * 1000,
+        "bias": Double(camera.exposureTargetBias),
+        "lowLight": camera.isLowLightBoostEnabled,
+        "cameraFps": cameraFps, "emitFps": emitFps,
+      ].merging(probe) { a, _ in a } as [String: Any]
     }
     onFrame?(payload)
+  }
+
+  /// Exposure for the person, not the room. A propped-up phone leans back and sees the ceiling
+  /// lamp, and the camera's own metering then exposes for the lamp: the person reads ~4/255 in a
+  /// lit room. The camera keeps its continuous auto-exposure; this nudges its target bias (at most
+  /// 1 EV every half second, with a ¼ EV dead band) until the person's box reads about 110/255,
+  /// from the same luminance the §4.2 light rule uses. Provisional: tuned on one iPhone 12.
+  static let meterTarget = 110.0
+
+  private func meter(person: Double?, frame luma: LumaGrid) {
+    guard let camera else { return }
+    let now = CACurrentMediaTime()
+    guard now - lastMeterAt >= 0.5 else { return }
+    lastMeterAt = now
+    let measured = person ?? (luma.cells.reduce(0, +) / Double(max(luma.cells.count, 1)))
+    let delta = log2(Self.meterTarget / max(measured, 1)) // EV
+    guard abs(delta) > 0.25 else { return }
+    let step = Float(min(max(delta, -1), 1))
+    let bias = min(max(camera.exposureTargetBias + step, camera.minExposureTargetBias),
+                   camera.maxExposureTargetBias)
+    guard bias != camera.exposureTargetBias, (try? camera.lockForConfiguration()) != nil else { return }
+    camera.setExposureTargetBias(bias)
+    camera.unlockForConfiguration()
   }
 
   /// The same box as the server's pose.py: the landmarks' extent, padded 10 % across, 5 % down.

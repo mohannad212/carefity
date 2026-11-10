@@ -8,7 +8,14 @@ import { requireOptionalNativeModule } from 'expo';
 import type { Frame, Landmark } from './checks';
 
 /** `error`: the native analysis failed on this frame (it carries no poses). */
-export type LiveFrame = Frame & { mirrored: boolean; error?: string };
+export type LiveFrame = Frame & { mirrored: boolean; error?: string; diag?: CaptureDiag };
+
+/** Development readout (capture lab): the native side's timings and camera exposure. */
+export type CaptureDiag = {
+  detectMs: number; iso: number; exposureMs: number; bias: number; lowLight: boolean;
+  format?: string; centre?: number[]; lumaMin?: number; lumaMax?: number; lumaMean?: number;
+  cameraFps?: number; emitFps?: number;
+};
 export type FrameListener = (frame: LiveFrame) => void;
 
 export interface BodyCaptureModule {
@@ -36,6 +43,7 @@ export type NativeFrame = {
   person?: number;
   background?: number;
   error?: string;
+  diag?: CaptureDiag;
 };
 
 type NativeShape = {
@@ -58,17 +66,23 @@ export function toFrame(n: NativeFrame): LiveFrame {
       ? { person: n.person, background: n.background }
       : undefined,
     ...(n.error !== undefined ? { error: n.error } : {}),
+    ...(n.diag !== undefined ? { diag: n.diag } : {}),
   };
 }
 
+let cached: BodyCaptureModule | undefined;
+
+/** The one handle (the same object every call, so it is safe in a hook's dependency list). */
 export function bodyCapture(): BodyCaptureModule | null {
+  if (cached) return cached;
   const native = requireOptionalNativeModule<NativeShape>('BodyCapture');
   if (!native) return null;
-  return {
+  cached = {
     start: ({ fps }) => native.start(fps),
     stop: () => native.stop(),
     capture: () => native.capture(),
     injectImages: (uris) => native.injectImages(uris),
     addFrameListener: (listener) => native.addListener('onFrame', (n) => listener(toFrame(n))),
   };
+  return cached;
 }

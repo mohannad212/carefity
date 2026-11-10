@@ -49,3 +49,11 @@ describe('the BodyCapture native module', () => {
     expect(evaluate(frame, 'front')).toEqual({ reason: 'no_person', check: 'one_person' });
   });
 });
+
+test('bodyCapture returns the same handle every call (safe in hook deps)', () => {
+  mockRequireOptional.mockReturnValue({
+    start: jest.fn(), stop: jest.fn(), capture: jest.fn(), injectImages: jest.fn(), addListener: jest.fn(),
+  });
+  expect(bodyCapture()).not.toBeNull();
+  expect(bodyCapture()).toBe(bodyCapture());
+});
