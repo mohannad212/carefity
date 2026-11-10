@@ -7,7 +7,8 @@ import { requireOptionalNativeModule } from 'expo';
 
 import type { Frame, Landmark } from './checks';
 
-export type LiveFrame = Frame & { mirrored: boolean };
+/** `error`: the native analysis failed on this frame (it carries no poses). */
+export type LiveFrame = Frame & { mirrored: boolean; error?: string };
 export type FrameListener = (frame: LiveFrame) => void;
 
 export interface BodyCaptureModule {
@@ -34,6 +35,7 @@ export type NativeFrame = {
   rollDeg?: number;
   person?: number;
   background?: number;
+  error?: string;
 };
 
 type NativeShape = {
@@ -55,6 +57,7 @@ export function toFrame(n: NativeFrame): LiveFrame {
     light: n.person !== undefined && n.background !== undefined
       ? { person: n.person, background: n.background }
       : undefined,
+    ...(n.error !== undefined ? { error: n.error } : {}),
   };
 }
 

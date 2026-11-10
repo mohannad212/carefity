@@ -8,7 +8,7 @@
 //   so a second person is reported rather than ignored). Late frames are dropped.
 // - Each frame reports the landmarks (normalised), the device's pitch and roll from gravity
 //   (0° when the phone stands upright), and the light: mean luminance of the person's box and of
-//   the rest of the frame, from the camera's own luminance plane.
+//   the rest of the frame, from the camera buffer (BGRA, which MediaPipe requires).
 // - `injectImages` runs the same analysis on image files instead of the camera, so a simulator
 //   (which has no camera) runs the whole guided flow for E2E-7.
 
@@ -38,31 +38,44 @@ struct LumaGrid {
 
   init(cells: [Double]) { self.cells = cells }
 
-  /// From the luminance (Y) plane of a bi-planar YCbCr camera buffer.
+  /// From a camera buffer: 32-bit BGRA (what MediaPipe needs; luma = Rec. 601 weights) or the
+  /// luminance (Y) plane of a bi-planar YCbCr buffer.
   init?(pixelBuffer: CVPixelBuffer) {
     CVPixelBufferLockBaseAddress(pixelBuffer, .readOnly)
     defer { CVPixelBufferUnlockBaseAddress(pixelBuffer, .readOnly) }
-    guard CVPixelBufferGetPlaneCount(pixelBuffer) >= 1,
-          let base = CVPixelBufferGetBaseAddressOfPlane(pixelBuffer, 0) else { return nil }
-    let width = CVPixelBufferGetWidthOfPlane(pixelBuffer, 0)
-    let height = CVPixelBufferGetHeightOfPlane(pixelBuffer, 0)
-    let stride = CVPixelBufferGetBytesPerRowOfPlane(pixelBuffer, 0)
+    let bgra = CVPixelBufferGetPixelFormatType(pixelBuffer) == kCVPixelFormatType_32BGRA
+    let base: UnsafeMutableRawPointer?
+    let width: Int, height: Int, stride: Int
+    if bgra {
+      base = CVPixelBufferGetBaseAddress(pixelBuffer)
+      (width, height) = (CVPixelBufferGetWidth(pixelBuffer), CVPixelBufferGetHeight(pixelBuffer))
+      stride = CVPixelBufferGetBytesPerRow(pixelBuffer)
+    } else {
+      guard CVPixelBufferGetPlaneCount(pixelBuffer) >= 1 else { return nil }
+      base = CVPixelBufferGetBaseAddressOfPlane(pixelBuffer, 0)
+      (width, height) = (CVPixelBufferGetWidthOfPlane(pixelBuffer, 0), CVPixelBufferGetHeightOfPlane(pixelBuffer, 0))
+      stride = CVPixelBufferGetBytesPerRowOfPlane(pixelBuffer, 0)
+    }
+    guard let base, width > 0, height > 0 else { return nil }
     let bytes = base.assumingMemoryBound(to: UInt8.self)
+    func luma(_ x: Int, _ y: Int) -> Double {
+      if !bgra { return Double(bytes[y * stride + x]) }
+      let p = y * stride + x * 4 // B, G, R, A
+      return 0.114 * Double(bytes[p]) + 0.587 * Double(bytes[p + 1]) + 0.299 * Double(bytes[p + 2])
+    }
     var cells = [Double](repeating: 0, count: Self.columns * Self.rows)
     for row in 0..<Self.rows {
       for column in 0..<Self.columns {
         // a 3 × 3 sample at the cell's centre
         let cx = (column * width + width / 2) / Self.columns
         let cy = (row * height + height / 2) / Self.rows
-        var sum = 0
+        var sum = 0.0
         for dy in -1...1 {
           for dx in -1...1 {
-            let x = min(max(cx + dx, 0), width - 1)
-            let y = min(max(cy + dy, 0), height - 1)
-            sum += Int(bytes[y * stride + x])
+            sum += luma(min(max(cx + dx, 0), width - 1), min(max(cy + dy, 0), height - 1))
           }
         }
-        cells[row * Self.columns + column] = Double(sum) / 9
+        cells[row * Self.columns + column] = sum / 9
       }
     }
     self.cells = cells
@@ -181,7 +194,8 @@ final class CaptureController: NSObject, AVCaptureVideoDataOutputSampleBufferDel
     if session.canAddInput(input) { session.addInput(input) }
     videoOutput.alwaysDiscardsLateVideoFrames = true
     videoOutput.videoSettings = [
-      kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_420YpCbCr8BiPlanarFullRange,
+      // MediaPipe's MPImage(sampleBuffer:) only takes 32-bit BGRA; YUV frames fail every detect
+      kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
     ]
     videoOutput.setSampleBufferDelegate(self, queue: queue)
     if session.canAddOutput(videoOutput) { session.addOutput(videoOutput) }
@@ -209,11 +223,16 @@ final class CaptureController: NSObject, AVCaptureVideoDataOutputSampleBufferDel
           let pixels = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
     lastFrameAt = now
     let stamp = Int(CMTimeGetSeconds(CMSampleBufferGetPresentationTimeStamp(sampleBuffer)) * 1000)
-    guard let image = try? MPImage(sampleBuffer: sampleBuffer, orientation: .up),
-          let result = try? landmarker.detect(videoFrame: image, timestampInMilliseconds: stamp)
-    else { return }
-    emit(result, width: CVPixelBufferGetWidth(pixels), height: CVPixelBufferGetHeight(pixels),
-         luma: LumaGrid(pixelBuffer: pixels), mirrored: true)
+    let (width, height) = (CVPixelBufferGetWidth(pixels), CVPixelBufferGetHeight(pixels))
+    do {
+      let image = try MPImage(sampleBuffer: sampleBuffer, orientation: .up)
+      let result = try landmarker.detect(videoFrame: image, timestampInMilliseconds: stamp)
+      emit(result, width: width, height: height, luma: LumaGrid(pixelBuffer: pixels), mirrored: true)
+    } catch {
+      // still a frame (no poses), so the screen can say what went wrong instead of freezing
+      onFrame?(["poses": [[[Double]]](), "width": width, "height": height, "mirrored": true,
+                "error": String(describing: error)])
+    }
   }
 
   // MARK: frames out

@@ -121,6 +121,7 @@ export function CaptureLab({ onClose }: { onClose: () => void }) {
             `phase ${state.phase}${state.verdict ? `  (${state.verdict.reason}/${state.verdict.check})` : ''}`,
           ].join('\n')}
         </AppText>
+        {frame?.error ? <AppText variant="caption" color="danger">{`native: ${frame.error}`}</AppText> : null}
         {error ? <AppText variant="caption" color="danger">{error}</AppText> : null}
         <View style={[styles.row, { gap: spacing.sm }]}>
           {VIEWS.map((v) => (
