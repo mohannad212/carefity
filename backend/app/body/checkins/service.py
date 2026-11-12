@@ -17,8 +17,8 @@ HOW IT WORKS (`put_photo`, synchronous, prd/07 §4.3)
    no metadata at all (B8, PR-2), at a 2,048 px long edge.
 4. **The models** (the inference service, `analyzer.py`): poses, faces, the moderation score.
    Unavailable → `503`, nothing stored.
-5. **The pose check** (`pose.judge`, prd/07 §4.2's limits loosened by 1.2): no person or more
-   than one → `422 PHOTO_REJECTED`; every other failed check is stored as a warning.
+5. **The pose check** (`pose.judge`, prd/07 §4.2's limits loosened by 1.2): any failure →
+   `422 PHOTO_REJECTED`, with every failed check in `details.checks`.
 6. **Moderation** (`moderation.py`) → `422 PHOTO_REJECTED, reason: nudity`.
 7. **The blur** (`redact.py`): the head region always, the face boxes on front and side.
 8. **The 512 px thumbnail,** from the blurred image.
@@ -220,10 +220,11 @@ def put_photo(
     t = settings.pose_server_tolerance
     judgement = pose.judge(image, analysis.poses, view, client_meta, t)
     if (verdict := judgement.rejected) is not None:
-        reject = {"reason": verdict.reason, "check": verdict.check, "view": view}
+        reject = {"reason": verdict.reason, "check": verdict.check,
+                  "checks": list(judgement.checks), "view": view}  # fmt: skip
         raise ApiError("PHOTO_REJECTED", details=reject)
     if decision.rejected:
-        reject = {"reason": "nudity", "check": "clothing", "view": view}
+        reject = {"reason": "nudity", "check": "clothing", "checks": ["clothing"], "view": view}
         raise ApiError("PHOTO_REJECTED", details=reject)
     person = analysis.poses[0]
     blurred = redact.blur(image, redact.regions(person, analysis.faces, view, image.size))
@@ -239,7 +240,6 @@ def put_photo(
             "landmarks": [[round(p.x, 4), round(p.y, 4), round(p.visibility, 3)]
                           for p in person],  # fmt: skip
             "tolerance": t,
-            "warnings": list(judgement.warnings),
             "moderation": {"score": round(decision.score, 4), "threshold": decision.threshold},
             "models": analysis.models,
         },
@@ -359,7 +359,6 @@ def _out(conn: Connection, user_id: uuid.UUID, rows: list[Any], full: bool = Fal
             "height": p.height,
             "face_redacted": p.face_redacted,
             "landmarks": server.get("landmarks"),
-            "warnings": [{"check": c} for c in server.get("warnings", [])],
             "created_at": p.created_at,
         }
     return [

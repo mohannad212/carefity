@@ -10,9 +10,9 @@ check to lean on. Pure functions over landmarks and pixels.
 
 HOW IT WORKS
 ------------
-`judge()` is what a check-in upload runs (prd/07 §4.2). Only no person or more than one person
-rejects; every other failed check is advice, returned in the table's order as `warnings`, and
-the photo is kept. No rule asks which way the person faces: the upload's slot names the view.
+`judge()` is what a check-in upload runs (prd/07 §4.2). Any failed check rejects the photo, and
+every failed check is returned (in the table's order) so the app can list all the fixes for one
+retake. No rule asks which way the person faces: the upload's slot names the view.
 That rule was dropped because MediaPipe can't judge it reliably (in a true profile it guesses
 the far shoulder; from behind it often still reports the nose), so correct side and back
 photos were refused.
@@ -229,41 +229,48 @@ def check(
 
 # ---- check-in uploads (prd/07 §4.2, B5 amended 2026-11-13) ------------------------------------
 
+# PHOTO_REJECTED's reason for each check (prd/02 §3.2)
+REASONS = {"one_person": "no_person", "light": "too_dark", "backlit": "too_dark",
+           "phone_upright": "too_tilted"}  # fmt: skip
+
 
 @dataclass(frozen=True)
 class Judgement:
-    rejected: Verdict | None  # no person or more than one: nothing is stored
-    warnings: tuple[str, ...]  # failed advice checks, in prd/07 §4.2's order
+    rejected: Verdict | None  # the first failure (None: the photo is stored)
+    checks: tuple[str, ...]  # every failed check, in prd/07 §4.2's order
 
 
 def judge(
     image: Image.Image, poses: Sequence[Pose], view: View, capture: Mapping[str, Any], t: float
 ) -> Judgement:
-    """A check-in photo's verdict: a rejection, or the advice for a photo that is kept."""
+    """A check-in photo's verdict: None when it passes, else the first failure and all of them."""
     if not poses:
-        return Judgement(Verdict("no_person", "one_person"), ())
+        return Judgement(Verdict("no_person", "one_person"), ("one_person",))
     if len(poses) > 1:
-        return Judgement(Verdict("multiple_people", "one_person"), ())
+        return Judgement(Verdict("multiple_people", "one_person"), ("one_person",))
     pose = poses[0]
     frame = Frame(*image.size)
-    warnings: list[str] = []
+    failed: list[str] = []
     if not _whole_body(pose, view, t):
-        warnings.append("whole_body")
+        failed.append("whole_body")
     if hint := _distance(pose, t):
-        warnings.append(hint)
+        failed.append(hint)
     if view in ("front", "back"):
-        warnings.extend(_front_advice(frame, pose, t))
+        failed.extend(_front_failures(frame, pose, t))
     person, background = light(image, pose)
     if not LIGHT[0] / t <= person <= min(LIGHT[1] * t, 255.0):
-        warnings.append("light")
+        failed.append("light")
     if background - person > BACKLIGHT * t:
-        warnings.append("backlit")
+        failed.append("backlit")
     if _tilted(capture, t):
-        warnings.append("phone_upright")
-    return Judgement(None, tuple(warnings))
+        failed.append("phone_upright")
+    if not failed:
+        return Judgement(None, ())
+    first = failed[0]
+    return Judgement(Verdict(REASONS.get(first, "pose_invalid"), first), tuple(failed))
 
 
-def _front_advice(frame: Frame, pose: Pose, t: float) -> list[str]:
+def _front_failures(frame: Frame, pose: Pose, t: float) -> list[str]:
     """Every front-pose rule that fails (`_front_rules` stops at the first)."""
     out: list[str] = []
     (lx, ly), (rx, ry) = frame.px(pose[L_SH]), frame.px(pose[R_SH])

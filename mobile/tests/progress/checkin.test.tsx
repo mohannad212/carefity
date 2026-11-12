@@ -1,6 +1,6 @@
 // The check-in flow (prd/07 §4.1–§4.2, B5 amended 2026-11-13): consent, then front, side and
-// back from the camera or the library, with the server's verdict. A rejection asks for another
-// photo; a photo kept with advice shows its first warning with Retake or Keep.
+// back from the camera or the library, with the server's verdict. A photo that fails any check
+// isn't stored: every fix is listed, then Retake or Choose another.
 import '@/i18n';
 
 import React from 'react';
@@ -8,7 +8,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { CheckinScreen } from '@/features/progress/checkin/CheckinScreen';
-import { captureMeta, firstWarning } from '@/features/progress/checkin/service';
+import { captureMeta } from '@/features/progress/checkin/service';
 import { ThemeProvider } from '@/theme';
 
 const mockState = { granted: true as boolean | undefined };
@@ -47,9 +47,8 @@ jest.mock('@/features/progress/checkin/service', () => {
   };
 });
 
-const photo = (view: string, warnings: string[] = []) => ({
-  ok: true, checkin: { id: 'c1', photos: {} }, photo: { view, warnings: warnings.map((check) => ({ check })) },
-});
+const ok = { ok: true, checkin: { id: 'c1', photos: {} } };
+const rejected = (reason: string, ...checks: string[]) => ({ ok: false, rejection: { reason, checks } });
 const goBack = jest.fn();
 
 async function show() {
@@ -85,34 +84,30 @@ test('the consent screen comes first, with the current document version', async 
   expect(mockCalls).toEqual(['consent body_photos_store true photos-2026-11']);
 });
 
-test('front, side and back: clean, kept with advice, rejected then replaced', async () => {
-  mockUploads.push(
-    photo('front'),
-    photo('side', ['arms_away', 'light']),
-    { ok: false, rejection: { reason: 'multiple_people', check: 'one_person' } },
-    photo('back'),
-  );
+test('front, side and back, with a rejected photo fixed by a retake', async () => {
+  mockUploads.push(ok, rejected('pose_invalid', 'step_closer', 'arms_away', 'backlit'), ok, ok);
   await show();
   expect(screen.getByText('Front photo')).toBeTruthy();
   await press('Take photo');
-  expect(screen.getByText('Side photo')).toBeTruthy(); // a clean front moves straight on
+  expect(screen.getByText('Side photo')).toBeTruthy(); // a passing photo moves straight on
 
   await press('Choose from library');
-  expect(screen.getByText('Arms slightly away from your sides')).toBeTruthy(); // the first warning
-  await press('Keep this photo');
+  expect(screen.getByText(/can't be used yet/)).toBeTruthy();
+  for (const fix of ['Stand a little closer to the camera', 'Arms slightly away from your sides',
+    'Avoid standing in front of a window']) {
+    expect(screen.getByText(`•  ${fix}`)).toBeTruthy(); // every fix, not just the first
+  }
+  expect(screen.queryByLabelText(/Keep/)).toBeNull(); // a failed photo can't be kept
+  await press('Retake photo');
   expect(screen.getByText('Back photo')).toBeTruthy();
 
   await press('Take photo');
-  expect(screen.getByText(/only you are in the photo/)).toBeTruthy();
-  await press('Choose another photo');
-  await press('Take photo');
-
   expect(screen.getByText('Check-in saved')).toBeTruthy();
   expect(mockCalls).toEqual([
     'create',
     'upload c1 front camera',
     'upload c1 side library',
-    'upload c1 back camera',
+    'upload c1 side camera',
     'upload c1 back camera',
     'complete c1',
   ]);
@@ -120,19 +115,19 @@ test('front, side and back: clean, kept with advice, rejected then replaced', as
   expect(goBack).toHaveBeenCalled();
 });
 
-test('a warned photo can be retaken', async () => {
-  mockUploads.push(photo('front', ['whole_body']), photo('front'));
+test('after a rejection the tips can be read again, or another photo chosen', async () => {
+  mockUploads.push(rejected('no_person', 'one_person'), rejected('too_dark', 'light'), ok);
   await show();
   await press('Take photo');
-  expect(screen.getByText('Your whole body should be in the photo, head to feet')).toBeTruthy();
-  await press('Retake');
+  expect(screen.getByText('•  Make sure exactly one person, you, is in the photo')).toBeTruthy();
+  await press('See the tips again');
   expect(screen.getByText('Front photo')).toBeTruthy();
   await press('Take photo');
+  expect(screen.getByText(/too dark or too bright/)).toBeTruthy();
+  await press('Choose another from library');
   expect(screen.getByText('Side photo')).toBeTruthy();
 });
 
-test('the photo carries its source and no tilt; the first warning is the one shown', () => {
+test('the photo carries its source and no tilt', () => {
   expect(JSON.parse(captureMeta('library'))).toEqual({ source: 'library' });
-  expect(firstWarning({ warnings: [{ check: 'light' }, { check: 'backlit' }] } as never)).toBe('light');
-  expect(firstWarning({ warnings: [] } as never)).toBeNull();
 });

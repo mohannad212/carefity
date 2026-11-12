@@ -1,8 +1,8 @@
 """The check-in upload's verdict, `pose.judge` (prd/07 §4.2, B5 amended 2026-11-13).
 
-Only no person or more than one person rejects; every other failed check is advice on a photo
-that is kept. No rule asks which way the person faces: the two that did refused correct side and
-back photos on a real iPhone 12, and the frames that tripped them are pinned here as passing.
+Any failed check rejects, and every failed check is listed so one retake can fix them all. No
+rule asks which way the person faces: the two that did refused correct side and back photos on a
+real iPhone 12, and the frames that tripped them are pinned here as passing.
 """
 
 from __future__ import annotations
@@ -33,11 +33,11 @@ def test_the_guided_poses_pass_cleanly(view: str) -> None:
     assert pose.judge(grey(), [standing_pose(view)], view, {}, T) == pose.Judgement(None, ())
 
 
-def test_no_person_and_two_people_are_the_only_pose_rejections() -> None:
+def test_no_person_and_two_people_are_rejected() -> None:
     none = pose.judge(grey(), [], "front", {}, T)
     two = pose.judge(grey(), [standing_pose("front")] * 2, "front", {}, T)
-    assert none.rejected == pose.Verdict("no_person", "one_person")
-    assert two.rejected == pose.Verdict("multiple_people", "one_person")
+    assert none == pose.Judgement(pose.Verdict("no_person", "one_person"), ("one_person",))
+    assert two == pose.Judgement(pose.Verdict("multiple_people", "one_person"), ("one_person",))
 
 
 @pytest.mark.parametrize("check", ["turn_to_side", "arms_forward"])
@@ -58,18 +58,30 @@ def test_every_failed_check_is_listed_in_the_specs_order() -> None:
     f = standing_pose("front")
     off = moved(tall(f, 0.30, 0.50), l_wrist=(f[11].x, f[15].y), r_wrist=(f[12].x, f[16].y))
     got = pose.judge(grey(20), [off], "front", {"roll_deg": -9.0}, T)
-    assert got.rejected is None
-    assert got.warnings == ("step_closer", "arms_away", "light", "phone_upright")
+    assert got.rejected == pose.Verdict("pose_invalid", "step_closer")  # the first one
+    assert got.checks == ("step_closer", "arms_away", "light", "phone_upright")
 
 
-def test_tilt_is_advice_only_when_the_photo_carries_it() -> None:
+@pytest.mark.parametrize(
+    ("capture", "level", "reason", "check"),
+    [
+        ({"pitch_deg": 9.0}, 128, "too_tilted", "phone_upright"),
+        ({}, 20, "too_dark", "light"),
+    ],
+)
+def test_each_failure_has_its_rejection_reason(capture, level, reason, check) -> None:  # type: ignore[no-untyped-def]
+    got = pose.judge(grey(level), [standing_pose("front")], "front", capture, T)
+    assert got.rejected == pose.Verdict(reason, check) and got.checks == (check,)
+
+
+def test_tilt_is_judged_only_when_the_photo_carries_it() -> None:
     f = [standing_pose("front")]
-    assert pose.judge(grey(), f, "front", {}, T).warnings == ()  # camera app or library
-    assert pose.judge(grey(), f, "front", {"pitch_deg": 3.5}, T).warnings == ()  # within ±3.6°
-    assert pose.judge(grey(), f, "front", {"pitch_deg": 9.0}, T).warnings == ("phone_upright",)
+    assert pose.judge(grey(), f, "front", {}, T).rejected is None  # camera app or library
+    assert pose.judge(grey(), f, "front", {"pitch_deg": 3.5}, T).rejected is None  # within ±3.6°
+    assert pose.judge(grey(), f, "front", {"pitch_deg": 9.0}, T).checks == ("phone_upright",)
 
 
-def test_a_cut_off_body_is_advice() -> None:
+def test_a_cut_off_body_is_rejected() -> None:
     f = standing_pose("front")
     got = pose.judge(grey(), [seen(f, 0.1, 27, 28)], "front", {}, T)
-    assert got.rejected is None and got.warnings[0] == "whole_body"
+    assert got.rejected == pose.Verdict("pose_invalid", "whole_body")

@@ -1,7 +1,7 @@
 // Check-in photos (prd/07 §4.1–§4.2, B5 amended 2026-11-13; prd/02 §5.12). The user adds each
-// view with the system camera or from the library; the server is the only checker. It rejects
-// a photo only for no person, more than one person or nudity, and returns every other failed
-// check as `warnings` on the stored photo, which the screen offers to retake or keep.
+// view with the system camera or from the library; the server is the only checker. A photo that
+// fails any check is not stored, and the rejection lists every failed check so the screen can
+// show all the fixes before a retake.
 import { File } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
@@ -13,15 +13,14 @@ import { newId } from '@/api/ids';
 import { localInstant, timeZone } from '@/format/dates';
 
 export type Checkin = Schemas['Checkin'];
-export type CheckinPhoto = Schemas['CheckinPhoto'];
 export type View = 'front' | 'side' | 'back';
 export type Source = 'camera' | 'library';
 export type Picked = { uri: string; source: Source };
 
 export const VIEWS: readonly View[] = ['front', 'side', 'back'];
 
-/** `PHOTO_REJECTED`: nothing was stored, and `check` names the hint (prd/02 §3.2). */
-export type Rejection = { reason: string; check: string };
+/** `PHOTO_REJECTED`: nothing was stored; `checks` lists every fix, in prd/07 §4.2's order. */
+export type Rejection = { reason: string; checks: string[] };
 
 export function createCheckin(client: ApiClient = api, now: Date = new Date()): Promise<Checkin> {
   return client.request<Checkin>('POST', '/v1/checkins', {
@@ -35,7 +34,7 @@ export function captureMeta(source: Source): string {
   return JSON.stringify({ source });
 }
 
-export type UploadResult = { ok: true; checkin: Checkin; photo: CheckinPhoto } | { ok: false; rejection: Rejection };
+export type UploadResult = { ok: true; checkin: Checkin } | { ok: false; rejection: Rejection };
 
 export async function uploadPhoto(
   checkinId: string, view: View, picked: Picked, client: ApiClient = api,
@@ -48,13 +47,13 @@ export async function uploadPhoto(
     const checkin = await client.request<Checkin>('PUT', `/v1/checkins/${checkinId}/photos/${view}`, {
       body: form, timeoutMs: 30_000,
     });
-    const photo = checkin.photos[view];
-    if (!photo) throw new Error(`the server returned no ${view} photo`);
-    return { ok: true, checkin, photo };
+    if (!checkin.photos[view]) throw new Error(`the server returned no ${view} photo`);
+    return { ok: true, checkin };
   } catch (error) {
     if (error instanceof ApiError && error.code === 'PHOTO_REJECTED') {
-      const d = error.details as Partial<Rejection>;
-      return { ok: false, rejection: { reason: d.reason ?? 'no_person', check: d.check ?? 'one_person' } };
+      const d = error.details as { reason?: string; check?: string; checks?: string[] };
+      const checks = d.checks?.length ? d.checks : [d.check ?? 'one_person'];
+      return { ok: false, rejection: { reason: d.reason ?? 'no_person', checks } };
     }
     throw error;
   }
@@ -80,11 +79,6 @@ export function nextDue(lastLocalDate: string, days: number = CHECKIN_EVERY_DAYS
 
 export function completeCheckin(checkinId: string, client: ApiClient = api): Promise<Checkin> {
   return client.request<Checkin>('POST', `/v1/checkins/${checkinId}/complete`, { maxAttempts: 2 });
-}
-
-/** The first warning, which the screen shows; the server lists them in §4.2's order. */
-export function firstWarning(photo: CheckinPhoto): string | null {
-  return photo.warnings[0]?.check ?? null;
 }
 
 /** The server stores a 2048 px long edge (prd/07 §4.3) and accepts JPEG only. */

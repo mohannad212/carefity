@@ -48,10 +48,6 @@ class CheckinCreate(BaseModel):
         return value
 
 
-class PhotoWarning(BaseModel):
-    check: str  # a prd/07 §4.2 advice check, e.g. "whole_body", "light"
-
-
 class CheckinPhoto(BaseModel):
     id: uuid.UUID
     view: ViewName
@@ -61,7 +57,6 @@ class CheckinPhoto(BaseModel):
     height: int
     face_redacted: bool
     landmarks: list[list[float]] | None  # the server's, normalised: the ghost overlay
-    warnings: list[PhotoWarning]  # advice the photo was kept with (prd/07 §4.2); [] when clean
     created_at: datetime
 
 

@@ -1,8 +1,8 @@
 // A new check-in (prd/07 §4.1–§4.2, B5 amended 2026-11-13; prd/08 §4.4): consent the first
 // time, then for front, side and back an instruction screen, Take photo or Choose from library,
-// and the server's verdict. A rejection (no person, more than one, nudity) asks for another
-// photo; a photo kept with advice shows the first warning with Retake or Keep. The slot names
-// the view, so nothing here guesses which way the person faces.
+// and the server's verdict. A photo that fails any check isn't stored: the screen lists every
+// adjustment to make, then Retake or Choose another. The slot names the view, so nothing here
+// guesses which way the person faces.
 import React, { useState } from 'react';
 import { Image, ScrollView, View as RNView } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
@@ -17,7 +17,7 @@ import { useTheme } from '@/theme';
 
 import {
   CameraRefused, type Checkin, type Picked, type Rejection, type Source, VIEWS, checkinKeys, completeCheckin,
-  createCheckin, firstWarning, pickPhoto, uploadPhoto,
+  createCheckin, pickPhoto, uploadPhoto,
 } from './service';
 
 const CONSENT = 'body_photos_store';
@@ -26,7 +26,6 @@ type Step =
   | { kind: 'guide' }
   | { kind: 'uploading'; picked: Picked }
   | { kind: 'rejected'; picked: Picked; rejection: Rejection }
-  | { kind: 'warned'; picked: Picked; warning: string }
   | { kind: 'done' };
 
 export function CheckinScreen({ navigation }: AppScreenProps<'Checkin'>) {
@@ -92,9 +91,7 @@ export function CheckinScreen({ navigation }: AppScreenProps<'Checkin'>) {
         return;
       }
       setCheckin(result.checkin);
-      const warning = firstWarning(result.photo);
-      if (warning) setStep({ kind: 'warned', picked, warning });
-      else await next(result.checkin.id);
+      await next(result.checkin.id);
     } catch (e) {
       setStep({ kind: 'guide' });
       fail(e);
@@ -140,11 +137,10 @@ export function CheckinScreen({ navigation }: AppScreenProps<'Checkin'>) {
   }
 
   if (step.kind !== 'guide') {
-    const title = step.kind === 'uploading'
-      ? t('checkin.checking')
-      : step.kind === 'rejected'
-        ? t(`checkin.hint.${step.rejection.check}`, { defaultValue: t('checkin.hint.one_person') })
-        : t(`checkin.hint.${step.warning}`, { defaultValue: t('checkin.hint.generic') });
+    const rejected = step.kind === 'rejected';
+    const fixes = rejected
+      ? step.rejection.checks.map((c) => t(`checkin.hint.${c}`, { defaultValue: t('checkin.hint.generic') }))
+      : [];
     return (
       <Screen>
         <ScrollView contentContainerStyle={{ gap: spacing.lg, paddingVertical: spacing.lg }}>
@@ -155,22 +151,20 @@ export function CheckinScreen({ navigation }: AppScreenProps<'Checkin'>) {
             resizeMode="contain"
             accessibilityLabel={t(`checkin.view.${view}`)}
           />
-          <AppText
-            variant="headline"
-            color={step.kind === 'rejected' ? 'danger' : step.kind === 'warned' ? 'warning' : 'onSurface'}
-            accessibilityRole="alert"
-          >
-            {title}
+          <AppText variant="headline" color={rejected ? 'danger' : 'onSurface'} accessibilityRole="alert">
+            {rejected ? t('checkin.rejectedTitle') : t('checkin.checking')}
           </AppText>
-          {step.kind === 'warned' ? <AppText variant="body" color="onSurfaceMuted">{t('checkin.warnedBody')}</AppText> : null}
-          {errorText}
-          {step.kind === 'rejected' ? (
-            <Button label={t('checkin.chooseAnother')} block onPress={() => setStep({ kind: 'guide' })} />
+          {rejected ? (
+            <RNView style={{ gap: spacing.xs }}>
+              {fixes.map((fix) => <AppText key={fix} variant="body">{`•  ${fix}`}</AppText>)}
+            </RNView>
           ) : null}
-          {step.kind === 'warned' ? (
+          {errorText}
+          {rejected ? (
             <RNView style={{ gap: spacing.sm }}>
-              <Button label={t('checkin.retake')} block onPress={() => setStep({ kind: 'guide' })} />
-              <Button label={t('checkin.keep')} variant="secondary" busy={busy} block onPress={() => void next()} />
+              <Button label={t('checkin.retake')} block onPress={() => void add('camera')} />
+              <Button label={t('checkin.chooseAnother')} variant="secondary" block onPress={() => void add('library')} />
+              <Button label={t('checkin.backToTips')} variant="ghost" block onPress={() => setStep({ kind: 'guide' })} />
             </RNView>
           ) : null}
         </ScrollView>

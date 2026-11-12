@@ -904,12 +904,10 @@
     "chooseLibrary": "Choose from library",
     "cancel": "Cancel",
     "checking": "Checking your photo…",
-    "chooseAnother": "Choose another photo",
-    "retake": "Retake",
-    "keep": "Keep this photo",
-    "warnedBody": "It's saved. Retake it if you can, or keep it: your call.",
+    "chooseAnother": "Choose another from library",
+    "retake": "Retake photo",
     "hint": {
-      "one_person": "We couldn't find exactly one person. Make sure only you are in the photo.",
+      "one_person": "Make sure exactly one person, you, is in the photo",
       "clothing": "This photo can't be used. Please wear fitted sportswear.",
       "whole_body": "Your whole body should be in the photo, head to feet",
       "step_closer": "Stand a little closer to the camera",
@@ -931,6 +929,8 @@
       "camera": "Camera access is off. Allow it in Settings, or choose a photo from your library.",
       "server": "Something went wrong ({{code}}). Please try again.",
       "generic": "Something went wrong. Please try again."
-    }
+    },
+    "rejectedTitle": "This photo can't be used yet. Before you retake it:",
+    "backToTips": "See the tips again"
   }
 }
