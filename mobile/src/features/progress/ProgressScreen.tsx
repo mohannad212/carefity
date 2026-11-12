@@ -14,6 +14,7 @@ import type { TabScreenProps } from '@/navigation/types';
 import { useTheme } from '@/theme';
 
 import { VIEWS, checkinKeys, latestCheckin, nextDue } from './checkin/service';
+import { WeightCard } from './weight/WeightCard';
 
 export function ProgressScreen({ navigation }: TabScreenProps<'Progress'>) {
   const { t } = useTranslation();
@@ -30,6 +31,8 @@ export function ProgressScreen({ navigation }: TabScreenProps<'Progress'>) {
     <Screen>
       <ScrollView contentContainerStyle={{ gap: spacing.lg, paddingVertical: spacing.lg }}>
         <AppText variant="title" accessibilityRole="header">{t('soon.progress.title')}</AppText>
+
+        <WeightCard />
 
         {last ? (
           <View style={{ gap: spacing.md, padding: spacing.lg, borderRadius: radii.md, backgroundColor: colors.surface }}>

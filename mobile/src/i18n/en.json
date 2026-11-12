@@ -932,5 +932,25 @@
     },
     "rejectedTitle": "This photo can't be used yet. Before you retake it:",
     "backToTips": "See the tips again"
+  },
+  "weight": {
+    "title": "Weight",
+    "kg": "kg",
+    "lb": "lb",
+    "empty": "No weigh-ins yet. Add one to start your trend.",
+    "latest": "Latest: {{value}} {{unit}}",
+    "chartLabel": "Weight chart: {{count}} weigh-in days and the trend line",
+    "rateSoon": "Your weekly rate shows after a week of weigh-ins.",
+    "rateDown": "Trend: −{{value}} {{unit}}/week",
+    "rateUp": "Trend: +{{value}} {{unit}}/week",
+    "rateFlat": "Trend: steady",
+    "trendNote": "Daily weight changes with water and food; the trend is what counts.",
+    "add": "Add weight",
+    "howTo": "How to weigh yourself",
+    "guidance": "Same time, ideally in the morning after the bathroom, before eating.",
+    "field": "Weight ({{unit}})",
+    "save": "Save",
+    "range": "Enter a weight between {{min}} and {{max}} {{unit}}.",
+    "saveFailed": "Couldn't save. Check your connection and try again."
   }
 }
