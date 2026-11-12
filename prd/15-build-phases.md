@@ -242,7 +242,7 @@ planning figures, not promises.
 - **Work:**
   - the weight trend (with shared test vectors);
   - the InBody pipeline and its evaluation;
-  - the `body-capture` module;
+  - the check-in photo flow: instructions, camera or library, the server's verdict (`07 §4.2`);
   - the server check-in pipeline (pose, moderation, blurring, EXIF);
   - the vault and comparison;
   - the Progress tab.
