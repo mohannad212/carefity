@@ -844,5 +844,86 @@
     "retake": "Retake",
     "useAnyway": "Use anyway",
     "noCheck": "We'll check this photo after it's uploaded."
+  },
+  "progress": {
+    "checkinIntro": "Check-ins are three photos (front, side and back) you compare over time. Every 4 weeks works well.",
+    "newCheckin": "New check-in"
+  },
+  "checkin": {
+    "consent": {
+      "title": "Your check-in photos",
+      "body": "Your photos are stored privately, your face is always blurred, and no one at Carefity looks at them. You can delete them, or withdraw this consent, at any time in Settings → Privacy.",
+      "agree": "I agree"
+    },
+    "progress": "{{n}} of 3 · {{view}}",
+    "view": {
+      "front": "Front",
+      "side": "Side",
+      "back": "Back"
+    },
+    "guide": {
+      "front": {
+        "title": "Front photo",
+        "tips": [
+          "Face the camera, standing straight",
+          "Arms slightly away from your sides",
+          "Feet about hip-width apart"
+        ]
+      },
+      "side": {
+        "title": "Side photo",
+        "tips": [
+          "Turn so your side faces the camera (a full profile)",
+          "Arms relaxed by your sides"
+        ]
+      },
+      "back": {
+        "title": "Back photo",
+        "tips": [
+          "Turn your back to the camera",
+          "Arms slightly away from your sides",
+          "Feet about hip-width apart"
+        ]
+      },
+      "common": [
+        "Fitted sportswear, no nudity",
+        "Phone upright at about hip height, 2–3 m away: on a shelf, propped up, or held by someone",
+        "Your whole body in the photo, head to feet",
+        "Light from the front, a plain background, not in front of a window"
+      ]
+    },
+    "consistency": "Same place, time of day and clothes as last time: that's what makes photos easy to compare.",
+    "takePhoto": "Take photo",
+    "chooseLibrary": "Choose from library",
+    "cancel": "Cancel",
+    "checking": "Checking your photo…",
+    "chooseAnother": "Choose another photo",
+    "retake": "Retake",
+    "keep": "Keep this photo",
+    "warnedBody": "It's saved. Retake it if you can, or keep it: your call.",
+    "hint": {
+      "one_person": "We couldn't find exactly one person. Make sure only you are in the photo.",
+      "clothing": "This photo can't be used. Please wear fitted sportswear.",
+      "whole_body": "Your whole body should be in the photo, head to feet",
+      "step_closer": "Stand a little closer to the camera",
+      "step_back": "Stand a little further from the camera",
+      "shoulders_level": "Stand straight, shoulders level",
+      "arms_away": "Arms slightly away from your sides",
+      "feet_hip_width": "Feet about hip-width apart",
+      "light": "Face the light: the photo is too dark or too bright",
+      "backlit": "Avoid standing in front of a window",
+      "phone_upright": "Keep the phone upright",
+      "generic": "This photo could be better"
+    },
+    "done": {
+      "title": "Check-in saved",
+      "body": "All three photos are in. Compare them with your next check-in.",
+      "close": "Done"
+    },
+    "error": {
+      "camera": "Camera access is off. Allow it in Settings, or choose a photo from your library.",
+      "server": "Something went wrong ({{code}}). Please try again.",
+      "generic": "Something went wrong. Please try again."
+    }
   }
 }

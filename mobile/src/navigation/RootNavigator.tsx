@@ -33,6 +33,7 @@ import { BarcodeScreen } from '@/features/log/BarcodeScreen';
 import { CameraScreen } from '@/features/log/CameraScreen';
 import { FoodSearchScreen } from '@/features/log/FoodSearchScreen';
 import { MealEditorScreen, ReviewScreen } from '@/features/log/ReviewScreen';
+import { CheckinScreen } from '@/features/progress/checkin/CheckinScreen';
 import { DeleteAccountScreen } from '@/features/settings/DeleteAccountScreen';
 import { MemoryScreen } from '@/features/settings/MemoryScreen';
 import { PrivacyScreen } from '@/features/settings/PrivacyScreen';
@@ -150,6 +151,7 @@ function AppStack() {
       <App.Screen name="TrainingProfile" component={ProfileScreen} options={pushed} />
       <App.Screen name="Workout" component={WorkoutScreen} options={(props) => ({ ...modalWithClose(props), gestureEnabled: false })} />
       <App.Screen name="Privacy" component={PrivacyScreen} options={pushed} />
+      <App.Screen name="Checkin" component={CheckinScreen} options={modalWithClose} />
       <App.Screen name="DeleteAccount" component={DeleteAccountScreen} options={pushed} />
       <App.Screen name="CoachProposal" component={ProposalScreen} options={modalWithClose} />
       <App.Screen name="CoachMemory" component={MemoryScreen} options={pushed} />
