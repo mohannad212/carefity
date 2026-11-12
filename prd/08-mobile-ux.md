@@ -181,9 +181,8 @@ confirm". It's never saved without the user confirming it.
 
 The flow from `07 §4.1`: for each view an instruction screen (`CheckinGuide`), then **Take
 photo** or **Choose from library** (`expo-image-picker`). Each photo uploads as soon as it's
-added, while the user moves on to the next view. A rejected photo shows that reason's hint and
-**Choose another**; a photo stored with warnings shows the first one with **Retake** or
-**Keep** (`07 §4.2`).
+added, while the user moves on to the next view. A rejected photo lists every adjustment to
+make, with **Retake** or **Choose another** (`07 §4.2`).
 
 ### 4.5 Starting the trial and buying
 

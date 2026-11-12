@@ -181,7 +181,7 @@ value. It replaces the rest.
 | `PLAN_NOT_ACTIVATABLE` | 409 | Not a draft, and not superseded within the last 7 days | |
 | `UNDO_NOT_AVAILABLE` | 409 | A weekly review's changes can't be undone: `details.reason` `nothing_to_undo` (none, or already undone) \| `expired` (after 7 days) (M5 S8) | Hide the undo |
 | `PLAN_VALIDATION_FAILED` | 422 | The rules engine rejected a change. `details.violations[]` | Show what can't be done and why |
-| `PHOTO_REJECTED` | 422 | `details.reason`: `nudity` \| `no_person` \| `multiple_people`. **Nothing is stored.** Other failed checks don't reject: they come back as the photo's `warnings` (§5.12) | "Choose another" with the reason's hint |
+| `PHOTO_REJECTED` | 422 | `details.reason`: `nudity` \| `no_person` \| `multiple_people` \| `pose_invalid` \| `too_dark` \| `too_tilted`; `details.checks` lists every failed check (`07 §4.2`). **Nothing is stored.** | Every adjustment, then Retake |
 | `CHECKIN_INCOMPLETE` | 409 | `details.missing_views` | Ask for the missing photos |
 | `CHECKIN_NOT_CAPTURING` | 409 | The check-in is complete (or rejected); photos can't be added | Start a new check-in |
 | `INBODY_ALREADY_CONFIRMED` | 409 | `PATCH /inbody/{id}` on a confirmed reading (M7 S2) | Offer to delete and upload again |
@@ -884,11 +884,9 @@ CONSENT_REQUIRED`.
    - make a 512 px thumbnail;
    - save to private storage, then insert the `body.photo` row.
 
-   A photo with no person, more than one person, or nudity returns `422 PHOTO_REJECTED`
-   (`details.reason`, plus `details.check` naming the rule for the hint), and **nothing is
-   stored** (`01 §8.3`). Every other failed check is advice: the photo is stored, and the
-   returned photo carries `warnings: [{check}]` in the `07 §4.2` order (empty when all pass).
-   `capture_meta` carries `source` (`camera` | `library`). If the models can't
+   A photo that fails any `07 §4.2` check returns `422 PHOTO_REJECTED` (`details.reason` and
+   `details.check` for the first failure, `details.checks` listing every one), and **nothing
+   is stored** (`01 §8.3`). `capture_meta` carries `source` (`camera` | `library`). If the models can't
    answer (the inference service is down, or there's no moderation score), it's `503
    SERVICE_UNAVAILABLE` with `Retry-After: 60`, and nothing is stored either (`07 §4.4`).
    Uploading a view again replaces it; the old files go through the cleanup trigger.
