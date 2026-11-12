@@ -2,8 +2,9 @@
 // view with the system camera or from the library; the server is the only checker. It rejects
 // a photo only for no person, more than one person or nudity, and returns every other failed
 // check as `warnings` on the stored photo, which the screen offers to retake or keep.
-import * as ImagePicker from 'expo-image-picker';
 import { File } from 'expo-file-system';
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+import * as ImagePicker from 'expo-image-picker';
 
 import { type ApiClient, api } from '@/api/client';
 import type { Schemas } from '@/api/endpoints';
@@ -68,9 +69,25 @@ export function firstWarning(photo: CheckinPhoto): string | null {
   return photo.warnings[0]?.check ?? null;
 }
 
+/** The server stores a 2048 px long edge (prd/07 §4.3) and accepts JPEG only. */
+export const LONG_EDGE = 2048;
+export const QUALITY = 0.9;
+
 /**
- * The system camera or the library (no photo-library permission needed for the picker). JPEG
- * at full quality; the server re-encodes, strips EXIF and resizes (B8). Null when cancelled.
+ * Re-encode as JPEG: iPhone photos are HEIC by default, which the server refuses
+ * (`IMAGE_BAD_FORMAT`). Scaled to the stored size so the upload stays small.
+ */
+export async function toJpeg(uri: string, width: number, height: number): Promise<string> {
+  const context = ImageManipulator.manipulate(uri);
+  if (Math.max(width, height) > LONG_EDGE) context.resize(width >= height ? { width: LONG_EDGE } : { height: LONG_EDGE });
+  const image = await context.renderAsync();
+  const saved = await image.saveAsync({ compress: QUALITY, format: SaveFormat.JPEG });
+  return saved.uri;
+}
+
+/**
+ * The system camera or the library (no photo-library permission needed for the picker),
+ * re-encoded as JPEG; the server then strips EXIF and re-encodes again (B8). Null when cancelled.
  */
 export async function pickPhoto(source: Source): Promise<Picked | null> {
   const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 1, exif: false };
@@ -82,7 +99,7 @@ export async function pickPhoto(source: Source): Promise<Picked | null> {
     ? await ImagePicker.launchCameraAsync(options)
     : await ImagePicker.launchImageLibraryAsync(options);
   const asset = result.canceled ? undefined : result.assets[0];
-  return asset ? { uri: asset.uri, source } : null;
+  return asset ? { uri: await toJpeg(asset.uri, asset.width, asset.height), source } : null;
 }
 
 export class CameraRefused extends Error {}
