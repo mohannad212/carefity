@@ -1531,6 +1531,8 @@ export interface components {
              * @enum {string}
              */
             view: "front" | "side" | "back";
+            /** Warnings */
+            warnings: components["schemas"]["PhotoWarning"][];
             /** Width */
             width: number;
         };
@@ -2662,6 +2664,11 @@ export interface components {
             sodium_mg?: number | null;
             /** Sugar G */
             sugar_g?: number | null;
+        };
+        /** PhotoWarning */
+        PhotoWarning: {
+            /** Check */
+            check: string;
         };
         /** PlanExerciseOut */
         PlanExerciseOut: {

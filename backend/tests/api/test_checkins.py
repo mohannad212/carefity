@@ -126,6 +126,7 @@ def test_three_photos_to_a_complete_check_in(adult, store, models) -> None:  # t
     assert body["missing_views"] == []
     back = body["photos"]["back"]
     assert back["face_redacted"] is True and len(back["landmarks"]) == 33
+    assert all(p["warnings"] == [] for p in body["photos"].values())  # the guided poses pass
     assert (back["width"], back["height"]) == (1200, 1600)  # never upscaled (≤ 2,048 px)
 
     # PR-2: what the models saw, and what's stored, has no EXIF, GPS or maker bytes.
@@ -169,7 +170,6 @@ def test_create_is_idempotent_on_the_id_and_numbers_in_order(adult, store, model
     [
         (BodyAnalysis([], [], 0.0), "no_person"),
         (BodyAnalysis([standing_pose("front")] * 2, [], 0.0), "multiple_people"),
-        (BodyAnalysis([standing_pose("side")], [], 0.0), "pose_invalid"),  # wrong view
         (BodyAnalysis([standing_pose("front")], [], 0.97), "nudity"),
     ],
 )
@@ -186,16 +186,23 @@ def test_a_rejected_photo_stores_nothing(adult, store, models, analysis, reason)
     assert _rows(db, "SELECT id FROM body.photo WHERE checkin_id = :c", c=cid) == []
 
 
-def test_tilted_and_dark_photos_are_rejected(adult, store, models) -> None:  # type: ignore[no-untyped-def]
-    client, headers, _, _ = adult
+def test_tilted_dark_and_off_pose_photos_are_kept_with_warnings(adult, store, models) -> None:  # type: ignore[no-untyped-def]
+    # prd/07 B5 (amended 2026-11-13): only no person, two people and nudity reject.
+    client, headers, _, db = adult
     cid = _create(client, headers).json()["id"]
-    tilted = _put(client, headers, cid, "front", meta='{"pitch_deg": 9}')
-    assert tilted.json()["error"]["details"]["reason"] == "too_tilted"
+
+    def warnings(r):  # type: ignore[no-untyped-def]
+        assert r.status_code == 200, r.text
+        return [w["check"] for w in r.json()["photos"]["front"]["warnings"]]
+
+    assert "phone_upright" in warnings(_put(client, headers, cid, "front", meta='{"pitch_deg": 9}'))
     dark = io.BytesIO()
     Image.new("RGB", (1200, 1600), (20, 20, 20)).save(dark, "JPEG")
-    assert _put(client, headers, cid, "front", dark.getvalue()).json()["error"]["details"][
-        "reason"] == "too_dark"  # fmt: skip
-    assert _objects(store) == []
+    assert "light" in warnings(_put(client, headers, cid, "front", dark.getvalue()))
+    models.override = BodyAnalysis([standing_pose("side")], [], 0.0)  # a profile in the front slot
+    assert "arms_away" in warnings(_put(client, headers, cid, "front"))
+    stored = _rows(db, "SELECT capture_meta FROM body.photo WHERE checkin_id = :c", c=cid)
+    assert "arms_away" in stored[0][0]["server"]["warnings"]  # kept with the photo
 
 
 @pytest.mark.parametrize("failure", ["down", "no_score"])
@@ -345,4 +352,5 @@ def test_the_server_uses_its_looser_tolerance(adult, store, models) -> None:  # 
     client, headers, _, _ = adult
     cid = _create(client, headers).json()["id"]
     # 3.5° fails the phone's ±3° but passes the server's ±3.6° (POSE_SERVER_TOLERANCE 1.2)
-    assert _put(client, headers, cid, "front", meta='{"pitch_deg": 3.5}').status_code == 200
+    r = _put(client, headers, cid, "front", meta='{"pitch_deg": 3.5}')
+    assert r.status_code == 200 and r.json()["photos"]["front"]["warnings"] == []

@@ -438,6 +438,13 @@
             "title": "View",
             "type": "string"
           },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/PhotoWarning"
+            },
+            "title": "Warnings",
+            "type": "array"
+          },
           "width": {
             "title": "Width",
             "type": "integer"
@@ -452,6 +459,7 @@
           "height",
           "face_redacted",
           "landmarks",
+          "warnings",
           "created_at"
         ],
         "title": "CheckinPhoto",
@@ -3852,6 +3860,19 @@
           "fat_g"
         ],
         "title": "Per100gIn",
+        "type": "object"
+      },
+      "PhotoWarning": {
+        "properties": {
+          "check": {
+            "title": "Check",
+            "type": "string"
+          }
+        },
+        "required": [
+          "check"
+        ],
+        "title": "PhotoWarning",
         "type": "object"
       },
       "PlanExerciseOut": {

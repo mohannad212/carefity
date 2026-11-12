@@ -4,16 +4,24 @@ app/body/checkins/pose.py
 
 WHY THIS FILE EXISTS
 --------------------
-The phone guides the capture live (prd/07 §4.2), but the app can't be trusted (B5), so the
-server repeats every check on the landmarks of the stored image, with each limit **20%
-looser** (`POSE_SERVER_TOLERANCE` 1.2): the phone already guided the shot, and the server only
-has to catch a photo the guidance was bypassed for. Pure functions over landmarks and pixels.
+The server is the only place a check-in photo is checked (prd/07 B5, amended 2026-11-13): the
+user takes it with the system camera or picks it from the library, so there is no phone-side
+check to lean on. Pure functions over landmarks and pixels.
 
 HOW IT WORKS
 ------------
-`check()` runs the rules in the order a person would fix them and returns the first failure as
-a `Verdict(reason, check)`: `reason` is `PHOTO_REJECTED`'s (prd/02 §3.2), `check` names the rule
-so the app shows that hint. With tolerance `t`:
+`judge()` is what a check-in upload runs (prd/07 §4.2). Only no person or more than one person
+rejects; every other failed check is advice, returned in the table's order as `warnings`, and
+the photo is kept. No rule asks which way the person faces: the upload's slot names the view.
+That rule was dropped because MediaPipe can't judge it reliably (in a true profile it guesses
+the far shoulder; from behind it often still reports the nose), so correct side and back
+photos were refused.
+
+`check()` is the older, blocking set, kept for the dev Capture lab on the phone and pinned by
+the shared vectors (`tests/vectors/pose_frames_v1.json`, `mobile/.../checks.ts`). Check-ins
+don't use it. It runs the rules in the order a person would fix them and returns the first
+failure as a `Verdict(reason, check)`: `reason` is `PHOTO_REJECTED`'s (prd/02 §3.2), `check`
+names the rule so the app shows that hint. With tolerance `t`:
 
 | Check | The server's limit (the phone's is in §4.2) |
 |---|---|
@@ -217,3 +225,56 @@ def check(
     if background - person > BACKLIGHT * t:
         return Verdict("too_dark", "backlit")
     return None
+
+
+# ---- check-in uploads (prd/07 §4.2, B5 amended 2026-11-13) ------------------------------------
+
+
+@dataclass(frozen=True)
+class Judgement:
+    rejected: Verdict | None  # no person or more than one: nothing is stored
+    warnings: tuple[str, ...]  # failed advice checks, in prd/07 §4.2's order
+
+
+def judge(
+    image: Image.Image, poses: Sequence[Pose], view: View, capture: Mapping[str, Any], t: float
+) -> Judgement:
+    """A check-in photo's verdict: a rejection, or the advice for a photo that is kept."""
+    if not poses:
+        return Judgement(Verdict("no_person", "one_person"), ())
+    if len(poses) > 1:
+        return Judgement(Verdict("multiple_people", "one_person"), ())
+    pose = poses[0]
+    frame = Frame(*image.size)
+    warnings: list[str] = []
+    if not _whole_body(pose, view, t):
+        warnings.append("whole_body")
+    if hint := _distance(pose, t):
+        warnings.append(hint)
+    if view in ("front", "back"):
+        warnings.extend(_front_advice(frame, pose, t))
+    person, background = light(image, pose)
+    if not LIGHT[0] / t <= person <= min(LIGHT[1] * t, 255.0):
+        warnings.append("light")
+    if background - person > BACKLIGHT * t:
+        warnings.append("backlit")
+    if _tilted(capture, t):
+        warnings.append("phone_upright")
+    return Judgement(None, tuple(warnings))
+
+
+def _front_advice(frame: Frame, pose: Pose, t: float) -> list[str]:
+    """Every front-pose rule that fails (`_front_rules` stops at the first)."""
+    out: list[str] = []
+    (lx, ly), (rx, ry) = frame.px(pose[L_SH]), frame.px(pose[R_SH])
+    if _angle_deg(abs(lx - rx), abs(ly - ry)) > SHOULDER_LEVEL_DEG * t:
+        out.append("shoulders_level")
+    lo, hi = ARM_DEG[0] / t, ARM_DEG[1] * t
+    if any(not lo <= _arm_angle(frame, pose, s, w, h) <= hi
+           for s, w, h in ((L_SH, L_WR, L_HIP), (R_SH, R_WR, R_HIP))):  # fmt: skip
+        out.append("arms_away")
+    hips = abs(frame.px(pose[L_HIP])[0] - frame.px(pose[R_HIP])[0])
+    feet = abs(frame.px(pose[L_ANK])[0] - frame.px(pose[R_ANK])[0])
+    if hips <= 0 or not FEET_HIP_RATIO[0] / t <= feet / hips <= FEET_HIP_RATIO[1] * t:
+        out.append("feet_hip_width")
+    return out
