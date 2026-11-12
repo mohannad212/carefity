@@ -1015,5 +1015,24 @@
       "inbody_score": "InBody score",
       "measured_at": "Test date"
     }
+  },
+  "compare": {
+    "open": "Compare check-ins",
+    "title": "Compare check-ins",
+    "needTwo": "Comparing needs two check-ins. Your next one shows your progress next to this one.",
+    "week": "Week {{n}}",
+    "range": "{{from}} → {{to}}",
+    "mode": "Comparison",
+    "side": "Side by side",
+    "overlay": "Slider",
+    "timeline": "Timeline",
+    "from": "From",
+    "to": "To",
+    "view": "View",
+    "photoLabel": "{{week}}, {{view}} photo",
+    "slider": "Reveal",
+    "sliderValue": "{{value}}% of the newer photo",
+    "lockedTitle": "Comparing any check-ins is part of Pro",
+    "lockedBody": "Free compares your first check-in with your latest. Pro lets you compare any two, slide one photo over the other, and see every check-in on a timeline. You can subscribe once the billing update arrives."
   }
 }

@@ -56,6 +56,7 @@ export function ProgressScreen({ navigation }: TabScreenProps<'Progress'>) {
                 );
               })}
             </View>
+            <Button label={t('compare.open')} variant="ghost" block onPress={() => navigation.navigate('CheckinCompare')} />
             <AppText variant="body" color={dueNow ? 'accent' : 'onSurfaceMuted'}>
               {dueNow ? t('progress.dueNow') : t('progress.nextDue', { date: formatDay(due!) })}
             </AppText>

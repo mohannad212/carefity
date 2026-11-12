@@ -57,6 +57,8 @@ export type AppStackParamList = {
   /** Review a read sheet before confirming; `sheetUri` is the user's local photo of it. */
   InBodyReview: { id: string; sheetUri?: string };
   InBodyDetail: { id: string };
+  /** Two check-ins side by side, aligned (prd/07 §4.7). */
+  CheckinCompare: undefined;
   DeleteAccount: undefined;
   /** A change the coach proposed, to accept or decline (M6 S9). */
   CoachProposal: { proposalId: string };
