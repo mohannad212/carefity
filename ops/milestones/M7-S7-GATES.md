@@ -7,7 +7,7 @@ Scope (owner, 2026-11-13: "complete what's still missing from S7"), from `M7-pla
 the check-in consent screen, the per-view instructions, camera or library photos with the
 server's verdict (every fix listed), and the latest check-in on Progress. This step adds:
 
-- [ ] G1: the weight chart - raw entries as dots and the EWMA trend as a line, both from
+- [x] G1: the weight chart - raw entries as dots and the EWMA trend as a line, both from
   `trend.ts` (the same vectors as the server, so the chart and the engine agree); the weekly
   rate as text ("−0.4 kg/week"; none with fewer than 3 weigh-in days or under a week, as `weeklyRate`); the "daily weight
   changes" note when the latest entry is more than 3% off the trend; no chart with no entries
@@ -15,7 +15,7 @@ server's verdict (every fix listed), and the latest check-in on Progress. This s
   EXPECT: GATE_G1_OK
   CWD: mobile
 
-- [ ] G2: adding a weight - `PUT /v1/weights/{id}` with an id from the phone, `source:
+- [x] G2: adding a weight - `PUT /v1/weights/{id}` with an id from the phone, `source:
   manual`, the measuring guidance ("same time, ideally in the morning…") shown the first time
   and then behind an info button; out-of-range values refused before sending; the chart
   refreshes after saving
@@ -23,7 +23,7 @@ server's verdict (every fix listed), and the latest check-in on Progress. This s
   EXPECT: GATE_G2_OK
   CWD: mobile
 
-- [ ] G3: InBody upload, review and confirm (FR-B1 app half) - a photo of the sheet (camera or
+- [x] G3: InBody upload, review and confirm (FR-B1 app half) - a photo of the sheet (camera or
   library, JPEG) goes to `POST /v1/inbody`, the job is polled until it ends, an
   `INBODY_UNREADABLE` failure says so plainly and offers another photo; the review lists every
   value, **highlights each field in `fields_needing_review`** next to the sheet photo
@@ -36,7 +36,7 @@ server's verdict (every fix listed), and the latest check-in on Progress. This s
   EXPECT: GATE_G3_OK
   CWD: mobile
 
-- [ ] G4: the InBody readout - each confirmed value with its unit and the server's explainer
+- [x] G4: the InBody readout - each confirmed value with its unit and the server's explainer
   (`content/body/inbody_explainers_v1.yaml`), no judgement words; Pro: a trend chart per value
   across confirmed readings; free: the chart is replaced by a locked note; the latest reading
   is summarised on Progress
@@ -44,7 +44,7 @@ server's verdict (every fix listed), and the latest check-in on Progress. This s
   EXPECT: GATE_G4_OK
   CWD: mobile
 
-- [ ] G5: comparing check-ins (FR-B5 app half) - side by side with the server's `alignment`
+- [x] G5: comparing check-ins (FR-B5 app half) - side by side with the server's `alignment`
   crops applied (both photos the same height and aspect); free: first vs latest only, and
   choosing any other pair opens the Pro sheet without calling the server; Pro: any two, the
   overlay slider and the timeline grid; neutral labels only ("Week 0 → Week 8"), no body words
@@ -53,7 +53,7 @@ server's verdict (every fix listed), and the latest check-in on Progress. This s
   EXPECT: GATE_G5_OK
   CWD: mobile
 
-- [ ] G6: deleting and withdrawing (PR-7 app half) - a check-in can be deleted after a
+- [x] G6: deleting and withdrawing (PR-7 app half) - a check-in can be deleted after a
   confirmation (`DELETE /v1/checkins/{id}`); Privacy gets the `body_photos_store` switch, and
   switching it off asks for confirmation that every check-in photo will be deleted
   (`CONFIRMATION_REQUIRED` → confirm → `confirm_delete: true`), then Progress shows no photos
@@ -61,18 +61,18 @@ server's verdict (every fix listed), and the latest check-in on Progress. This s
   EXPECT: GATE_G6_OK
   CWD: mobile
 
-- [ ] G7: accessibility - every new screen's controls are at least 44 pt and its text survives
+- [x] G7: accessibility - every new screen's controls are at least 44 pt and its text survives
   200% font scaling (the shared helpers)
   CHECK: npx jest tests/progress/a11y && echo GATE_G7_OK
   EXPECT: GATE_G7_OK
   CWD: mobile
 
-- [ ] G8: nothing else broke - the whole mobile suite, tsc, eslint, the API types are current
+- [x] G8: nothing else broke - the whole mobile suite, tsc, eslint, the API types are current
   CHECK: npx jest && npx tsc --noEmit -p . && npx eslint . && npm run -s types:check && echo GATE_G8_OK
   EXPECT: GATE_G8_OK
   CWD: mobile
 
-- [ ] G9: the E2E-7 Maestro flow is written (consent → three photos from the injected images
+- [x] G9: the E2E-7 Maestro flow is written (consent → three photos from the injected images
   → Progress shows the check-in → compare). Running it needs a development build on a device
   or simulator with images in the library.
   CHECK: test -s .maestro/e2e-7-checkin.yaml && grep -q "New check-in" .maestro/e2e-7-checkin.yaml && echo GATE_G9_OK
@@ -95,3 +95,5 @@ Design choices to defend:
 - **The sheet photo is the user's own local copy** in the review (the server's copy isn't
   served back), shown zoomable; the server has no per-field boxes, so "zoomed to the relevant
   area" is the user's pinch, with the flagged fields listed above it.
+
+Verified 2026-11-13: G1-G9 each ran its CHECK and printed its GATE_Gn_OK; the whole mobile suite is 400/400.
