@@ -351,7 +351,11 @@
     "withdrawTitle": "Delete your kept photos?",
     "withdrawBody": "Turning this off deletes every meal photo we kept for training. Your logged meals stay.",
     "withdrawConfirm": "Turn off and delete",
-    "keep": "Keep it on"
+    "keep": "Keep it on",
+    "bodyPhotos": "Store my check-in photos",
+    "bodyPhotosDetail": "Your front, side and back photos, face always blurred, never sent to the AI coach. Switching this off deletes all of them.",
+    "withdrawPhotosTitle": "Delete all your check-in photos?",
+    "withdrawPhotosBody": "Every check-in photo will be deleted. This can't be undone. Your check-in dates stay, so your history still shows when you checked in."
   },
   "deleteAccount": {
     "title": "Delete account",
@@ -854,7 +858,12 @@
     "dueNow": "It's time for your next check-in",
     "whyTitle": "What check-ins are for",
     "why": "Three photos every 4 weeks, taken the same way, show changes the scale misses. They're your private record to compare over time: your face is always blurred, and the photos never go to the AI coach and are never scored.",
-    "whyPlan": "Your plan is personalised from your profile, your logging and your InBody results."
+    "whyPlan": "Your plan is personalised from your profile, your logging and your InBody results.",
+    "deleteCheckin": "Delete this check-in",
+    "deleteTitle": "Delete this check-in?",
+    "deleteBody": "Its three photos will be deleted. This can't be undone.",
+    "deleteConfirm": "Delete check-in",
+    "keep": "Keep it"
   },
   "checkin": {
     "consent": {

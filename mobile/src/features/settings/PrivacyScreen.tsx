@@ -2,6 +2,8 @@
 // - "Use AI for unusual foods" is the recognition fallback (`ai_food_fallback`, prd/03 §5.6).
 // - "Help improve recognition" is `images_train`: withdrawing it deletes the photos kept for
 //   training, so the user confirms that first (PR-7).
+// - "Store my check-in photos" is `body_photos_store` (prd/07 §4.8): withdrawing it deletes every
+//   check-in photo (the dated check-ins stay), after the same confirmation.
 // - "Product analytics" is the `analytics` consent. In the EEA, UK and Switzerland it is off
 //   until granted; elsewhere it is on until switched off (L4).
 // - The three consents the account needs (terms, privacy, health data) are listed with their
@@ -31,7 +33,7 @@ export function PrivacyScreen({ navigation }: AppScreenProps<'Privacy'>) {
   const consents = useConsents();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState(false);
-  const [confirmImages, setConfirmImages] = useState(false);
+  const [confirming, setConfirming] = useState<'images_train' | 'body_photos_store' | null>(null);
 
   const run = async (key: string, action: () => Promise<unknown>) => {
     setBusy(key);
@@ -39,7 +41,7 @@ export function PrivacyScreen({ navigation }: AppScreenProps<'Privacy'>) {
     try {
       await action();
     } catch (e) {
-      if (e instanceof NeedsConfirmation) setConfirmImages(true);
+      if (e instanceof NeedsConfirmation) setConfirming(key === 'photos' ? 'body_photos_store' : 'images_train');
       else setError(true);
     } finally {
       setBusy(null);
@@ -51,6 +53,9 @@ export function PrivacyScreen({ navigation }: AppScreenProps<'Privacy'>) {
   const imagesTrain = granted('images_train') === true;
   const analyticsOn = analyticsAllowed(deviceRegion(), granted('analytics'));
   const imagesVersion = legal.images_train ?? consents.data?.images_train?.document_version ?? '';
+  const photosOn = granted('body_photos_store') === true;
+  const photosVersion = legal.body_photos_store ?? consents.data?.body_photos_store?.document_version ?? '';
+  const versionOf = (purpose: 'images_train' | 'body_photos_store') => (purpose === 'images_train' ? imagesVersion : photosVersion);
   const analyticsVersion = legal.privacy ?? '';
   const ready = !!me.data && !!config.data;
 
@@ -72,6 +77,13 @@ export function PrivacyScreen({ navigation }: AppScreenProps<'Privacy'>) {
             value={imagesTrain}
             disabled={!ready || busy != null || !imagesVersion}
             onChange={(v) => void run('images', () => setConsent(queryClient, 'images_train', v, imagesVersion))}
+          />
+          <Toggle
+            label={t('privacy.bodyPhotos')}
+            detail={t('privacy.bodyPhotosDetail')}
+            value={photosOn}
+            disabled={!ready || busy != null || !photosVersion}
+            onChange={(v) => void run('photos', () => setConsent(queryClient, 'body_photos_store', v, photosVersion))}
           />
           <Toggle
             label={t('privacy.analytics')}
@@ -98,14 +110,22 @@ export function PrivacyScreen({ navigation }: AppScreenProps<'Privacy'>) {
         </View>
       </ScrollView>
 
-      <Sheet visible={confirmImages} title={t('privacy.withdrawTitle')} onClose={() => setConfirmImages(false)}>
+      <Sheet
+        visible={confirming != null}
+        title={t(confirming === 'body_photos_store' ? 'privacy.withdrawPhotosTitle' : 'privacy.withdrawTitle')}
+        onClose={() => setConfirming(null)}
+      >
         <View style={{ gap: spacing.md, paddingBottom: spacing.lg }}>
-          <AppText variant="body">{t('privacy.withdrawBody')}</AppText>
+          <AppText variant="body">{t(confirming === 'body_photos_store' ? 'privacy.withdrawPhotosBody' : 'privacy.withdrawBody')}</AppText>
           <Button block label={t('privacy.withdrawConfirm')} onPress={() => {
-            setConfirmImages(false);
-            void run('images', () => setConsent(queryClient, 'images_train', false, imagesVersion, true));
+            const purpose = confirming!;
+            setConfirming(null);
+            void run(purpose === 'body_photos_store' ? 'photos' : 'images', async () => {
+              await setConsent(queryClient, purpose, false, versionOf(purpose), true);
+              if (purpose === 'body_photos_store') await queryClient.invalidateQueries({ queryKey: ['checkins'] });
+            });
           }} />
-          <Button block variant="ghost" label={t('privacy.keep')} onPress={() => setConfirmImages(false)} />
+          <Button block variant="ghost" label={t('privacy.keep')} onPress={() => setConfirming(null)} />
         </View>
       </Sheet>
     </Screen>

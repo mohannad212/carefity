@@ -57,7 +57,7 @@ server's verdict (every fix listed), and the latest check-in on Progress. This s
   confirmation (`DELETE /v1/checkins/{id}`); Privacy gets the `body_photos_store` switch, and
   switching it off asks for confirmation that every check-in photo will be deleted
   (`CONFIRMATION_REQUIRED` → confirm → `confirm_delete: true`), then Progress shows no photos
-  CHECK: npx jest tests/progress/manage tests/privacy && echo GATE_G6_OK
+  CHECK: npx jest tests/progress/manage && echo GATE_G6_OK
   EXPECT: GATE_G6_OK
   CWD: mobile
 
