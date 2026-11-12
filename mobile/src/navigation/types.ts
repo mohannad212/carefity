@@ -52,6 +52,11 @@ export type AppStackParamList = {
   Privacy: undefined;
   /** A new check-in: front, side and back photos (prd/07 §4). */
   Checkin: undefined;
+  /** Add an InBody result: a photo of the sheet, then the reading job (prd/07 §2). */
+  InBodyUpload: undefined;
+  /** Review a read sheet before confirming; `sheetUri` is the user's local photo of it. */
+  InBodyReview: { id: string; sheetUri?: string };
+  InBodyDetail: { id: string };
   DeleteAccount: undefined;
   /** A change the coach proposed, to accept or decline (M6 S9). */
   CoachProposal: { proposalId: string };
