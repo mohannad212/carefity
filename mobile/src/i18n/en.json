@@ -847,7 +847,14 @@
   },
   "progress": {
     "checkinIntro": "Check-ins are three photos (front, side and back) you compare over time. Every 4 weeks works well.",
-    "newCheckin": "New check-in"
+    "newCheckin": "New check-in",
+    "anotherCheckin": "New check-in",
+    "lastCheckin": "Last check-in · {{date}}",
+    "nextDue": "Next check-in: {{date}} (every 4 weeks)",
+    "dueNow": "It's time for your next check-in",
+    "whyTitle": "What check-ins are for",
+    "why": "Three photos every 4 weeks, taken the same way, show changes the scale misses. They're your private record to compare over time: your face is always blurred, and the photos never go to the AI coach and are never scored.",
+    "whyPlan": "Your plan is personalised from your profile, your logging and your InBody results."
   },
   "checkin": {
     "consent": {

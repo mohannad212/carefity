@@ -60,6 +60,24 @@ export async function uploadPhoto(
   }
 }
 
+/** prd/07 §7 `CHECKIN_REMINDER_DAYS`: a check-in every 4 weeks (the reminder is prd/10's). */
+export const CHECKIN_EVERY_DAYS = 28;
+
+export const checkinKeys = { latest: ['checkins', 'latest'] as const };
+
+/** The latest complete check-in, or null. Its photo URLs are signed for 5 minutes (02 §5.12). */
+export async function latestCheckin(client: ApiClient = api): Promise<Checkin | null> {
+  const page = await client.get<{ items: Checkin[] }>('/v1/checkins?limit=5');
+  return page.items.find((c) => c.status === 'complete') ?? null;
+}
+
+/** The local date the next check-in is due: the last one's date plus 4 weeks. */
+export function nextDue(lastLocalDate: string, days: number = CHECKIN_EVERY_DAYS): string {
+  const [y, m, d] = lastLocalDate.split('-').map(Number) as [number, number, number];
+  const due = new Date(Date.UTC(y, m - 1, d + days));
+  return due.toISOString().slice(0, 10);
+}
+
 export function completeCheckin(checkinId: string, client: ApiClient = api): Promise<Checkin> {
   return client.request<Checkin>('POST', `/v1/checkins/${checkinId}/complete`, { maxAttempts: 2 });
 }

@@ -16,7 +16,7 @@ import type { AppScreenProps } from '@/navigation/types';
 import { useTheme } from '@/theme';
 
 import {
-  CameraRefused, type Checkin, type Picked, type Rejection, type Source, VIEWS, completeCheckin,
+  CameraRefused, type Checkin, type Picked, type Rejection, type Source, VIEWS, checkinKeys, completeCheckin,
   createCheckin, firstWarning, pickPhoto, uploadPhoto,
 } from './service';
 
@@ -63,6 +63,7 @@ export function CheckinScreen({ navigation }: AppScreenProps<'Checkin'>) {
     try {
       if (!id) throw new Error('no check-in to complete');
       await completeCheckin(id);
+      void queryClient.invalidateQueries({ queryKey: checkinKeys.latest });
       setStep({ kind: 'done' });
     } catch (e) {
       fail(e);
