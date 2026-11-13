@@ -50,6 +50,8 @@ export type AppStackParamList = {
   /** The workout in progress on this phone. */
   Workout: undefined;
   Privacy: undefined;
+  /** A new check-in: front, side and back photos (prd/07 §4). */
+  Checkin: undefined;
   DeleteAccount: undefined;
   /** A change the coach proposed, to accept or decline (M6 S9). */
   CoachProposal: { proposalId: string };

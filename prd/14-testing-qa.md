@@ -178,7 +178,7 @@ before releases. Every run's cost is recorded in its report.
 | E2E-4 | Chat until the free quota runs out → limit sheet → test rewarded ad → +1 message |
 | E2E-5 | Sandbox purchase → Pro features unlocked → restore on a reinstall |
 | E2E-6 | Workout session offline with the rest timer |
-| E2E-7 | Check-in capture using the image-injection hook in preview builds → comparison (free: first vs latest) |
+| E2E-7 | Check-in capture with the instant photo check, using the image-injection hook in preview builds (a passing and a failing photo per view) → comparison (free: first vs latest) |
 | E2E-8 | Delete the account with the subscription notice → back to Welcome, local data wiped |
 | E2E-9 | Barcode scan of a known product |
 | E2E-10 | `426` → the Update required screen |

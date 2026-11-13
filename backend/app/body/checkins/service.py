@@ -17,7 +17,8 @@ HOW IT WORKS (`put_photo`, synchronous, prd/07 §4.3)
    no metadata at all (B8, PR-2), at a 2,048 px long edge.
 4. **The models** (the inference service, `analyzer.py`): poses, faces, the moderation score.
    Unavailable → `503`, nothing stored.
-5. **The pose check** (`pose.py`, the phone's limits loosened by 1.2) → `422 PHOTO_REJECTED`.
+5. **The pose check** (`pose.judge`, prd/07 §4.2's limits loosened by 1.2): any failure →
+   `422 PHOTO_REJECTED`, with every failed check in `details.checks`.
 6. **Moderation** (`moderation.py`) → `422 PHOTO_REJECTED, reason: nudity`.
 7. **The blur** (`redact.py`): the head region always, the face boxes on front and side.
 8. **The 512 px thumbnail,** from the blurred image.
@@ -217,12 +218,13 @@ def put_photo(
             "SERVICE_UNAVAILABLE", "Please try again in a minute.", headers={"Retry-After": "60"}
         ) from None
     t = settings.pose_server_tolerance
-    verdict = pose.check(image, analysis.poses, view, client_meta, t)
-    if verdict is not None:
-        reject = {"reason": verdict.reason, "check": verdict.check, "view": view}
+    judgement = pose.judge(image, analysis.poses, view, client_meta, t)
+    if (verdict := judgement.rejected) is not None:
+        reject = {"reason": verdict.reason, "check": verdict.check,
+                  "checks": list(judgement.checks), "view": view}  # fmt: skip
         raise ApiError("PHOTO_REJECTED", details=reject)
     if decision.rejected:
-        reject = {"reason": "nudity", "check": "clothing", "view": view}
+        reject = {"reason": "nudity", "check": "clothing", "checks": ["clothing"], "view": view}
         raise ApiError("PHOTO_REJECTED", details=reject)
     person = analysis.poses[0]
     blurred = redact.blur(image, redact.regions(person, analysis.faces, view, image.size))

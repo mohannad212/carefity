@@ -179,9 +179,10 @@ confirm". It's never saved without the user confirming it.
 
 ### 4.4 Check-in
 
-The flow from `07 §4.1`. The native module drives the hints and the automatic shutter.
-Each photo uploads in the background while the next view is being captured. A rejected
-photo shows guidance for that specific reason and a "Retake" button.
+The flow from `07 §4.1`: for each view an instruction screen (`CheckinGuide`), then **Take
+photo** or **Choose from library** (`expo-image-picker`). Each photo uploads as soon as it's
+added, while the user moves on to the next view. A rejected photo lists every adjustment to
+make, with **Retake** or **Choose another** (`07 §4.2`).
 
 ### 4.5 Starting the trial and buying
 

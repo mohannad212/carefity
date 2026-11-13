@@ -3,7 +3,7 @@
 // (`carefity://gallery`, or `/gallery` on the web). It is not registered in release builds.
 // The sample values below are made up, and the dev-only labels are not translated.
 import React, { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Modal, ScrollView, StyleSheet, View } from 'react-native';
 
 import {
   AppText, Button, CalorieRing, CookingMethodPicker, FoodClassPicker, MacroBar, RangeSlider, Screen, Sheet, StateView,
@@ -11,6 +11,8 @@ import {
 } from '@/components';
 import { ApiError } from '@/api/errors';
 import { ThemeProvider, useTheme, type ColorScheme } from '@/theme';
+
+import { CaptureLab } from './CaptureLab';
 
 const candidates = [
   { label: 'shawarma_chicken', display_name: 'Chicken shawarma', confidence: 0.71, source: 'model' },
@@ -34,6 +36,7 @@ function Gallery({ scheme, onToggle }: { scheme: ColorScheme; onToggle: () => vo
   const [food, setFood] = useState<string | null>('shawarma_chicken');
   const [method, setMethod] = useState<CookingMethod>('grilled');
   const [sheet, setSheet] = useState(false);
+  const [lab, setLab] = useState(false);
   const card = { backgroundColor: colors.surface, borderRadius: radii.md, padding: spacing.lg, gap: spacing.md };
 
   return (
@@ -43,6 +46,10 @@ function Gallery({ scheme, onToggle }: { scheme: ColorScheme; onToggle: () => vo
           <AppText variant="title">{'Ledger'}</AppText>
           <Button variant="secondary" label={scheme === 'light' ? 'Dark' : 'Light'} onPress={onToggle} />
         </View>
+
+        <Section title="Body capture (native module)">
+          <Button block label="Open capture lab" onPress={() => setLab(true)} />
+        </Section>
 
         <Section title="Today">
           <View style={[card, styles.today]}>
@@ -111,6 +118,10 @@ function Gallery({ scheme, onToggle }: { scheme: ColorScheme; onToggle: () => vo
           </View>
         </Section>
       </ScrollView>
+
+      <Modal visible={lab} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => setLab(false)}>
+        {lab ? <CaptureLab onClose={() => setLab(false)} /> : null}
+      </Modal>
 
       <Sheet visible={sheet} title="Log" onClose={() => setSheet(false)}>
         <View style={{ gap: spacing.sm, paddingBottom: spacing.lg }}>
