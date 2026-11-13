@@ -17,6 +17,7 @@ from app.body.checkins.analyzer import (
     BodyAnalysis,
     Landmark,
     StubAnalyzerInProduction,
+    View,
     standing_pose,
 )
 from app.config import settings
@@ -282,3 +283,13 @@ def test_a_malformed_analysis_is_unavailable_not_a_pass() -> None:
                 {"poses": [], "faces": []}, {"poses": "x", "faces": [], "nsfw": 0}):  # fmt: skip
         with pytest.raises(AnalyzerUnavailable):
             analyzer.parse(bad)
+
+
+@pytest.mark.parametrize("view", ["front", "side", "back"])
+@pytest.mark.parametrize("size", [(947, 2048), (1152, 2048), (2048, 2048), (2048, 1152)])
+def test_the_stub_accepts_every_photo_shape(view: View, size: tuple[int, int]) -> None:
+    # The pose rules measure angles in pixels: the stub's pose, drawn for 3:4, failed
+    # "arms away" on a 947 x 2048 phone photo until it was fitted to the photo's shape.
+    raw = _jpeg(Image.new("RGB", size, (128, 128, 128)))
+    done = service.process(raw, view, {}, analyzer.StubBodyAnalyzer())
+    assert done.rejection is None

@@ -24,11 +24,13 @@ HOW IT WORKS
 
 from __future__ import annotations
 
+import io
 import json
 from dataclasses import dataclass, field
 from typing import Any, Literal, Protocol
 
 import httpx
+from PIL import Image
 
 from app.config import settings
 
@@ -153,11 +155,27 @@ def standing_pose(view: View) -> Pose:
     return pose
 
 
+STUB_ASPECT = 3 / 4  # the frame `standing_pose` is drawn for (width / height)
+
+
+def fit_pose(pose: Pose, width: int, height: int) -> Pose:
+    """`pose` moved into a `width` x `height` frame keeping its 3:4 geometry in pixels.
+
+    The pose rules measure angles in pixels, so the same normalised pose in a narrow photo has
+    steeper arms and closer feet; scaling x around the centre keeps every angle as drawn.
+    """
+    k = STUB_ASPECT / (width / height) if width > 0 and height > 0 else 1.0
+    return [Landmark(min(max(0.5 + (p.x - 0.5) * k, 0.0), 1.0), p.y, p.visibility) for p in pose]
+
+
 class StubBodyAnalyzer:
     """Accepts every photo: a standing person in the right pose, no face box, score 0."""
 
     def analyze(self, jpeg: bytes, view: View) -> BodyAnalysis:
-        return BodyAnalysis([standing_pose(view)], [], 0.0, {"stub": "stub"})
+        with Image.open(io.BytesIO(jpeg)) as image:  # the header only: the photo's shape
+            width, height = image.size
+        pose = fit_pose(standing_pose(view), width, height)
+        return BodyAnalysis([pose], [], 0.0, {"stub": "stub"})
 
 
 def from_settings(http: httpx.Client | None = None) -> BodyAnalyzer:

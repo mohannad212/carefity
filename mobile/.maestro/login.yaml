@@ -1,12 +1,29 @@
 # Shared: start clean and log in with the staging test account.
 appId: com.carefity.app
 ---
+- clearKeychain                     # the session lives in the Keychain, which clearState keeps (iOS)
 - launchApp:
     clearState: true
 - tapOn: "I already have an account"
-- tapOn: "Email"
+# The visible label and the input both read "Email" / "Password" (the input's accessibility
+# label); index 1 is the input, so the tap focuses it.
+- tapOn:
+    text: "Email"
+    index: 1
 - inputText: ${EMAIL}
-- tapOn: "Password"
+- tapOn:
+    text: "Password"
+    index: 1
 - inputText: ${PASSWORD}
+- hideKeyboard                      # with the keyboard up the tap on "Log in" never lands (iOS)
 - tapOn: "Log in"
+# iOS may offer to save the password; its sheet hides the app from Maestro until dismissed.
+- extendedWaitUntil:
+    visible: "(Today|Not Now)"
+    timeout: 15000
+- runFlow:
+    when:
+      visible: "Not Now"
+    commands:
+      - tapOn: "Not Now"
 - assertVisible: "Today"

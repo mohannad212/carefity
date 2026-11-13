@@ -53,3 +53,6 @@ backend/.data/
 mobile/ios/
 mobile/android/
 mobile/modules/*/ios/models/*.task
+
+# E2E-7 body photos (never committed)
+mobile/.maestro/media/
