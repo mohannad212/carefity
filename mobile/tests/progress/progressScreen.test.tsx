@@ -16,12 +16,33 @@ jest.mock('@/features/progress/checkin/service', () => ({
   latestCheckin: async () => mockLatest.current,
 }));
 
-const thumb = (view: string) => ({ view, thumb_url: `https://api.test/v1/media/${view}`, warnings: [] });
+// The weight and InBody cards on the same screen: no data, no navigation container.
+jest.mock('@/features/progress/weight/service', () => ({
+  ...jest.requireActual('@/features/progress/weight/service'),
+  fetchWeights: async () => [],
+}));
+jest.mock('@/features/progress/inbody/service', () => ({
+  ...jest.requireActual('@/features/progress/inbody/service'),
+  listConfirmed: async () => [],
+}));
+jest.mock('@/api/endpoints', () => ({
+  ...jest.requireActual('@/api/endpoints'),
+  useMe: () => ({ data: { user: { unit_system: 'metric' } } }),
+}));
+jest.mock('@react-navigation/native', () => ({
+  ...jest.requireActual('@react-navigation/native'),
+  useNavigation: () => ({ navigate: jest.fn() }),
+}));
+jest.mock('@react-native-async-storage/async-storage', () => ({
+  __esModule: true, default: { getItem: async () => null, setItem: async () => undefined },
+}));
+
+const thumb = (view: string) => ({ view, thumb_url: `https://api.test/v1/media/${view}` });
 
 async function show() {
   const nav = { navigate: jest.fn(), addListener: () => () => undefined } as never;
   await render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } })}>
       <ThemeProvider>
         <ProgressScreen navigation={nav} route={{ key: 'p', name: 'Progress' } as never} />
       </ThemeProvider>

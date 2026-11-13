@@ -49,6 +49,11 @@ evidence that phase-2 body measurements must meet before they can ship.
 ### 2.1 What's accepted
 
 - **Input:** a photo (JPEG or PNG, up to 10 MB) or a PDF (up to 5 pages).
+  - **The app must offer both.** Photos and screenshots come from the camera or the library
+    (built in M7 S7). **PDF exports (LookinBody's PDF, a clinic's emailed PDF) are required and
+    not yet built in the app:** they need the system document picker (`expo-document-picker`),
+    a native dependency, so they ship with the next development build. The server already
+    accepts PDFs. Tracked in `ops/milestones/M7-S7-GATES.md` (G11). *Noted 2026-11-13 (owner).*
 - **Printed result sheets from common InBody models:** the 270, 370 series, 570, 770 and
   970. Results exported from the LookinBody app or web (PDF or screenshot) are accepted
   too.

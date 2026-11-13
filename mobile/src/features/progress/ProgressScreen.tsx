@@ -5,24 +5,40 @@
 // The weight trend, InBody and the comparison screen arrive with the rest of the progress update.
 import React from 'react';
 import { Image, ScrollView, View } from 'react-native';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
-import { AppText, Button, Screen } from '@/components';
+import { AppText, Button, Screen, Sheet } from '@/components';
 import { formatDay, localDate } from '@/format/dates';
 import type { TabScreenProps } from '@/navigation/types';
 import { useTheme } from '@/theme';
 
-import { VIEWS, checkinKeys, latestCheckin, nextDue } from './checkin/service';
+import { VIEWS, checkinKeys, deleteCheckin, latestCheckin, nextDue } from './checkin/service';
+import { InBodyCard } from './inbody/InBodyCard';
+import { WeightCard } from './weight/WeightCard';
 
 export function ProgressScreen({ navigation }: TabScreenProps<'Progress'>) {
   const { t } = useTranslation();
   const { spacing, colors, radii } = useTheme();
   // Signed photo URLs last 5 minutes, so refetch whenever the tab is shown again.
+  const queryClient = useQueryClient();
+  const [confirmDelete, setConfirmDelete] = React.useState(false);
+  const [deleting, setDeleting] = React.useState(false);
   const latest = useQuery({ queryKey: checkinKeys.latest, queryFn: () => latestCheckin(), staleTime: 60_000 });
   React.useEffect(() => navigation.addListener('focus', () => void latest.refetch()), [navigation, latest]);
 
   const last = latest.data ?? null;
+  const remove = async () => {
+    if (!last) return;
+    setDeleting(true);
+    try {
+      await deleteCheckin(last.id);
+      await queryClient.invalidateQueries({ queryKey: ['checkins'] });
+      setConfirmDelete(false);
+    } finally {
+      setDeleting(false);
+    }
+  };
   const due = last ? nextDue(last.local_date) : null;
   const dueNow = due != null && due <= localDate();
 
@@ -30,6 +46,9 @@ export function ProgressScreen({ navigation }: TabScreenProps<'Progress'>) {
     <Screen>
       <ScrollView contentContainerStyle={{ gap: spacing.lg, paddingVertical: spacing.lg }}>
         <AppText variant="title" accessibilityRole="header">{t('soon.progress.title')}</AppText>
+
+        <WeightCard />
+        <InBodyCard />
 
         {last ? (
           <View style={{ gap: spacing.md, padding: spacing.lg, borderRadius: radii.md, backgroundColor: colors.surface }}>
@@ -51,6 +70,8 @@ export function ProgressScreen({ navigation }: TabScreenProps<'Progress'>) {
                 );
               })}
             </View>
+            <Button label={t('compare.open')} variant="ghost" block onPress={() => navigation.navigate('CheckinCompare')} />
+            <Button label={t('progress.deleteCheckin')} variant="ghost" block onPress={() => setConfirmDelete(true)} />
             <AppText variant="body" color={dueNow ? 'accent' : 'onSurfaceMuted'}>
               {dueNow ? t('progress.dueNow') : t('progress.nextDue', { date: formatDay(due!) })}
             </AppText>
@@ -71,6 +92,14 @@ export function ProgressScreen({ navigation }: TabScreenProps<'Progress'>) {
         />
         {latest.isError ? <AppText variant="body" color="danger">{t('checkin.error.generic')}</AppText> : null}
       </ScrollView>
+
+      <Sheet visible={confirmDelete} title={t('progress.deleteTitle')} onClose={() => setConfirmDelete(false)}>
+        <View style={{ gap: spacing.md }}>
+          <AppText variant="body">{t('progress.deleteBody')}</AppText>
+          <Button label={t('progress.deleteConfirm')} busy={deleting} block onPress={() => void remove()} />
+          <Button label={t('progress.keep')} variant="ghost" block onPress={() => setConfirmDelete(false)} />
+        </View>
+      </Sheet>
     </Screen>
   );
 }

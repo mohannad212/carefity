@@ -77,6 +77,11 @@ export function nextDue(lastLocalDate: string, days: number = CHECKIN_EVERY_DAYS
   return due.toISOString().slice(0, 10);
 }
 
+/** Deletes a check-in and its photos: rows at once, files through the cleanup (prd/07 §4.8). */
+export function deleteCheckin(checkinId: string, client: ApiClient = api): Promise<void> {
+  return client.request<void>('DELETE', `/v1/checkins/${checkinId}`, { maxAttempts: 2 });
+}
+
 export function completeCheckin(checkinId: string, client: ApiClient = api): Promise<Checkin> {
   return client.request<Checkin>('POST', `/v1/checkins/${checkinId}/complete`, { maxAttempts: 2 });
 }
