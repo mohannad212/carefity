@@ -100,7 +100,8 @@ owner's local one (as in `M6-GATES.md`), and CI sets its own.
   (S6 G7); FR-B3's "under 3 minutes on 4 test phones" (S6 G6); Android (S6 G5).
 - [x] G17 DONE (required, prd/07 §2.1): PDF InBody exports through `expo-document-picker`
   ("Choose a PDF" on the upload screen; 10 MB checked on the phone, 1-5 pages by the server).
-  Expo Go ships the module, so no new development build is needed to try it (S7 G11).
+  The owner's phone runs a development build, which needs rebuilding to include it; until then
+  the option is hidden rather than crashing on the missing native module (S7 G11).
 - [ ] G18 ABANDON: InBody end to end on the phone - the worker with an Anthropic key (S7 G10).
 - [ ] G19 ABANDON: "export my photos" in the data export (`07 §4.7`) - `POST /me/export` isn't
   built and no phase names it (S5 G7). Owner: which milestone builds the export.

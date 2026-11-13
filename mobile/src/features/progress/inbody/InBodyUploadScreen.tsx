@@ -14,7 +14,7 @@ import type { AppScreenProps } from '@/navigation/types';
 import { useTheme } from '@/theme';
 
 import { CameraRefused, type Source, pickPhoto } from '../checkin/service';
-import { PdfTooLarge, allowance, pickPdf, uploadSheet, waitForJob } from './service';
+import { PdfTooLarge, allowance, pdfSupported, pickPdf, uploadSheet, waitForJob } from './service';
 
 type State = { kind: 'idle' } | { kind: 'working'; step: 'uploading' | 'reading' } | { kind: 'failed'; message: string };
 
@@ -87,7 +87,9 @@ export function InBodyUploadScreen({ navigation }: AppScreenProps<'InBodyUpload'
         <View style={{ gap: spacing.sm }}>
           <Button label={t('checkin.takePhoto')} disabled={exhausted} block onPress={() => void add('camera')} />
           <Button label={t('checkin.chooseLibrary')} variant="secondary" disabled={exhausted} block onPress={() => void add('library')} />
-          <Button label={t('inbody.choosePdf')} variant="secondary" disabled={exhausted} block onPress={() => void add('pdf')} />
+          {pdfSupported() ? (
+            <Button label={t('inbody.choosePdf')} variant="secondary" disabled={exhausted} block onPress={() => void add('pdf')} />
+          ) : null}
           <Button label={t('checkin.cancel')} variant="ghost" block onPress={() => navigation.goBack()} />
         </View>
       </ScrollView>
