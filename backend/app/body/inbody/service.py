@@ -490,9 +490,12 @@ UPDATE_VALUES = text(f"""
 
 def _recheck(
     conn: Connection, user_id: uuid.UUID, row: Any, values: dict[str, float | None],
-    corrected: set[str], now: datetime, local_date: date,
+    corrected: set[str], now: datetime, measured_at: datetime,
 ) -> Report:  # fmt: skip
-    """The rules again over the current values; a corrected field loses its reading flags."""
+    """The rules again over the current values; a corrected field loses its reading flags.
+
+    The test date and today are read in the same zone (the profile's), so a reading taken just
+    after midnight isn't "in the future" for a profile behind the upload's zone (I8)."""
     raw = row.raw_extraction
     norm = normalise(InBodyExtraction.model_validate(raw["extraction"]))
     earlier = [f for f in norm.flags if f.split(":", 1)[1] not in corrected]
@@ -506,7 +509,7 @@ def _recheck(
         values,
         low_confidence=norm.low_confidence - corrected,
         earlier_flags=earlier,
-        test_date=local_date,
+        test_date=measured_at.astimezone(ZoneInfo(tz)).date(),
         today=local_today(tz, now),
         recent_weight_kg=float(recent) if recent is not None else None,
     )
@@ -549,7 +552,7 @@ def correct(
         tz = conn.execute(USER, {"u": user_id}).one().timezone
         when, local_date = measured_at, measured_at.astimezone(ZoneInfo(tz)).date()
         raw["corrections"]["measured_at"] = measured_at.isoformat()
-    report = _recheck(conn, user_id, row, values, set(raw["corrections"]), now, local_date)
+    report = _recheck(conn, user_id, row, values, set(raw["corrections"]), now, when)
     conn.execute(
         UPDATE_VALUES,
         {"u": user_id, "id": inbody_id, **_db_values(report.values), "raw": json.dumps(raw),
