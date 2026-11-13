@@ -2,7 +2,7 @@
 // export (LookinBody, a clinic's email), goes to
 // `POST /v1/inbody`, the extraction job is polled, the user reviews every flagged field
 // (correcting values through `PATCH`), and confirms; only a confirmed reading changes targets.
-import * as DocumentPicker from 'expo-document-picker';
+import { requireOptionalNativeModule } from 'expo';
 import { File } from 'expo-file-system';
 
 import { type ApiClient, api } from '@/api/client';
@@ -56,10 +56,20 @@ export const MAX_PDF_BYTES = 10 * 1024 * 1024;
 export class PdfTooLarge extends Error {}
 
 /**
+ * Whether this binary has the document picker's native code. A development build made before
+ * `expo-document-picker` was added doesn't, and importing the package there throws, so it's
+ * only loaded once this says yes; until then the PDF option is hidden.
+ */
+export function pdfSupported(): boolean {
+  return requireOptionalNativeModule('ExpoDocumentPicker') != null;
+}
+
+/**
  * A PDF export from the system document picker (Files, iCloud, Drive), copied into the cache so
  * it can be read. The server checks it's a real PDF of 1-5 pages. Null when cancelled.
  */
 export async function pickPdf(): Promise<{ uri: string } | null> {
+  const DocumentPicker = await import('expo-document-picker');
   const result = await DocumentPicker.getDocumentAsync({ type: 'application/pdf', copyToCacheDirectory: true, multiple: false });
   const asset = result.canceled ? undefined : result.assets[0];
   if (!asset) return null;
