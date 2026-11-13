@@ -35,6 +35,8 @@ from __future__ import annotations
 import io
 import json
 import uuid
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from datetime import date, datetime
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -43,7 +45,14 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from sqlalchemy import Connection, text
 
 from app.body.checkins import align, moderation, pose, redact
-from app.body.checkins.analyzer import VIEWS, AnalyzerUnavailable, BodyAnalyzer, View
+from app.body.checkins.analyzer import (
+    VIEWS,
+    AnalyzerUnavailable,
+    BodyAnalysis,
+    BodyAnalyzer,
+    Box,
+    View,
+)
 from app.config import settings
 from app.core import body_images
 from app.core.problems import ApiError
@@ -178,6 +187,54 @@ def _capture_meta(raw: str | None) -> dict[str, Any]:
     return meta
 
 
+@dataclass(frozen=True)
+class Processed:
+    """One photo through steps 2-8 of prd/07 §4.3, everything but storing it."""
+
+    image: Image.Image  # upright, clean, at most 2,048 px: what the models saw
+    analysis: BodyAnalysis
+    decision: moderation.Decision
+    rejection: dict[str, Any] | None  # PHOTO_REJECTED's details, or None when it's kept
+    regions: list[Box] = field(default_factory=list)  # what was blurred
+    blurred: Image.Image | None = None
+    photo_jpeg: bytes | None = None  # the bytes that are stored
+    thumb_jpeg: bytes | None = None
+
+
+def process(raw: bytes, view: View, client_meta: Mapping[str, Any], analyzer: BodyAnalyzer
+            ) -> Processed:  # fmt: skip
+    """Decode, clean, analyse, check, moderate, blur and encode one photo (no I/O of its own).
+
+    The route and the §4.6 evaluation (`scripts/eval_checkins.py`) both call this, so the
+    evaluation scores and times exactly what users get. Raises `ApiError` for an image it
+    can't read and `SERVICE_UNAVAILABLE` when the models can't answer; a rejected photo comes
+    back with its `rejection` (the pose first, then moderation) and nothing blurred."""
+    image = prepare(raw)
+    try:
+        analysis = analyzer.analyze(encode(image), view)
+        decision = moderation.decide(analysis)
+    except AnalyzerUnavailable:
+        raise ApiError(
+            "SERVICE_UNAVAILABLE", "Please try again in a minute.", headers={"Retry-After": "60"}
+        ) from None
+    t = settings.pose_server_tolerance
+    judgement = pose.judge(image, analysis.poses, view, client_meta, t)
+    if (verdict := judgement.rejected) is not None:
+        reject = {"reason": verdict.reason, "check": verdict.check,
+                  "checks": list(judgement.checks), "view": view}  # fmt: skip
+        return Processed(image, analysis, decision, reject)
+    if decision.rejected:
+        reject = {"reason": "nudity", "check": "clothing", "checks": ["clothing"], "view": view}
+        return Processed(image, analysis, decision, reject)
+    boxes = redact.regions(analysis.poses[0], analysis.faces, view, image.size)
+    blurred = redact.blur(image, boxes)
+    thumb = blurred.copy()
+    thumb.thumbnail((THUMB_EDGE, THUMB_EDGE), Image.Resampling.LANCZOS)
+    return Processed(
+        image, analysis, decision, None, boxes, blurred, encode(blurred), encode(thumb)
+    )
+
+
 # ---- the routes' work ---------------------------------------------------------------------
 
 
@@ -208,28 +265,11 @@ def put_photo(
         if _checkin(conn, user_id, checkin_id).status != "capturing":
             raise ApiError("CHECKIN_NOT_CAPTURING")
     client_meta = _capture_meta(capture_meta)
-    image = prepare(raw)
-    jpeg = encode(image)
-    try:
-        analysis = analyzer.analyze(jpeg, view)
-        decision = moderation.decide(analysis)
-    except AnalyzerUnavailable:
-        raise ApiError(
-            "SERVICE_UNAVAILABLE", "Please try again in a minute.", headers={"Retry-After": "60"}
-        ) from None
-    t = settings.pose_server_tolerance
-    judgement = pose.judge(image, analysis.poses, view, client_meta, t)
-    if (verdict := judgement.rejected) is not None:
-        reject = {"reason": verdict.reason, "check": verdict.check,
-                  "checks": list(judgement.checks), "view": view}  # fmt: skip
-        raise ApiError("PHOTO_REJECTED", details=reject)
-    if decision.rejected:
-        reject = {"reason": "nudity", "check": "clothing", "checks": ["clothing"], "view": view}
-        raise ApiError("PHOTO_REJECTED", details=reject)
-    person = analysis.poses[0]
-    blurred = redact.blur(image, redact.regions(person, analysis.faces, view, image.size))
-    thumb = blurred.copy()
-    thumb.thumbnail((THUMB_EDGE, THUMB_EDGE), Image.Resampling.LANCZOS)
+    done = process(raw, view, client_meta, analyzer)
+    if done.rejection is not None:
+        raise ApiError("PHOTO_REJECTED", details=done.rejection)
+    assert done.blurred is not None and done.photo_jpeg is not None and done.thumb_jpeg
+    person, decision, blurred = done.analysis.poses[0], done.decision, done.blurred
 
     photo_id = uuid.uuid4()
     base = f"u/{user_id}/checkins/{checkin_id}/{view}-{uuid.uuid4()}"
@@ -239,13 +279,13 @@ def put_photo(
         "server": {
             "landmarks": [[round(p.x, 4), round(p.y, 4), round(p.visibility, 3)]
                           for p in person],  # fmt: skip
-            "tolerance": t,
+            "tolerance": settings.pose_server_tolerance,
             "moderation": {"score": round(decision.score, 4), "threshold": decision.threshold},
-            "models": analysis.models,
+            "models": done.analysis.models,
         },
     }
-    storage.put(key, encode(blurred), "image/jpeg")
-    storage.put(thumb_key, encode(thumb), "image/jpeg")
+    storage.put(key, done.photo_jpeg, "image/jpeg")
+    storage.put(thumb_key, done.thumb_jpeg, "image/jpeg")
     try:
         with db.transaction(user_id) as conn:
             # again, at the moment of storing: consent withdrawn mid-upload stores nothing (PR-7)
