@@ -98,8 +98,9 @@ owner's local one (as in `M6-GATES.md`), and CI sets its own.
   SDK or phone).
 - [ ] G16 ABANDON: the instant check on the iPhone 12 in ≤ 1 s, with the owner's screen recording
   (S6 G7); FR-B3's "under 3 minutes on 4 test phones" (S6 G6); Android (S6 G5).
-- [ ] G17 OPEN (required, prd/07 §2.1): PDF InBody exports need a document picker
-  (`expo-document-picker`) and a new development build. Owner, 2026-11-13: must be done (S7 G11).
+- [x] G17 DONE (required, prd/07 §2.1): PDF InBody exports through `expo-document-picker`
+  ("Choose a PDF" on the upload screen; 10 MB checked on the phone, 1-5 pages by the server).
+  Expo Go ships the module, so no new development build is needed to try it (S7 G11).
 - [ ] G18 ABANDON: InBody end to end on the phone - the worker with an Anthropic key (S7 G10).
 - [ ] G19 ABANDON: "export my photos" in the data export (`07 §4.7`) - `POST /me/export` isn't
   built and no phase names it (S5 G7). Owner: which milestone builds the export.

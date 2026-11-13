@@ -1,5 +1,6 @@
 // Adding an InBody result (prd/07 §2.1-2.2, prd/08 §2): a photo of the printed sheet or a
-// LookinBody screenshot, from the camera or the library, then the reading job. The free
+// LookinBody screenshot, from the camera or the library, or a PDF export from the document
+// picker, then the reading job. The free
 // allowance (1 a month) is shown; an unreadable photo says so and offers another.
 import React, { useState } from 'react';
 import { ScrollView, View } from 'react-native';
@@ -13,7 +14,7 @@ import type { AppScreenProps } from '@/navigation/types';
 import { useTheme } from '@/theme';
 
 import { CameraRefused, type Source, pickPhoto } from '../checkin/service';
-import { allowance, uploadSheet, waitForJob } from './service';
+import { PdfTooLarge, allowance, pickPdf, uploadSheet, waitForJob } from './service';
 
 type State = { kind: 'idle' } | { kind: 'working'; step: 'uploading' | 'reading' } | { kind: 'failed'; message: string };
 
@@ -25,12 +26,13 @@ export function InBodyUploadScreen({ navigation }: AppScreenProps<'InBodyUpload'
   const left = allowance(me.data?.usage);
   const exhausted = left != null && left.used >= left.limit;
 
-  const add = async (source: Source) => {
+  const add = async (source: Source | 'pdf') => {
     let picked;
     try {
-      picked = await pickPhoto(source);
+      picked = source === 'pdf' ? await pickPdf() : await pickPhoto(source);
     } catch (e) {
-      setState({ kind: 'failed', message: t(e instanceof CameraRefused ? 'checkin.error.camera' : 'checkin.error.generic') });
+      const key = e instanceof CameraRefused ? 'checkin.error.camera' : e instanceof PdfTooLarge ? 'inbody.pdfTooLarge' : 'checkin.error.generic';
+      setState({ kind: 'failed', message: t(key) });
       return;
     }
     if (!picked) return;
@@ -44,10 +46,14 @@ export function InBodyUploadScreen({ navigation }: AppScreenProps<'InBodyUpload'
         setState({ kind: 'failed', message: t(code === 'INBODY_UNREADABLE' ? 'inbody.unreadable' : 'inbody.failed') });
         return;
       }
-      navigation.replace('InBodyReview', { id: started.inbody_id, sheetUri: picked.uri });
+      // A PDF can't be shown in an <Image>, so the review goes without the sheet preview.
+      navigation.replace('InBodyReview', { id: started.inbody_id, sheetUri: source === 'pdf' ? undefined : picked.uri });
     } catch (e) {
       const code = e instanceof ApiError ? e.code : null;
-      setState({ kind: 'failed', message: t(code === 'QUOTA_EXHAUSTED' ? 'inbody.quotaUsed' : 'inbody.failed') });
+      const key = code === 'QUOTA_EXHAUSTED' ? 'inbody.quotaUsed'
+        : code === 'IMAGE_TOO_LARGE' ? 'inbody.pdfTooLarge'
+          : code === 'VALIDATION_ERROR' && source === 'pdf' ? 'inbody.pdfPages' : 'inbody.failed';
+      setState({ kind: 'failed', message: t(key) });
     }
   };
 
@@ -81,6 +87,7 @@ export function InBodyUploadScreen({ navigation }: AppScreenProps<'InBodyUpload'
         <View style={{ gap: spacing.sm }}>
           <Button label={t('checkin.takePhoto')} disabled={exhausted} block onPress={() => void add('camera')} />
           <Button label={t('checkin.chooseLibrary')} variant="secondary" disabled={exhausted} block onPress={() => void add('library')} />
+          <Button label={t('inbody.choosePdf')} variant="secondary" disabled={exhausted} block onPress={() => void add('pdf')} />
           <Button label={t('checkin.cancel')} variant="ghost" block onPress={() => navigation.goBack()} />
         </View>
       </ScrollView>

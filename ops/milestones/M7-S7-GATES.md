@@ -84,9 +84,8 @@ server's verdict (every fix listed), and the latest check-in on Progress. This s
 - [ ] G10 ABANDON: InBody end to end on the phone needs the worker running with an Anthropic
   key (the extraction job); without them the upload stays queued. The app half is tested
   against a fake server.
-- [ ] G11 OPEN (required, prd/07 §2.1): PDF InBody exports need a document picker
-  (`expo-document-picker`), a native dependency and so a new development build. Owner,
-  2026-11-13: this must be done, not dropped.
+- [x] G11 DONE (required, prd/07 §2.1): PDF InBody exports through `expo-document-picker`
+  (M7 G17). Expo Go ships the module; a development build needs rebuilding to include it.
 
 Design choices to defend:
 - **The chart draws what `trend.ts` computes**, not the server's `trend` array, so it updates
