@@ -1,21 +1,28 @@
 # E2E-7 (prd/14 §7, prd/07 §4.1-4.2 as amended 2026-11-13): a check-in from the photo library,
 # then Progress shows it and the comparison opens.
 #
-# Body photos are never committed: pass three photos of a consenting adult that meet the
-# §4.2 standard (whole body, upright, 2-3 m away, light from the front):
-#   maestro test -e EMAIL=… -e PASSWORD=… \
-#     -e FRONT=/abs/front.jpg -e SIDE=/abs/side.jpg -e BACK=/abs/back.jpg .maestro/e2e-7-checkin.yaml
+# Body photos are never committed: put three photos of a consenting adult that meet the
+# §4.2 standard (whole body, upright, 2-3 m away, light from the front) in `.maestro/media/`
+# (gitignored) as front.jpg, side.jpg and back.jpg, with the EXIF date (DateTimeOriginal) in
+# 2001, 2002 and 2003 respectively: the picker labels each photo with its date, which is how
+# the flow tells them apart (photos without one take the file's time, so their order is
+# arbitrary). Then:
+#   maestro test -e EMAIL=… -e PASSWORD=… .maestro/e2e-7-checkin.yaml
+# (Maestro resolves `addMedia` paths when it reads the flow, before `-e` values are filled in,
+# so the paths are fixed and relative to this file.)
 # Works on a simulator (no camera needed: the photos come from the library). The comparison
 # needs two check-ins, so on a fresh account it shows "Comparing needs two check-ins".
 appId: com.carefity.app
 ---
-# Newest first in the picker: add back, side, front so the grid reads front, side, back.
-- addMedia:
-    - ${BACK}
-    - ${SIDE}
-    - ${FRONT}
+- addMedia:                         # earlier runs' copies are the same photos: harmless
+    - media/front.jpg
+    - media/side.jpg
+    - media/back.jpg
 - runFlow: login.yaml
-- tapOn: "Progress"
+- tapOn: "Progress, tab.*"           # the tab reads "Progress, tab, 5 of 5"
+- scrollUntilVisible:                # check-ins sit below the weight and InBody cards
+    element: "New check-in"
+    direction: DOWN
 - tapOn: "New check-in"
 - runFlow:
     when:
@@ -25,22 +32,28 @@ appId: com.carefity.app
 
 - assertVisible: "Front photo"
 - tapOn: "Choose from library"
-- tapOn:
-    point: "17%,22%"                # the grid's first photo: front
+- scrollUntilVisible:
+    element: "Photo, [^,]*2001, [^,]*"       # front.jpg, dated 2001
+    direction: DOWN
+- tapOn: "Photo, [^,]*2001, [^,]*"
 - extendedWaitUntil:
     visible: "Side photo"           # a photo that fails any check would list its fixes here
     timeout: 15000                  # the server's p95 is 4 s
 
 - tapOn: "Choose from library"
-- tapOn:
-    point: "50%,22%"                # second: side
+- scrollUntilVisible:
+    element: "Photo, [^,]*2002, [^,]*"       # side.jpg, dated 2002
+    direction: DOWN
+- tapOn: "Photo, [^,]*2002, [^,]*"
 - extendedWaitUntil:
     visible: "Back photo"
     timeout: 15000
 
 - tapOn: "Choose from library"
-- tapOn:
-    point: "83%,22%"                # third: back
+- scrollUntilVisible:
+    element: "Photo, [^,]*2003, [^,]*"       # back.jpg, dated 2003
+    direction: DOWN
+- tapOn: "Photo, [^,]*2003, [^,]*"
 - extendedWaitUntil:
     visible: "Check-in saved"
     timeout: 15000
