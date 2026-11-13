@@ -115,7 +115,7 @@ ID), offline, locked (where the plan applies), and content. These are the existi
 | Weekly review | Metrics + message (+ changes and undo) | `/coach/weekly-reviews/{w}` | Free: template review + inline lock "Get AI adjustments" |
 | **Progress** | Weight trend, InBody summary, check-ins | `/weights`, `/inbody`, `/checkins` | — |
 | Weight log | Entries and trend chart | `/weights` | — |
-| InBody upload / review | Upload → job → field review → confirm | `/inbody` | Free: 1 a month (the counter is shown) |
+| InBody upload / review | Upload (a photo, a screenshot **or a PDF**: `07 §2.1`; the PDF picker is still to build) → job → field review → confirm | `/inbody` | Free: 1 a month (the counter is shown) |
 | InBody detail | Values + explanations (+ trends for Pro) | `/inbody/{id}` | Free: trend chart locked |
 | Check-in capture | Guided front, side, back | `/checkins` | — |
 | Check-in compare | Side by side, overlay slider, timeline | `/checkins/compare` | **Free: first ↔ latest only. Choosing another pair → sheet (Pro)** |
@@ -179,9 +179,10 @@ confirm". It's never saved without the user confirming it.
 
 ### 4.4 Check-in
 
-The flow from `07 §4.1`. The native module drives the hints and the automatic shutter.
-Each photo uploads in the background while the next view is being captured. A rejected
-photo shows guidance for that specific reason and a "Retake" button.
+The flow from `07 §4.1`: for each view an instruction screen (`CheckinGuide`), then **Take
+photo** or **Choose from library** (`expo-image-picker`). Each photo uploads as soon as it's
+added, while the user moves on to the next view. A rejected photo lists every adjustment to
+make, with **Retake** or **Choose another** (`07 §4.2`).
 
 ### 4.5 Starting the trial and buying
 

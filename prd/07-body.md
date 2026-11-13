@@ -35,7 +35,7 @@ evidence that phase-2 body measurements must meet before they can ship.
 | B2 | **No personal identifiers are extracted from a sheet** (name, ID number, phone, gym), only the measurements, the test date and the device model. The sheet image is deleted 30 days after confirmation unless the user keeps it. | Minimising data. |
 | B3 | **The weight trend is an exponentially weighted moving average (EWMA) with α = 0.10 per day**, the same one the adaptive engine uses (`06 §3.6`). | One definition of "trend" everywhere. |
 | B4 | **Check-ins in v1 are photos only:** front, side and back, all three required. No numbers (D9). | The main value, with no accuracy risk. |
-| B5 | **Live capture guidance on the phone** uses MediaPipe Pose Landmarker (Apache-2.0) in a native module, `modules/body-capture`. **The server repeats every check.** | Consistent photos, and phone-side checks can't be trusted alone. |
+| B5 | **The user adds each photo by taking it with the phone's camera or picking it from the gallery**, after an instruction screen for that view. The slot the photo goes into names the view; nothing tries to work out front, side or back from the body. **The server checks every photo, once, and a photo that fails any check is not stored:** the app lists every adjustment to make and asks for a retake. *Amended 2026-11-13 (owner), twice: first the on-phone instant check and the facing rules were dropped, and the other checks became advice; later the same day the checks became blocking again, because noisy photos would undermine the phase-2 measurements (§5). The facing rules stay dropped (§4.2 says why).* | People take the photos in whatever way suits them, every stored photo meets the same standard, and no rule that refuses correct photos can block anyone. |
 | B6 | **Moderation runs on our own inference service** with a pretrained, open-licence classifier: **`Marqo/nsfw-image-detection-384`** (Apache-2.0, a small ViT through `timm`), used as published, never retrained. The photo never leaves our infrastructure. A photo whose NSFW score reaches `MODERATION_NSFW_MIN` is rejected; sportswear and swimwear must pass (§4.6 sets the threshold). *Amended 2026-11-09: replaces AWS Rekognition; no AWS until the product expands (M7 decision 3).* | No third-party processor sees a body photo, no per-image cost, and no model of our own to train or defend. The price: no vendor's published detection performance to lean on (§4.6 says how detection is evidenced instead). |
 | B7 | **Faces are always blurred** in v1, using face detection with a head region from the pose landmarks as a backup. | Privacy, and a leaked photo is far less harmful without a face. |
 | B8 | **EXIF metadata is removed and every image re-encoded** (`02 §11`). | Phone photos carry location and device data. |
@@ -49,6 +49,11 @@ evidence that phase-2 body measurements must meet before they can ship.
 ### 2.1 What's accepted
 
 - **Input:** a photo (JPEG or PNG, up to 10 MB) or a PDF (up to 5 pages).
+  - **The app must offer both.** Photos and screenshots come from the camera or the library
+    (built in M7 S7). **PDF exports (LookinBody's PDF, a clinic's emailed PDF) are required and
+    not yet built in the app:** they need the system document picker (`expo-document-picker`),
+    a native dependency, so they ship with the next development build. The server already
+    accepts PDFs. Tracked in `ops/milestones/M7-S7-GATES.md` (G11). *Noted 2026-11-13 (owner).*
 - **Printed result sheets from common InBody models:** the 270, 370 series, 570, 770 and
   970. Results exported from the LookinBody app or web (PDF or screenshot) are accepted
   too.
@@ -187,39 +192,72 @@ It runs on every prompt or model change. The report is written to
    - the phone on a stand or propped up at about hip height, 2–3 m away;
    - light from the front, a plain background;
    - the same place and time as last time.
-3. **Three guided captures:** front, side, back (§4.2). Each is uploaded as soon as it's
-   taken (`PUT /checkins/{id}/photos/{view}`, `02 §5.12`).
+3. **Three photos:** front, side, back (§4.2), each taken with the camera or picked from the
+   library, and uploaded as soon as it's added (`PUT /checkins/{id}/photos/{view}`,
+   `02 §5.12`).
 4. **Done:** after `POST /checkins/{id}/complete`, the comparison screen (§4.7) opens,
    showing the latest check-in against the first (free) or against a check-in the user
    picks (Pro).
 
-### 4.2 Capture guidance on the phone (`mobile/modules/body-capture`)
+### 4.2 Adding and checking each photo
 
-**What runs:** an Expo native module running **MediaPipe Pose Landmarker (lite)** on the
-camera frames at about 10 fps, plus the device-motion sensor. It reports the state of each
-check, so the UI can show hints in plain language.
+*Amended 2026-11-13 (owner). Was (2026-11-10): the app's own camera with a level indicator and a
+self-timer, then an instant check on the phone with MediaPipe in `modules/body-capture`, with
+blocking pose rules for every view. Tried on a real iPhone 12, correct side and back photos were
+rejected again and again, and following the hint didn't help. In a true profile MediaPipe has to
+guess where the far shoulder is, so "the shoulders overlap within 15% of torso height" fails on
+a correct side photo; from behind it often still reports the nose as visible, so "Turn around"
+fires on a correct back photo. Clear instructions and the user's own camera or library give the
+same comparisons with far less friction, and the rules that remain can be judged reliably.*
 
-| Check | Rule | Hint |
-|---|---|---|
-| One person | One pose detected (with detection allowing 2) | "Make sure only you are in the frame" |
-| Whole body | Nose, shoulders, hips, knees and ankles at visibility ≥ 0.6, within a 3% margin of the frame | "Step back so your whole body fits" |
-| Distance | Nose-to-ankle height is **60–85%** of the frame height | "Step closer" / "Step back" |
-| Phone upright | Pitch and roll within **±3°** of vertical (device motion) | "Straighten the phone" (with a level indicator) |
-| Front pose | Shoulders level within ±5°; arms 15–35° away from the body; feet about hip-width apart | "Arms slightly away from your sides" |
-| Side pose | Left and right shoulders overlap within 15% of torso height (a true profile); arms slightly forward of the torso | "Turn fully to the side" |
-| Back pose | The front-pose rules, facing away (nose not visible) | "Turn around" |
-| Light | Mean brightness of the person area 80–200 out of 255; background no more than 40 brighter than the person | "Face the light" / "Avoid standing in front of a window" |
-| Steady | Landmarks move less than 1% of the frame for 1.5 s | — |
+**How a photo is added:**
+1. **Instructions** for the view: a reference drawing, the checklist below, and the previous
+   check-in's photo for that view as a small thumbnail ("match this one"). **Consistency between
+   check-ins is the single biggest factor in useful comparisons**, so the screen says so.
+2. **Take photo** (the system camera) or **Choose from library**, both through
+   `expo-image-picker`. The picker hands over a JPEG; one image per view.
+3. **Upload** at once (`PUT /checkins/{id}/photos/{view}`). The server's check (§4.3) answers:
+   - **Rejected** (`422 PHOTO_REJECTED`): the photo, **every** failed check's hint as a list of
+     adjustments (`details.checks`), and **Retake** or **Choose another**. Nothing is stored.
+   - **Accepted:** a tick, then the next view.
 
-- **Taking the photo:** when every check passes, a 3-second countdown with sounds plays
-  and the photo is taken **automatically**. The phone is usually on a stand, so manual
-  shutter isn't the default (it's still available).
-- **Ghost overlay:** the previous check-in's outline for the same view (drawn from its
-  stored landmarks) appears at 30% opacity, so the user can match their position and
-  distance. **This consistency is the single biggest factor in useful comparisons.**
-- **What's stored with each photo:** the landmark coordinates (normalised), tilt,
-  brightness and pass/fail for every check go into `capture_meta` (`01 §8.3`). That's
-  used for alignment (§4.7) and diagnostics.
+   *Amended 2026-11-13, later the same day (owner): failed checks were advice the user could
+   keep; now every one rejects. Phase-2 measurements (§5) need consistent photos, and a stored
+   photo that's too far away, cut off, tilted or badly lit would add noise to every comparison.*
+
+**The checklist** (all views unless noted):
+- fitted sportswear, and no nudity;
+- the phone upright at about hip height, 2–3 m away: on a shelf, propped up, or held by
+  someone else;
+- the whole body in the photo, head to feet;
+- light from the front, a plain background, not in front of a window;
+- front and back: arms slightly away from the sides, feet about hip-width apart;
+- side: a full profile, arms relaxed;
+- the same place, time of day and clothes as last time.
+
+**The checks** (run by the server only, with tolerance `POSE_SERVER_TOLERANCE`; every one
+rejects):
+
+| Check | Rule | Outcome | Hint |
+|---|---|---|---|
+| One person | No pose detected | **reject** `no_person` | "We couldn't find a person in this photo" |
+| One person | Two or more poses (detection allows 2) | **reject** `multiple_people` | "Make sure only you are in the photo" |
+| Clothing | Moderation, §4.4 | **reject** `nudity` | "Please wear fitted sportswear" |
+| Whole body | Shoulders, hips, knees and ankles (and the nose, except from the back; for the side, the nearer of each pair) at visibility ≥ 0.6, within a 3% margin of the frame | **reject** `pose_invalid` / `whole_body` | "Your whole body should be in the photo, head to feet" |
+| Distance | Nose-to-ankle height is 60–85% of the frame height | **reject** `pose_invalid` / `step_closer`, `step_back` | "Stand a little closer" / "Stand a little further away" |
+| Front and back pose | Shoulders level within ±5°; arms 15–35° away from the body; feet about hip-width apart | **reject** `pose_invalid` / `shoulders_level`, `arms_away`, `feet_hip_width` | "Stand straight" / "Arms slightly away from your sides" / "Feet about hip-width apart" |
+| Light | Person area 80–200 out of 255; background no more than 40 brighter than the person | **reject** `too_dark` / `light`, `backlit` | "Face the light" / "Avoid standing in front of a window" |
+| Phone upright | Pitch and roll within ±3°, **only when `capture_meta` carries them** (the system camera and the library don't) | **reject** `too_tilted` / `phone_upright` | "Keep the phone upright" |
+
+- **No rule checks which way the person faces.** The slot names the view, and the user sees
+  the photo before keeping it.
+- **Every failed check is listed** in `details.checks`, in the table's order; `details.reason`
+  and `details.check` are the first one's. The app shows them all, so one retake can fix
+  everything.
+- **What's stored with each photo** in `capture_meta` (`01 §8.3`): `source` (`camera` or
+  `library`), the landmark coordinates (normalised) and brightness. That's used for alignment (§4.7) and diagnostics.
+- **`modules/body-capture`** stays for the dev-only Capture lab and the Phase-2 measurement work
+  (§5); the check-in flow doesn't need it, so check-ins also work in Expo Go.
 
 ### 4.3 Server processing (`app/body/checkins/service.py`, synchronous, ≤ 4 s p95)
 
@@ -229,10 +267,10 @@ check, so the UI can show hints in plain language.
    JPEG only, 8 MB at most.
 3. **Remove EXIF and normalise orientation:** apply the EXIF orientation, then re-encode
    without metadata (B8). Resize to a 2048 px long edge.
-4. **Repeat the pose checks** with MediaPipe Pose Landmarker (Python, the "full" model)
-   from §4.2, with slightly looser thresholds (+20%), since the phone already guided the
-   capture. A failure → `422 PHOTO_REJECTED` with `no_person`, `multiple_people`,
-   `pose_invalid` or `too_tilted`.
+4. **The checks** of §4.2 with MediaPipe Pose Landmarker (Python, the "full" model), with
+   thresholds 20% looser than the table (`POSE_SERVER_TOLERANCE` 1.2). Any failed check →
+   `422 PHOTO_REJECTED` (`no_person`, `multiple_people`, `pose_invalid`, `too_dark`,
+   `too_tilted`) with every failed check in `details.checks`.
 5. **Moderation** (§4.4), in the inference service with the pose check. A failure →
    `422 PHOTO_REJECTED, reason: nudity`.
 6. **Face blur** (§4.5).
@@ -444,7 +482,8 @@ backend/app/body/
   checkins/service.py · checkins/pose.py · checkins/moderation.py · checkins/redact.py · checkins/align.py
   measure/  (P2) segment.py · girths.py · rfm.py · calibrate.py
 backend/content/body/inbody_explainers_v1.yaml · moderation_v1.yaml
-mobile/modules/body-capture/   (Swift + Kotlin, MediaPipe Tasks Pose Landmarker lite, motion sensor)
+mobile/modules/body-capture/   (Swift + Kotlin, MediaPipe Tasks Pose Landmarker lite, motion sensor;
+                                the dev Capture lab and P2 only, not the check-in flow)
 ```
 
 | Config key | Default |
@@ -463,7 +502,7 @@ mobile/modules/body-capture/   (Swift + Kotlin, MediaPipe Tasks Pose Landmarker 
 |---|---|
 | FR-B1 | The §2.5 gates pass. Nothing unconfirmed affects targets (an integration test). A low-confidence or failed-rule field is always flagged. |
 | FR-B2 | The trend matches the shared test vectors on the phone and the server. Health-app imports deduplicate correctly. |
-| FR-B3 | On 4 test phones, a check-in can be completed with the guidance in under 3 minutes. Photos taken outside the thresholds don't auto-capture. |
+| FR-B3 | On 4 test phones, a check-in can be completed in under 3 minutes, with the camera and with library photos. The server answers within 4 s p95. A photo failing any §4.2 check is rejected, nothing is stored, and the response lists every failed check (an API test). A correct side and back photo are never refused for the direction the person faces (no such rule exists; a test pins it). |
 | FR-B4 | The §4.6 gates pass. EXIF is removed (a test inspects the stored bytes). Nothing is stored after a rejection or a moderation outage. |
 | FR-B5 | Free users see first vs latest only (an API test: any other pair returns `403`). Pro comparisons are aligned within 3% height difference. |
 | FR-B6 | The §5.4 gates pass on the held-out set, otherwise the feature stays off |

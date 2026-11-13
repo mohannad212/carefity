@@ -1,0 +1,52 @@
+# E2E-7 (prd/14 §7, prd/07 §4.1-4.2 as amended 2026-11-13): a check-in from the photo library,
+# then Progress shows it and the comparison opens.
+#
+# Body photos are never committed: pass three photos of a consenting adult that meet the
+# §4.2 standard (whole body, upright, 2-3 m away, light from the front):
+#   maestro test -e EMAIL=… -e PASSWORD=… \
+#     -e FRONT=/abs/front.jpg -e SIDE=/abs/side.jpg -e BACK=/abs/back.jpg .maestro/e2e-7-checkin.yaml
+# Works on a simulator (no camera needed: the photos come from the library). The comparison
+# needs two check-ins, so on a fresh account it shows "Comparing needs two check-ins".
+appId: com.carefity.app
+---
+# Newest first in the picker: add back, side, front so the grid reads front, side, back.
+- addMedia:
+    - ${BACK}
+    - ${SIDE}
+    - ${FRONT}
+- runFlow: login.yaml
+- tapOn: "Progress"
+- tapOn: "New check-in"
+- runFlow:
+    when:
+      visible: "I agree"            # the body_photos_store consent, the first time
+    commands:
+      - tapOn: "I agree"
+
+- assertVisible: "Front photo"
+- tapOn: "Choose from library"
+- tapOn:
+    point: "17%,22%"                # the grid's first photo: front
+- extendedWaitUntil:
+    visible: "Side photo"           # a photo that fails any check would list its fixes here
+    timeout: 15000                  # the server's p95 is 4 s
+
+- tapOn: "Choose from library"
+- tapOn:
+    point: "50%,22%"                # second: side
+- extendedWaitUntil:
+    visible: "Back photo"
+    timeout: 15000
+
+- tapOn: "Choose from library"
+- tapOn:
+    point: "83%,22%"                # third: back
+- extendedWaitUntil:
+    visible: "Check-in saved"
+    timeout: 15000
+- tapOn: "Done"
+
+- assertVisible: "Last check-in.*"
+- assertVisible: "Next check-in: .*"
+- tapOn: "Compare check-ins"
+- assertVisible: "(Week 0 → Week \\d+|Comparing needs two check-ins.*)"

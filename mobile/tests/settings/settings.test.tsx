@@ -209,7 +209,7 @@ it('Settings, Privacy and Delete account: 44 pt targets, text that scales to 200
   await settle();
   expect(small()).toEqual([]);
   expect(unscalable()).toEqual([]);
-  expect(screen.getAllByRole('switch')).toHaveLength(3);
+  expect(screen.getAllByRole('switch')).toHaveLength(4); // + Store my check-in photos (M7 S7)
   await press('Delete account');
   await settle();
   expect(small()).toEqual([]);

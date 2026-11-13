@@ -169,7 +169,6 @@ def test_create_is_idempotent_on_the_id_and_numbers_in_order(adult, store, model
     [
         (BodyAnalysis([], [], 0.0), "no_person"),
         (BodyAnalysis([standing_pose("front")] * 2, [], 0.0), "multiple_people"),
-        (BodyAnalysis([standing_pose("side")], [], 0.0), "pose_invalid"),  # wrong view
         (BodyAnalysis([standing_pose("front")], [], 0.97), "nudity"),
     ],
 )
@@ -186,16 +185,27 @@ def test_a_rejected_photo_stores_nothing(adult, store, models, analysis, reason)
     assert _rows(db, "SELECT id FROM body.photo WHERE checkin_id = :c", c=cid) == []
 
 
-def test_tilted_and_dark_photos_are_rejected(adult, store, models) -> None:  # type: ignore[no-untyped-def]
-    client, headers, _, _ = adult
+def test_tilted_dark_and_off_pose_photos_are_rejected_with_every_fix(adult, store, models) -> None:  # type: ignore[no-untyped-def]
+    # prd/07 B5 (amended 2026-11-13): any failed check rejects, and every one is listed.
+    client, headers, _, db = adult
     cid = _create(client, headers).json()["id"]
-    tilted = _put(client, headers, cid, "front", meta='{"pitch_deg": 9}')
-    assert tilted.json()["error"]["details"]["reason"] == "too_tilted"
+
+    def rejected(r):  # type: ignore[no-untyped-def]
+        assert r.status_code == 422, r.text
+        details = r.json()["error"]["details"]
+        assert details["check"] == details["checks"][0]
+        return details["reason"], details["checks"]
+
+    reason, checks = rejected(_put(client, headers, cid, "front", meta='{"pitch_deg": 9}'))
+    assert reason == "too_tilted" and "phone_upright" in checks
     dark = io.BytesIO()
     Image.new("RGB", (1200, 1600), (20, 20, 20)).save(dark, "JPEG")
-    assert _put(client, headers, cid, "front", dark.getvalue()).json()["error"]["details"][
-        "reason"] == "too_dark"  # fmt: skip
+    reason, checks = rejected(_put(client, headers, cid, "front", dark.getvalue()))
+    assert reason == "too_dark" and "light" in checks
+    models.override = BodyAnalysis([standing_pose("side")], [], 0.0)  # a profile in the front slot
+    assert "arms_away" in rejected(_put(client, headers, cid, "front"))[1]
     assert _objects(store) == []
+    assert _rows(db, "SELECT id FROM body.photo WHERE checkin_id = :c", c=cid) == []
 
 
 @pytest.mark.parametrize("failure", ["down", "no_score"])

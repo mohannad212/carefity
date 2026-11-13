@@ -9,7 +9,7 @@ const i18next = require('eslint-plugin-i18next');
 const COLOUR = String.raw`^(#[0-9a-fA-F]{3,8}|rgba?\(|hsla?\()`;
 
 module.exports = tseslint.config(
-  { ignores: ['node_modules/**', '.expo/**', 'dist/**', 'src/types/api.gen.ts', 'babel.config.js', 'eslint.config.js', 'metro.config.js'] },
+  { ignores: ['node_modules/**', '.expo/**', 'dist/**', 'src/types/api.gen.ts', 'babel.config.js', 'eslint.config.js', 'metro.config.js', 'plugins/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

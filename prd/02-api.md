@@ -181,7 +181,7 @@ value. It replaces the rest.
 | `PLAN_NOT_ACTIVATABLE` | 409 | Not a draft, and not superseded within the last 7 days | |
 | `UNDO_NOT_AVAILABLE` | 409 | A weekly review's changes can't be undone: `details.reason` `nothing_to_undo` (none, or already undone) \| `expired` (after 7 days) (M5 S8) | Hide the undo |
 | `PLAN_VALIDATION_FAILED` | 422 | The rules engine rejected a change. `details.violations[]` | Show what can't be done and why |
-| `PHOTO_REJECTED` | 422 | `details.reason`: `nudity` \| `no_person` \| `multiple_people` \| `pose_invalid` \| `too_dark` \| `too_tilted`. **Nothing is stored.** | Capture guidance for the specific reason |
+| `PHOTO_REJECTED` | 422 | `details.reason`: `nudity` \| `no_person` \| `multiple_people` \| `pose_invalid` \| `too_dark` \| `too_tilted`; `details.checks` lists every failed check (`07 §4.2`). **Nothing is stored.** | Every adjustment, then Retake |
 | `CHECKIN_INCOMPLETE` | 409 | `details.missing_views` | Ask for the missing photos |
 | `CHECKIN_NOT_CAPTURING` | 409 | The check-in is complete (or rejected); photos can't be added | Start a new check-in |
 | `INBODY_ALREADY_CONFIRMED` | 409 | `PATCH /inbody/{id}` on a confirmed reading (M7 S2) | Offer to delete and upload again |
@@ -880,17 +880,17 @@ CONSENT_REQUIRED`.
    - decode, with protection against "decompression bomb" images;
    - **remove all EXIF metadata, including GPS location**;
    - re-encode the image;
-   - run the person, pose and nudity checks, and blur or crop the face;
+   - run the person, pose and nudity checks (`07 §4.2`), and blur or crop the face;
    - make a 512 px thumbnail;
    - save to private storage, then insert the `body.photo` row.
 
-   A rejected photo returns `422 PHOTO_REJECTED` (`details.reason`, plus `details.check`
-   naming the rule for the hint), and **nothing is stored** (`01 §8.3`). If the models can't
+   A photo that fails any `07 §4.2` check returns `422 PHOTO_REJECTED` (`details.reason` and
+   `details.check` for the first failure, `details.checks` listing every one), and **nothing
+   is stored** (`01 §8.3`). `capture_meta` carries `source` (`camera` | `library`). If the models can't
    answer (the inference service is down, or there's no moderation score), it's `503
    SERVICE_UNAVAILABLE` with `Retry-After: 60`, and nothing is stored either (`07 §4.4`).
    Uploading a view again replaces it; the old files go through the cleanup trigger.
-   The pose check is the same one the camera ran live (`07`); the server repeats it
-   because the app can't be trusted.
+   The server is the only place the photo is checked (`07` B5); the app shows its verdict.
 3. **`POST /checkins/{id}/complete`**: requires all three views ("3 pics"). Otherwise `409
    CHECKIN_INCOMPLETE`.
 4. **`GET /checkins`** lists check-ins with thumbnail URLs.

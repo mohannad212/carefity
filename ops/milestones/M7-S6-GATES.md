@@ -2,7 +2,7 @@
 
 OWNS: mobile/src/features/progress/capture/**, mobile/src/i18n/en.json, mobile/tests/progress/capture/**, backend/tests/vectors/pose_frames_v1.json, backend/tests/vectors/make_pose_frames.py, backend/tests/body/test_pose_vectors.py, ops/milestones/M7-S6-GATES.md
 
-Scope (owner, 2026-11-10: Xcode installed, carry on with the native path), in two halves:
+Scope (owner, 2026-11-10: Xcode installed, carry on with the native path; later the same day, after phone tests, the owner replaced live guidance with the instant photo check, `prd/07` B5), in two halves:
 - **S6a (G1-G3):** the `prd/07 §4.2` checks as pure TypeScript, fed by landmark frames; the capture state machine (steadiness, the 3-second countdown, auto-capture only when every check passes, the manual shutter); the ghost overlay's outline; the TypeScript interface the native module fills. The phone and the server judge the same recorded frames the same way (shared vectors, like S1's trend).
 - **S6b:** the Swift module (`mobile/modules/body-capture`: Expo Modules API, MediaPipe Pose Landmarker lite at about 10 fps, the motion sensor, an image-injection hook for E2E-7) and an iOS development build. Needs the owner's OK for its downloads. **Android/Kotlin waits:** there's no Android SDK here, and the owner asked not to write native code nothing can compile.
 
@@ -11,7 +11,7 @@ Scope (owner, 2026-11-10: Xcode installed, carry on with the native path), in tw
   EXPECT: GATE_G1_OK
   CWD: backend
 
-- [ ] G2: the capture state machine - all checks pass and the landmarks stay within 1 % of the frame for 1.5 s → a 3-second countdown with a beep each second → one capture; any check failing or movement during the countdown cancels it; **no frame sequence with a failing check ever auto-captures** (a property test over random frames); the manual shutter captures at any time; the first failing check's hint is shown, in the server's order
+- [ ] G2: the self-timer and the instant check (*amended 2026-11-10, `prd/07` B5 and §4.2*) - the timer runs 10 s by default or 3 s, beeps at each of the last 3 seconds and fires exactly once; cancelling it fires nothing; the instant check reports a tilted phone **before** whole-body and distance (and otherwise the first failing rule in the server's order); it uses the tilt recorded with the shot, not a later reading; a photo with no person, or one the native side couldn't analyse, fails with a hint; a passing photo passes; **the check never passes a photo that `evaluate` (the server's order) fails** (a property test over random frames); the native adapter passes `analyzePhoto`, the shot's tilt and level events through
   CHECK: npx jest tests/progress/capture && echo GATE_G2_OK
   EXPECT: GATE_G2_OK
   CWD: mobile
@@ -21,9 +21,11 @@ Scope (owner, 2026-11-10: Xcode installed, carry on with the native path), in tw
   EXPECT: GATE_G3_OK
   CWD: mobile
 
+- [ ] G7: the instant check on a real phone - in the capture lab on the owner's iPhone 12, a front photo taken with the self-timer gets a verdict in **≤ 1 s** after the shutter, shown with the photo; a deliberately tilted phone gets "Straighten the phone"; a correct pose passes. Evidence is the owner's screen recording (no CHECK command: it needs the phone and a person).
+
 ## Handoffs
 
-- [ ] G4 ABANDON: S6b, the native module and the iOS development build - waits for the owner's OK to download MediaPipe's pods (368 MB) and the lite model (5.8 MB), and the app's first native build.
+- [ ] G4 ABANDON: S6b, the native module and the iOS development build - **blocked on the Mac's macOS version.** Expo SDK 58 needs Xcode 26.4+ (Expo's SDK reference); Xcode 26.4 needs macOS Tahoe 26.2+; this Mac runs macOS Sequoia 15.8.1, so Xcode 26.3 (Swift 6.2.4) is its newest. The build fails in Expo's own `expo-modules-jsi` ("sending 'slot' risks causing data races", plus unknown Swift 6.4 warning groups), before our Swift is compiled. Owner (2026-11-10): upgrade macOS, then Xcode 26.4+.
 - [ ] G5 ABANDON: Android - needs the Android SDK (and a phone for FR-B3's timing).
 - [ ] G6 ABANDON: FR-B3's "under 3 minutes on 4 test phones" - one iPhone today.
 
@@ -57,3 +59,14 @@ Design choices to defend (S6a):
 - Two of my test mistakes, fixed before the controls: two expectations assumed two beeps where the timeline only allows one, and an apostrophe in a single-quoted test title stopped the suite from parsing.
 - G3-style run: mobile 352 passed, tsc and eslint clean; backend 1482 passed, 48 skipped (pytest exit 0); ruff clean after two long lines were wrapped.
 - **One unexplained run:** the first full mobile run had 17 failures in 2 suites. That run's output kept only the summary, so the suites aren't known. Three full runs right after passed 352/352. It matches the earlier note that the mobile suite fails spuriously under load, but that isn't proven.
+
+## S6b status (2026-11-10): written, never compiled
+
+On `feat/m7-s6b-native`, committed without a PR (owner): `mobile/modules/body-capture` (expo-module.config.json; `ios/BodyCapture.podspec` pinning `MediaPipeTasksVision` 1.0.0 and bundling the model; `scripts/fetch-model.sh`, sha256-checked; `ios/CaptureController.swift` and `ios/BodyCaptureModule.swift`), the `native.ts` adapter with 3 Jest tests (passing), `.gitignore` for `mobile/ios`, `mobile/android` and the model, the camera permission text, and prebuild's `ios`/`android` scripts (`expo run:*`).
+
+What happened on the way, recorded so it isn't repeated:
+- **The first build needed the iOS platform** (Xcode 26 ships without it): `xcodebuild -downloadPlatform iOS` installed iOS 26.3.1 (owner-approved).
+- **A build then hung for about 9 hours.** The new runtime's `update_dyld_sim_shared_cache` stuck (27 s of CPU in 8 h 52 min, state `U`), and the build's `actool` and the simulator panel waited on it. My background build had no time limit and nothing checked on it, so it went unnoticed until the owner asked. Restarting `CoreSimulatorService` freed it (it finished 10 s later). **Builds now run under a 45-minute cap with a progress line every 5 minutes.**
+- **The guarded rebuild then failed fast** on the Xcode version, above.
+
+Next, once macOS and Xcode are updated: `pod install` again, the simulator build with the cap, fix whatever our Swift needs, then E2E-7 with injected images, then the iPhone (Apple ID signing in Xcode).

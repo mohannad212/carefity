@@ -18,7 +18,7 @@ const config: ExpoConfig = {
     bundleIdentifier: 'com.carefity.app',
     infoPlist: {
       NSCameraUsageDescription:
-        'Carefity uses the camera to photograph your meals so it can recognise the food and estimate the portion.',
+        'Carefity uses the camera to photograph your meals, so it can recognise the food and estimate the portion, and for the progress check-in photos you choose to take.',
     },
   },
   android: {
@@ -26,8 +26,15 @@ const config: ExpoConfig = {
     permissions: ['CAMERA'],
   },
   // expo-notifications: the rest timer's local notification (prd/08 §4.3); no push yet (M6).
-  plugins: ['expo-secure-store', 'expo-sqlite', 'expo-localization', 'expo-notifications',
-    ['expo-image-picker', { photosPermission: 'Carefity opens your photos so you can log a meal you already photographed.' }]],
+  plugins: [
+    // CAREFITY_IOS_TEAM=<id>: local device builds on a free Personal Team (no push entitlement).
+    // First on purpose: entitlement mods run last-registered-first, so this runs after
+    // expo-notifications has added aps-environment.
+    './plugins/withPersonalTeam.js',
+    'expo-secure-store', 'expo-sqlite', 'expo-localization', 'expo-notifications',
+    ['expo-image-picker', { photosPermission: 'Carefity opens your photos so you can log a meal you already photographed.' }],
+    // MediaPipe + Sentry linker flags; CocoaPods drops both when they conflict.
+    './plugins/withMergedPodLdflags.js'],
 };
 
 export default config;

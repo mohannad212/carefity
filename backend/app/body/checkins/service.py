@@ -17,7 +17,8 @@ HOW IT WORKS (`put_photo`, synchronous, prd/07 §4.3)
    no metadata at all (B8, PR-2), at a 2,048 px long edge.
 4. **The models** (the inference service, `analyzer.py`): poses, faces, the moderation score.
    Unavailable → `503`, nothing stored.
-5. **The pose check** (`pose.py`, the phone's limits loosened by 1.2) → `422 PHOTO_REJECTED`.
+5. **The pose check** (`pose.judge`, prd/07 §4.2's limits loosened by 1.2): any failure →
+   `422 PHOTO_REJECTED`, with every failed check in `details.checks`.
 6. **Moderation** (`moderation.py`) → `422 PHOTO_REJECTED, reason: nudity`.
 7. **The blur** (`redact.py`): the head region always, the face boxes on front and side.
 8. **The 512 px thumbnail,** from the blurred image.
@@ -193,7 +194,7 @@ class Processed:
     image: Image.Image  # upright, clean, at most 2,048 px: what the models saw
     analysis: BodyAnalysis
     decision: moderation.Decision
-    rejection: dict[str, str] | None  # PHOTO_REJECTED's details, or None when it's kept
+    rejection: dict[str, Any] | None  # PHOTO_REJECTED's details, or None when it's kept
     regions: list[Box] = field(default_factory=list)  # what was blurred
     blurred: Image.Image | None = None
     photo_jpeg: bytes | None = None  # the bytes that are stored
@@ -216,12 +217,14 @@ def process(raw: bytes, view: View, client_meta: Mapping[str, Any], analyzer: Bo
         raise ApiError(
             "SERVICE_UNAVAILABLE", "Please try again in a minute.", headers={"Retry-After": "60"}
         ) from None
-    verdict = pose.check(image, analysis.poses, view, client_meta, settings.pose_server_tolerance)
-    if verdict is not None:
-        reject = {"reason": verdict.reason, "check": verdict.check, "view": view}
+    t = settings.pose_server_tolerance
+    judgement = pose.judge(image, analysis.poses, view, client_meta, t)
+    if (verdict := judgement.rejected) is not None:
+        reject = {"reason": verdict.reason, "check": verdict.check,
+                  "checks": list(judgement.checks), "view": view}  # fmt: skip
         return Processed(image, analysis, decision, reject)
     if decision.rejected:
-        reject = {"reason": "nudity", "check": "clothing", "view": view}
+        reject = {"reason": "nudity", "check": "clothing", "checks": ["clothing"], "view": view}
         return Processed(image, analysis, decision, reject)
     boxes = redact.regions(analysis.poses[0], analysis.faces, view, image.size)
     blurred = redact.blur(image, boxes)

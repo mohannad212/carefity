@@ -6,10 +6,11 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { type BottomTabBarButtonProps, createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useTranslation } from 'react-i18next';
 
-import { AppText, Screen } from '@/components';
+import { AppText } from '@/components';
 import { CoachScreen } from '@/features/coach/CoachScreen';
 import { LogSheet } from '@/features/log/LogSheet';
 import { useLog } from '@/features/log/store';
+import { ProgressScreen } from '@/features/progress/ProgressScreen';
 import { TodayScreen } from '@/features/today/TodayScreen';
 import { RecordsSheet } from '@/features/train/RecordsSheet';
 import { TrainScreen } from '@/features/train/TrainScreen';
@@ -72,18 +73,6 @@ function Empty() {
   return null;
 }
 
-function Soon({ area }: { area: 'progress' }) {
-  const { t } = useTranslation();
-  const { spacing } = useTheme();
-  return (
-    <Screen style={{ justifyContent: 'center', gap: spacing.sm }}>
-      <AppText variant="title" accessibilityRole="header">{t(`soon.${area}.title`)}</AppText>
-      <AppText variant="body" color="onSurfaceMuted">{t(`soon.${area}.body`)}</AppText>
-    </Screen>
-  );
-}
-
-const ProgressScreen = () => <Soon area="progress" />;
 
 const styles = StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center' },

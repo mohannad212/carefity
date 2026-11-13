@@ -3,8 +3,8 @@ import path from 'node:path';
 
 import en from '@/i18n/en.json';
 import {
-  COUNTDOWN_S, type CaptureEvent, type CaptureState, type Check, type Frame, type Landmark,
-  STEADY_MS, type View, evaluate, initial, outline, shutter, step,
+  type Analysis, BEEPS, type Check, type Frame, type Landmark, TIMER_S, TIMER_SHORT_S, type View,
+  checkShot, evaluate, outline, remaining, startTimer, tick,
 } from '@/features/progress/capture';
 
 // The guided pose for each view, from the shared vectors.
@@ -24,68 +24,106 @@ const good = (view: View = 'front', shift = 0): Frame => ({
 });
 const nobody: Frame = { poses: [], width: W, height: H, light: LIGHT };
 
-/** Feed `frames` at 10 fps from t = 0; every event with its time. */
-function run(frames: Frame[], view: View = 'front', start: CaptureState = initial()) {
-  let state = start;
-  const events: { at: number; event: CaptureEvent }[] = [];
-  frames.forEach((frame, i) => {
-    const out = step(state, frame, view, i * 100);
-    state = out.state;
-    out.events.forEach((event) => events.push({ at: i * 100, event }));
-  });
-  return { state, events };
+/** Tick a timer every 100 ms from t = 0 to `until` ms; every event with its time. */
+function runTimer(seconds: number, until: number) {
+  let timer = startTimer(seconds, 0);
+  const events: { at: number; type: string; remaining?: number }[] = [];
+  for (let now = 0; now <= until; now += 100) {
+    const out = tick(timer, now);
+    timer = out.timer;
+    out.events.forEach((e) => events.push({ at: now, ...e }));
+  }
+  return { timer, events };
 }
 
-const repeat = (frame: Frame, n: number) => Array.from({ length: n }, () => frame);
-
-describe('the guided capture', () => {
-  it('waits for 1.5 s of stillness, counts down 3 s with a beep a second, takes one photo', () => {
-    const { state, events } = run(repeat(good(), 60));
-    expect(events.map((e) => [e.at, e.event])).toEqual([
-      [STEADY_MS, { type: 'beep', remaining: 3 }],
-      [STEADY_MS + 1000, { type: 'beep', remaining: 2 }],
-      [STEADY_MS + 2000, { type: 'beep', remaining: 1 }],
-      [STEADY_MS + COUNTDOWN_S * 1000, { type: 'capture', manual: false }],
+describe('the self-timer', () => {
+  it('10 s by default: a beep at 3, 2 and 1 seconds left, then one shot', () => {
+    expect(TIMER_S).toBe(10);
+    const { timer, events } = runTimer(TIMER_S, 15_000);
+    expect(events).toEqual([
+      { at: 7000, type: 'beep', remaining: 3 },
+      { at: 8000, type: 'beep', remaining: 2 },
+      { at: 9000, type: 'beep', remaining: 1 },
+      { at: 10_000, type: 'shoot' },
     ]);
-    expect(state.phase).toBe('captured');
+    expect(timer.done).toBe(true);
   });
 
-  it('shows the first failing check and never counts down while one fails', () => {
-    const { state, events } = run(repeat(nobody, 80));
+  it('3 s: beeps straight away, then shoots once', () => {
+    const { events } = runTimer(TIMER_SHORT_S, 6000);
+    expect(events.map((e) => [e.at, e.type])).toEqual([
+      [0, 'beep'], [1000, 'beep'], [2000, 'beep'], [3000, 'shoot'],
+    ]);
+  });
+
+  it('a late tick catches up: every beep once, and still one shot', () => {
+    const late = tick(startTimer(TIMER_S, 0), 12_000);
+    expect(late.events).toEqual([
+      { type: 'beep', remaining: 3 }, { type: 'beep', remaining: 2 }, { type: 'beep', remaining: 1 },
+      { type: 'shoot' },
+    ]);
+    expect(tick(late.timer, 13_000).events).toEqual([]);
+  });
+
+  it('shows whole seconds left, rounded up', () => {
+    const timer = startTimer(TIMER_S, 1000);
+    expect(remaining(timer, 1000)).toBe(10);
+    expect(remaining(timer, 1001)).toBe(10);
+    expect(remaining(timer, 2000)).toBe(9);
+    expect(remaining(timer, 20_000)).toBe(0);
+  });
+
+  it('a timer that is dropped (cancelled) never fires: nothing is due before its time', () => {
+    const { events } = runTimer(TIMER_S, 6900); // cancelled at 6.9 s
     expect(events).toEqual([]);
-    expect(state.verdict).toEqual({ reason: 'no_person', check: 'one_person' });
+    expect(BEEPS).toBe(3);
   });
+});
 
-  it('a failed check during the countdown cancels it, and stillness starts over', () => {
-    const frames = [...repeat(good(), 26), nobody, ...repeat(good(), 15)]; // fails at 2.6 s
-    const { state, events } = run(frames);
-    expect(events.map((e) => e.event.type)).toEqual(['beep', 'beep', 'cancel']);
-    expect(state.phase).toBe('guiding'); // 1.5 s of stillness hasn't passed again yet
-  });
+const shot = (view: View = 'front'): Analysis => good(view);
+const upright = { pitchDeg: 0.5, rollDeg: -0.5 };
+const feetCut = (): Analysis => ({
+  ...good(), poses: [guided('front').map(([x, y, v], i) => [x, i === 27 || i === 28 ? 0.99 : y, v] as const)],
+});
 
-  it('moving more than 1 % of the frame cancels the countdown', () => {
-    const frames = [...repeat(good(), 18), ...repeat(good('front', 0.02), 6)]; // moves at 1.8 s
-    expect(run(frames).events.map((e) => e.event.type)).toEqual(['beep', 'cancel']);
-  });
-
-  it('small sway under 1 % still counts as still', () => {
-    const sway = Array.from({ length: 60 }, (_, i) => good('front', (i % 2) * 0.004));
-    expect(run(sway).events.at(-1)?.event).toEqual({ type: 'capture', manual: false });
-  });
-
-  it('works for the side and back views too', () => {
-    for (const view of ['side', 'back'] as const) {
-      expect(run(repeat(good(view), 60), view).state.phase).toBe('captured');
-      expect(run(repeat(good('front'), 60), view).state.phase).toBe('guiding'); // wrong view
+describe('the instant check (prd/07 §4.2)', () => {
+  it('a good photo passes, for every view', () => {
+    for (const view of ['front', 'side', 'back'] as const) {
+      expect(checkShot(shot(view), upright, view)).toBeNull();
     }
   });
 
-  it('the manual shutter takes the photo at any time, once', () => {
-    const { state } = run(repeat(nobody, 3));
-    const first = shutter(state);
-    expect(first.events).toEqual([{ type: 'capture', manual: true }]);
-    expect(shutter(first.state).events).toEqual([]);
-    expect(step(first.state, good(), 'front', 10_000).events).toEqual([]); // until reset
+  it('a tilted phone is reported before whole-body and distance, on the phone only', () => {
+    const tilted = { pitchDeg: -19, rollDeg: -1 };
+    expect(checkShot(feetCut(), tilted, 'front')).toEqual({ reason: 'too_tilted', check: 'phone_upright' });
+    // the server's order (evaluate) reports the cut-off feet first
+    expect(evaluate({ ...feetCut(), ...tilted }, 'front')).toEqual({ reason: 'pose_invalid', check: 'whole_body' });
+    // upright, the same photo gets the whole-body hint
+    expect(checkShot(feetCut(), upright, 'front')).toEqual({ reason: 'pose_invalid', check: 'whole_body' });
+  });
+
+  it('uses the tilt recorded with the shot, not one in the analysis', () => {
+    const analysed: Analysis = { ...good(), pitchDeg: 30 }; // a later reading, ignored
+    expect(checkShot(analysed, upright, 'front')).toBeNull();
+    expect(checkShot(good(), { pitchDeg: 4 }, 'front')).toEqual({ reason: 'too_tilted', check: 'phone_upright' });
+  });
+
+  it('nobody, two people, or a failed analysis: the one-person hint, even when tilted', () => {
+    const tilted = { pitchDeg: 10 };
+    expect(checkShot(nobody, tilted, 'front')).toEqual({ reason: 'no_person', check: 'one_person' });
+    expect(checkShot({ ...good(), poses: [good().poses[0]!, good().poses[0]!] }, upright, 'front'))
+      .toEqual({ reason: 'multiple_people', check: 'one_person' });
+    expect(checkShot({ ...good(), error: 'decode failed' }, upright, 'front'))
+      .toEqual({ reason: 'no_person', check: 'one_person' });
+  });
+
+  it('the wrong view fails with that view\'s hint', () => {
+    expect(checkShot(shot('front'), upright, 'back')).toEqual({ reason: 'pose_invalid', check: 'turn_around' });
+  });
+
+  it('light comes from the photo', () => {
+    expect(checkShot({ ...good(), light: { person: 40, background: 40 } }, upright, 'front'))
+      .toEqual({ reason: 'too_dark', check: 'light' });
   });
 });
 
@@ -101,33 +139,30 @@ function prng(seed: number) {
   };
 }
 
-describe('no auto-capture outside the thresholds (a property, FR-B3)', () => {
-  it('over 300 random sequences, a capture is always preceded by 4.5 s of passing, still frames', () => {
+describe('the instant check never passes a photo the server order fails (a property, FR-B3)', () => {
+  it('over 2000 random photos and tilts, checkShot passes exactly when evaluate passes', () => {
     const rand = prng(20261110);
-    const failing: Frame[] = [
-      nobody,
-      { ...good(), poses: [good().poses[0]!, good().poses[0]!] }, // two people
-      { ...good(), pitchDeg: 4 }, // tilted
-      { ...good(), light: { person: 40, background: 40 } }, // too dark
-      { ...good(), light: { person: 120, background: 200 } }, // backlit
-      { ...good(), poses: [guided('front').map(([x, y, v], i) => [x, y, i === 27 ? 0.3 : v] as const)] },
+    const variants: (() => Analysis)[] = [
+      () => good('front', (rand() - 0.5) * 0.02),
+      () => nobody,
+      () => ({ ...good(), poses: [good().poses[0]!, good().poses[0]!] }),
+      () => feetCut(),
+      () => ({ ...good(), light: { person: 30 + rand() * 200, background: 30 + rand() * 200 } }),
+      () => ({ ...good(), poses: [guided('front').map(([x, y, v], i) => [x, y, i === 27 ? rand() : v] as const)] }),
+      () => ({ ...good(), poses: [guided('front').map(([x, y, v]) => [x, 0.25 + (y - 0.25) * (0.5 + rand()), v] as const)] }),
     ];
-    let captures = 0;
-    for (let run_ = 0; run_ < 300; run_ += 1) {
-      const p = rand() * 0.2; // how often a frame fails in this run
-      const frames = Array.from({ length: 120 }, () =>
-        rand() < p ? failing[Math.floor(rand() * failing.length)]! : good('front', rand() * 0.004));
-      const { events } = run(frames);
-      for (const { at, event } of events) {
-        if (event.type !== 'capture') continue;
-        captures += 1;
-        const from = (at - STEADY_MS - COUNTDOWN_S * 1000) / 100;
-        for (let i = Math.max(from, 0); i <= at / 100; i += 1) {
-          expect(evaluate(frames[i]!, 'front')).toBeNull();
-        }
-      }
+    let passes = 0;
+    let fails = 0;
+    for (let i = 0; i < 2000; i += 1) {
+      const photo = variants[Math.floor(rand() * variants.length)]!();
+      const tilt = { pitchDeg: (rand() - 0.5) * 12, rollDeg: (rand() - 0.5) * 12 };
+      const phone = checkShot(photo, tilt, 'front');
+      const server = evaluate({ ...photo, ...tilt }, 'front');
+      expect(phone === null).toBe(server === null);
+      if (phone === null) passes += 1; else fails += 1;
     }
-    expect(captures).toBeGreaterThan(20); // the property was exercised, not vacuous
+    expect(passes).toBeGreaterThan(50); // both sides exercised, not vacuous
+    expect(fails).toBeGreaterThan(50);
   });
 });
 

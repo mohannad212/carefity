@@ -179,7 +179,7 @@ class PhotoResult:
     case: Case
     score: float
     rejected_by_moderation: bool  # score >= the threshold, whatever the pose check said
-    rejection: dict[str, str] | None  # what the user would have been told (pose first)
+    rejection: dict[str, Any] | None  # what the user would have been told (pose first)
     ms: float
     reviewable: bool = False  # kept, front or side: the reviewers look at it
     covered: bool | None = None  # the automated pre-check, on kept photos
