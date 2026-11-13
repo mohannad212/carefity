@@ -115,7 +115,7 @@ ID), offline, locked (where the plan applies), and content. These are the existi
 | Weekly review | Metrics + message (+ changes and undo) | `/coach/weekly-reviews/{w}` | Free: template review + inline lock "Get AI adjustments" |
 | **Progress** | Weight trend, InBody summary, check-ins | `/weights`, `/inbody`, `/checkins` | — |
 | Weight log | Entries and trend chart | `/weights` | — |
-| InBody upload / review | Upload → job → field review → confirm | `/inbody` | Free: 1 a month (the counter is shown) |
+| InBody upload / review | Upload (a photo, a screenshot **or a PDF**: `07 §2.1`; the PDF picker is still to build) → job → field review → confirm | `/inbody` | Free: 1 a month (the counter is shown) |
 | InBody detail | Values + explanations (+ trends for Pro) | `/inbody/{id}` | Free: trend chart locked |
 | Check-in capture | Guided front, side, back | `/checkins` | — |
 | Check-in compare | Side by side, overlay slider, timeline | `/checkins/compare` | **Free: first ↔ latest only. Choosing another pair → sheet (Pro)** |
