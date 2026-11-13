@@ -368,6 +368,31 @@ def test_an_ambiguous_date_is_flagged_until_the_user_sets_it(person, store) -> N
     assert ok.status_code == 200, ok.text
 
 
+def test_a_correction_doesnt_move_todays_reading_into_the_future(person, store) -> None:  # type: ignore[no-untyped-def]
+    """Uploaded in UTC+14, the profile in UTC-12: the two zones are 26 hours apart, so the
+    reading's day in the upload's zone is always after today in the profile's. The re-check
+    after a correction reads both dates in one zone, so I8 ("not in the future") stays quiet.
+    (CI found this just after midnight UTC, with the upload in UTC and a profile behind it.)"""
+    client, headers, user_id, db = person
+    with db.transaction(user_id) as conn:
+        conn.execute(text("UPDATE identity.app_user SET timezone = 'Etc/GMT+12' WHERE id = :u"),
+                     {"u": user_id})  # fmt: skip
+    now = datetime.now(UTC).replace(microsecond=0)
+    uploaded = client.post(
+        "/v1/inbody", headers=headers, files={"file": ("sheet.jpg", _photo(), "image/jpeg")},
+        data={"measured_at": now.isoformat(), "timezone": "Etc/GMT-14"},
+    )  # fmt: skip
+    inbody_id = uploaded.json()["inbody_id"]
+    _work(db, store, StubModel(sheet(test_datetime=now.isoformat(), bmr=(1852, "kcal"))))
+    reading = client.get(f"/v1/inbody/{inbody_id}", headers=headers).json()
+    assert "measured_at" not in reading["fields_needing_review"]
+    fixed = client.patch(
+        f"/v1/inbody/{inbody_id}", headers=headers,
+        json={"row_version": 1, "values": {"bmr_kcal": 1752}},
+    ).json()  # fmt: skip
+    assert "measured_at" not in fixed["fields_needing_review"], fixed["fields_needing_review"]
+
+
 def test_a_stale_sheet_is_caught_by_its_printed_date_not_the_upload_time(person, store) -> None:  # type: ignore[no-untyped-def]
     """The bug the owner's own sheets found: dates as InBody prints them used to be unreadable,
     so a 2023 sheet took the upload's time and passed I8."""

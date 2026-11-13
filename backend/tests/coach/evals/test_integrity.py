@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Iterator
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from typing import Any
 
@@ -21,7 +21,11 @@ from app.coach.evals.env import EvalEnv, scratch
 from app.config import settings
 from app.engine.personalise import ModelCall, PersonalisedChoiceOut
 
-START = datetime(2026, 11, 2, 8, 0, tzinfo=UTC)
+# The turns are simulated from two days ahead, at 08:00 UTC. The AI cost rows are stamped with
+# the real clock (`ops.ai_usage_event.created_at = now()`), so a simulated day that has already
+# begun for real would count every turn's cost against the free tier's daily cap: a fixed start
+# date made this fail once that date passed.
+START = (datetime.now(UTC) + timedelta(days=2)).replace(hour=8, minute=0, second=0, microsecond=0)
 
 
 @pytest.fixture(scope="module")
