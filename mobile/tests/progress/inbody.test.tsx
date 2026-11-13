@@ -18,6 +18,8 @@ import { ThemeProvider } from '@/theme';
 const mock = {
   tier: 'free',
   usage: [{ feature: 'inbody_extract', used: 0, limit: 1, bonus: 0, resets_at: '2026-12-01T00:00:00Z' }] as unknown[],
+  pdf: { uri: 'file:///export.pdf' } as { uri: string } | null | 'tooLarge',
+  uploadError: null as unknown,
   job: { status: 'succeeded', error: null } as { status: string; error: { code: string } | null },
   reading: null as unknown as Reading,
   readings: [] as Reading[],
@@ -45,8 +47,13 @@ jest.mock('@/features/progress/inbody/service', () => {
   const actual = jest.requireActual('@/features/progress/inbody/service');
   return {
     ...actual,
-    uploadSheet: async () => {
-      mock.calls.push('upload');
+    pickPdf: async () => {
+      if (mock.pdf === 'tooLarge') throw new actual.PdfTooLarge();
+      return mock.pdf;
+    },
+    uploadSheet: async (uri: string) => {
+      mock.calls.push(`upload ${uri}`);
+      if (mock.uploadError) throw mock.uploadError;
       return { inbody_id: 'r1', job_id: 'j1' };
     },
     waitForJob: async () => mock.job,
@@ -87,6 +94,8 @@ const disabled = (label: string) => screen.getByLabelText(label).props.accessibi
 
 beforeEach(() => {
   mock.tier = 'free';
+  mock.pdf = { uri: 'file:///export.pdf' };
+  mock.uploadError = null;
   mock.usage = [{ feature: 'inbody_extract', used: 0, limit: 1, bonus: 0, resets_at: '2026-12-01T00:00:00Z' }];
   mock.job = { status: 'succeeded', error: null };
   mock.reading = reading();
@@ -102,8 +111,45 @@ describe('G3: upload and the reading job', () => {
     await upload();
     expect(screen.getByText('0 of 1 this month')).toBeTruthy();
     await press('Take photo');
-    expect(mock.calls).toEqual(['upload']);
+    expect(mock.calls).toEqual(['upload file:///sheet.jpg']);
     expect(mockNav.replace).toHaveBeenCalledWith('InBodyReview', { id: 'r1', sheetUri: 'file:///sheet.jpg' });
+  });
+
+  it('uploads a PDF export from the document picker, and reviews it without an image preview', async () => {
+    await upload();
+    await press('Choose a PDF');
+    expect(mock.calls).toEqual(['upload file:///export.pdf']);
+    expect(mockNav.replace).toHaveBeenCalledWith('InBodyReview', { id: 'r1', sheetUri: undefined });
+  });
+
+  it('does nothing when the document picker is cancelled', async () => {
+    mock.pdf = null;
+    await upload();
+    await press('Choose a PDF');
+    expect(mock.calls).toEqual([]);
+    expect(mockNav.replace).not.toHaveBeenCalled();
+  });
+
+  it('refuses a PDF over 10 MB before uploading it', async () => {
+    mock.pdf = 'tooLarge';
+    await upload();
+    await press('Choose a PDF');
+    expect(screen.getByText(/over 10 MB/)).toBeTruthy();
+    expect(mock.calls).toEqual([]);
+  });
+
+  it('says when the server refuses a PDF for its page count', async () => {
+    const { ApiError } = jest.requireActual('@/api/errors');
+    mock.uploadError = Object.assign(Object.create(ApiError.prototype), { code: 'VALIDATION_ERROR' });
+    await upload();
+    await press('Choose a PDF');
+    expect(screen.getByText(/5 pages or fewer/)).toBeTruthy();
+  });
+
+  it('blocks the PDF button too once the monthly reading is used', async () => {
+    mock.usage = [{ feature: 'inbody_extract', used: 1, limit: 1, bonus: 0, resets_at: '2026-12-01T00:00:00Z' }];
+    await upload();
+    expect(disabled('Choose a PDF')).toBe(true);
   });
 
   it('says plainly when the photo is not an InBody sheet', async () => {

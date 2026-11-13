@@ -969,7 +969,10 @@
     "add": "Add InBody result",
     "seeResults": "See all results",
     "addTitle": "Add an InBody result",
-    "addBody": "Take a photo of your printed InBody sheet, or choose a screenshot from the LookinBody app. We read the numbers, then you check them.",
+    "addBody": "Take a photo of your printed InBody sheet, or choose a screenshot or PDF from the LookinBody app or your clinic. We read the numbers, then you check them.",
+    "choosePdf": "Choose a PDF",
+    "pdfTooLarge": "That file is over 10 MB. Try a smaller export, or a screenshot of the results page.",
+    "pdfPages": "That PDF is too long. Choose an InBody export of 5 pages or fewer.",
     "tips": [
       "The whole sheet in the photo, flat and in focus",
       "No glare on the numbers",

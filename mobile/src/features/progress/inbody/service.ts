@@ -1,6 +1,8 @@
-// InBody on the phone (prd/07 §2, prd/02 §5.11, B1): a photo of the result sheet goes to
+// InBody on the phone (prd/07 §2, prd/02 §5.11, B1): a photo of the result sheet, or a PDF
+// export (LookinBody, a clinic's email), goes to
 // `POST /v1/inbody`, the extraction job is polled, the user reviews every flagged field
 // (correcting values through `PATCH`), and confirms; only a confirmed reading changes targets.
+import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
 
 import { type ApiClient, api } from '@/api/client';
@@ -47,6 +49,23 @@ export const RANGES: Record<Field, readonly [number, number]> = {
   bmr_kcal: [500, 4000],
   inbody_score: [0, 100],
 };
+
+/** The server's limit (`inbody_max_upload_mb`); a bigger PDF is refused before it's sent. */
+export const MAX_PDF_BYTES = 10 * 1024 * 1024;
+
+export class PdfTooLarge extends Error {}
+
+/**
+ * A PDF export from the system document picker (Files, iCloud, Drive), copied into the cache so
+ * it can be read. The server checks it's a real PDF of 1-5 pages. Null when cancelled.
+ */
+export async function pickPdf(): Promise<{ uri: string } | null> {
+  const result = await DocumentPicker.getDocumentAsync({ type: 'application/pdf', copyToCacheDirectory: true, multiple: false });
+  const asset = result.canceled ? undefined : result.assets[0];
+  if (!asset) return null;
+  if (asset.size != null && asset.size > MAX_PDF_BYTES) throw new PdfTooLarge();
+  return { uri: asset.uri };
+}
 
 export async function uploadSheet(uri: string, client: ApiClient = api, now: Date = new Date()): Promise<Schemas['InBodyStarted']> {
   const form = new FormData();
