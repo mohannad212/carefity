@@ -8,7 +8,7 @@ import '@/i18n';
 import React from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import * as Notifications from 'expo-notifications';
 
 import { useAuth } from '@/features/auth/store';
@@ -162,18 +162,18 @@ it('a workout done offline: the set table, the rest timer, an undone set; synced
   expect(value('Goblet squat, set 1 reps')).toBe('8');
   expect(screen.getByRole('checkbox', { name: 'Undo Goblet squat set 1' })).toBeTruthy();
   // The rest starts by itself, with a notification for its end (sound and banner from the OS).
-  expect(screen.getByText('1:30 left')).toBeTruthy();
+  expect(within(screen.getByTestId('rest-panel')).getByText('1:30')).toBeTruthy();
   expect(Notifications.scheduleNotificationAsync).toHaveBeenLastCalledWith(expect.objectContaining({
     content: expect.objectContaining({ title: 'Rest over', sound: 'default' }),
     trigger: expect.objectContaining({ type: 'timeInterval', seconds: 90 }),
   }));
   await press('+15 s');
   await settle();
-  expect(screen.getByText('1:45 left')).toBeTruthy();
+  expect(within(screen.getByTestId('rest-panel')).getByText('1:45')).toBeTruthy();
   await press('Skip rest');
   await settle();
   expect(Notifications.cancelScheduledNotificationAsync).toHaveBeenCalledWith('notification-1');
-  expect(screen.queryByText(/left$/)).toBeNull();
+  expect(screen.queryByTestId('rest-panel')).toBeNull();
 
   await fireEvent.changeText(screen.getByLabelText('Goblet squat, set 2 weight in kg'), '18,5');
   await fireEvent.changeText(screen.getByLabelText('Goblet squat, set 2 reps'), '10');
@@ -328,6 +328,72 @@ it('a session discarded before any set sends nothing', async () => {
   await settle();
   await waitFor(() => expect(screen.getByText("Today's workout")).toBeTruthy());
   expect(mockServer.current.calls.filter((c) => c.path.startsWith('/v1/workouts'))).toEqual([]);
+});
+
+it('a done set edited in place updates the volume as you type', async () => {
+  {
+    mockServer.current.withPlan();
+    await launch();
+    await press('Start workout');
+    await settle();
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Complete Goblet squat set 1' }));
+    await settle();
+    expect(screen.getByLabelText('Volume: 140 kg')).toBeTruthy(); // 14 × 10, last session's first set
+    await fireEvent.changeText(screen.getByLabelText('Goblet squat, set 1 weight in kg'), '20');
+    await act(async () => { await new Promise((r) => setTimeout(r, 450)); }); // the save waits for typing to pause
+    await settle();
+    expect(screen.getByLabelText('Volume: 200 kg')).toBeTruthy(); // no untick, no keyboard close
+  }
+});
+
+it('set types: a warm-up shows W and stays out of the volume; a done set can become a drop set', async () => {
+  mockServer.current.withPlan();
+  await launch();
+  await press('Start workout');
+  await settle();
+  await press('Goblet squat, set 1: Normal. Change the set type');
+  await fireEvent.press(screen.getByRole('radio', { name: 'Warm-up' }));
+  await settle();
+  expect(screen.getByRole('button', { name: 'Goblet squat, set 1: Warm-up. Change the set type' })).toBeTruthy();
+  await fireEvent.press(screen.getByRole('checkbox', { name: 'Complete Goblet squat set 1' }));
+  await settle();
+  expect(screen.getByLabelText('Volume: 0 kg')).toBeTruthy();
+  // The next working set is numbered 1.
+  expect(screen.getByRole('button', { name: 'Goblet squat, set 2: Normal. Change the set type' })).toHaveTextContent('1');
+  await fireEvent.press(screen.getByRole('checkbox', { name: 'Complete Goblet squat set 2' }));
+  await settle();
+  await press('Goblet squat, set 2: Normal. Change the set type');
+  await fireEvent.press(screen.getByRole('radio', { name: 'Drop set' }));
+  await settle();
+  const sets = mockServer.current.workoutPuts.at(-1)!.body.sets as unknown as { set_type: string; is_warmup: boolean }[];
+  expect(sets.map((s) => [s.set_type, s.is_warmup])).toEqual([['warmup', true], ['drop', false]]);
+});
+
+it('a superset rests only after the round, and the rest can be shortened', async () => {
+  mockServer.current.withPlan();
+  await launch();
+  await press('Start workout');
+  await settle();
+  await press('Goblet squat options');
+  await press('Superset with…');
+  await press('Push-up');
+  await settle();
+  expect(screen.getAllByText('Superset 1')).toHaveLength(2);
+  expect(screen.getByText('8–12 reps · Rest after the superset')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('checkbox', { name: 'Complete Goblet squat set 1' }));
+  await settle();
+  expect(screen.queryByTestId('rest-panel')).toBeNull(); // straight on to the push-ups
+  await fireEvent.press(screen.getByRole('checkbox', { name: 'Complete Push-up set 1' }));
+  await settle();
+  expect(within(screen.getByTestId('rest-panel')).getByText('1:00')).toBeTruthy(); // Push-up's 60 s
+  await press('−15 s');
+  await settle();
+  expect(within(screen.getByTestId('rest-panel')).getByText('0:45')).toBeTruthy();
+
+  await press('Push-up options');
+  await press('Remove from superset');
+  await settle();
+  expect(screen.queryByText('Superset 1')).toBeNull(); // a superset of one is no superset
 });
 
 // Heights the style check sees; widths set by layout (tabs, chips) it can't.

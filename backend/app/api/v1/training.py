@@ -290,7 +290,17 @@ class SetIn(Strict):
     load_kg: float | None = Field(default=None, ge=0, le=600)
     rir: int | None = Field(default=None, ge=0, le=10)
     is_warmup: bool = False
+    # The set's label in the log. Omitted (an older app): "warmup" if `is_warmup`, else
+    # "normal". Sent: it decides, and `is_warmup` follows it.
+    set_type: Literal["normal", "warmup", "drop", "failure"] | None = None
     completed_at: AwareDatetime
+
+    @model_validator(mode="after")
+    def _type(self) -> SetIn:
+        if self.set_type is None:
+            self.set_type = "warmup" if self.is_warmup else "normal"
+        self.is_warmup = self.set_type == "warmup"
+        return self
 
 
 class WorkoutIn(Strict):
@@ -332,6 +342,7 @@ class SetOut(BaseModel):
     load_kg: float | None
     rir: int | None
     is_warmup: bool
+    set_type: Literal["normal", "warmup", "drop", "failure"]
     completed_at: datetime
 
 

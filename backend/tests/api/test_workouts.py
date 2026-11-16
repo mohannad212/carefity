@@ -243,3 +243,36 @@ def test_concurrent_completions_lock_progress_in_order(person) -> None:  # type:
             ).all()
         )
     assert counts == {SQUAT: 2, BENCH: 2}
+
+
+def test_set_types_round_trip_and_an_old_app_still_marks_warmups(person) -> None:  # type: ignore[no-untyped-def]
+    client, headers, _, _ = person
+    typed = [
+        {**_set(SQUAT, 1, 8, 30), "set_type": "warmup"},
+        {**_set(SQUAT, 2, 10, 60), "set_type": "normal"},
+        {**_set(SQUAT, 3, 6, 50), "set_type": "drop"},
+        {**_set(SQUAT, 4, 9, 60, rir=0), "set_type": "failure"},
+        _set(SQUAT, 5, 5, 20, warmup=True),  # an app that only knows is_warmup
+        {**_set(SQUAT, 6, 5, 20, warmup=True), "set_type": "drop"},  # set_type decides
+    ]
+    saved = client.put(f"/v1/workouts/{new_id()}", headers=headers, json=_body(typed))
+    assert saved.status_code == 201, saved.text
+    sets = sorted(saved.json()["workout"]["sets"], key=lambda s: s["set_no"])
+    assert [(s["set_type"], s["is_warmup"]) for s in sets] == [
+        ("warmup", True),
+        ("normal", False),
+        ("drop", False),
+        ("failure", False),
+        ("warmup", True),
+        ("drop", False),
+    ]
+    # Warm-ups stay out of progress; drop and failure sets are working sets.
+    progress = _progress(client, headers)[SQUAT]
+    assert (progress["last_top_load_kg"], progress["last_top_reps"]) == (60.0, 10)
+
+    bad = client.put(
+        f"/v1/workouts/{new_id()}",
+        headers=headers,
+        json=_body([{**_set(SQUAT, 1, 8, 30), "set_type": "superset"}]),
+    )
+    assert bad.status_code == 422

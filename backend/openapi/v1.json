@@ -5660,6 +5660,23 @@
             "minimum": 1.0,
             "title": "Set No",
             "type": "integer"
+          },
+          "set_type": {
+            "anyOf": [
+              {
+                "enum": [
+                  "normal",
+                  "warmup",
+                  "drop",
+                  "failure"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Set Type"
           }
         },
         "required": [
@@ -5722,6 +5739,16 @@
           "set_no": {
             "title": "Set No",
             "type": "integer"
+          },
+          "set_type": {
+            "enum": [
+              "normal",
+              "warmup",
+              "drop",
+              "failure"
+            ],
+            "title": "Set Type",
+            "type": "string"
           }
         },
         "required": [
@@ -5732,6 +5759,7 @@
           "load_kg",
           "rir",
           "is_warmup",
+          "set_type",
           "completed_at"
         ],
         "title": "SetOut",

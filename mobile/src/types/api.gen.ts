@@ -3302,6 +3302,8 @@ export interface components {
             rir?: number | null;
             /** Set No */
             set_no: number;
+            /** Set Type */
+            set_type?: ("normal" | "warmup" | "drop" | "failure") | null;
         };
         /** SetOut */
         SetOut: {
@@ -3330,6 +3332,11 @@ export interface components {
             rir: number | null;
             /** Set No */
             set_no: number;
+            /**
+             * Set Type
+             * @enum {string}
+             */
+            set_type: "normal" | "warmup" | "drop" | "failure";
         };
         /** Suggested */
         Suggested: {

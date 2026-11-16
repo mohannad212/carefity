@@ -40,6 +40,8 @@ export interface SessionExercise {
   notes: string[];
   /** The plan exercise it stands in for, so "replace in my plan" knows what to swap. */
   plan_exercise_id: string | null;
+  /** Exercises sharing a number are a superset: done back to back, resting after the last. */
+  superset?: number | null;
 }
 
 export interface ActiveWorkout {
