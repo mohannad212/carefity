@@ -48,6 +48,8 @@ export type WorkoutSetIn = Schemas['SetIn'];
 export type SavedWorkout = Schemas['SavedWorkoutOut'];
 export type ProgressUpdate = Schemas['ProgressUpdate'];
 export type ExerciseProgress = Schemas['ProgressOut'];
+export type LibraryExercise = Schemas['ExerciseOut'];
+export type HistorySet = Schemas['HistorySet'];
 export type WeightIn = Schemas['WeightIn'];
 
 export const keys = {
@@ -68,6 +70,8 @@ export const keys = {
   profile: ['profile'] as const,
   activePlan: ['plan', 'active'] as const,
   exerciseProgress: ['exercise-progress'] as const,
+  exercises: ['exercises'] as const,
+  exerciseHistory: (id: string) => ['exercise-history', id] as const,
   /** Local only: the workout in progress on this phone. */
   activeWorkout: ['workout', 'active'] as const,
 };
@@ -100,6 +104,11 @@ export const fetchers = {
   activePlan: (client: ApiClient = api) => orNull(client.get<Plan>('/v1/plans/active')),
   exerciseProgress: async (client: ApiClient = api) =>
     (await client.get<Schemas['ProgressList']>('/v1/exercise-progress')).progress,
+  /** The exercise library (the picker for replacing or adding an exercise). */
+  exercises: async (client: ApiClient = api) => (await client.get<Schemas['ExercisesOut']>('/v1/exercises')).exercises,
+  /** An exercise's recent sets, newest first: the PREVIOUS column of a session. */
+  exerciseHistory: async (exerciseId: string, client: ApiClient = api) =>
+    (await client.get<Schemas['HistoryOut']>(`/v1/exercises/${exerciseId}/history?limit=30`)).sets,
   /** A read sent as POST (prd/02 §5.6); safe to retry. */
   preview: (items: PreviewIn['items'], client: ApiClient = api) =>
     client.request<PreviewOut>('POST', '/v1/nutrition/preview', { body: { items }, maxAttempts: 3 }),
@@ -180,4 +189,15 @@ export function useActivePlan() {
 /** Last top set and best e1RM per exercise: the "last time" line and the suggested loads. */
 export function useExerciseProgress() {
   return useQuery({ queryKey: keys.exerciseProgress, queryFn: () => fetchers.exerciseProgress(), staleTime: MINUTE });
+}
+
+/** The exercise library; it changes with content releases, so it is kept for a day. */
+export function useExerciseLibrary() {
+  return useQuery({ queryKey: keys.exercises, queryFn: () => fetchers.exercises(), staleTime: 24 * 60 * MINUTE });
+}
+
+/** An exercise's recent sets (newest first), for the PREVIOUS column. Cached, so it works offline once read. */
+export function useExerciseHistory(exerciseId: string) {
+  return useQuery({ queryKey: keys.exerciseHistory(exerciseId), queryFn: () => fetchers.exerciseHistory(exerciseId),
+                    staleTime: 5 * MINUTE });
 }

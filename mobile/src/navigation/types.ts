@@ -68,6 +68,11 @@ export type AppStackParamList = {
   CoachAge: undefined;
   /** Swap an exercise in the active plan (Pro). */
   SwapExercise: undefined;
+  /**
+   * Pick an exercise from the library: to add to the session, to replace one for today (`key`),
+   * or to replace a plan exercise from now on (`planExerciseId`, Pro). `currentId` ranks similar ones first.
+   */
+  ExercisePicker: { mode: 'add' | 'replace' | 'plan'; key?: string; planExerciseId?: string; currentId?: string };
   Gallery: undefined;
 };
 

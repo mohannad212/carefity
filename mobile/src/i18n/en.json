@@ -437,7 +437,10 @@
     "startHint": "Starts this workout",
     "notReady": "Your personalised plan is taking longer than usual. Pull down on Train in a minute to see it.",
     "building": "Building your plan… A personalised plan takes up to a minute.",
-    "swap": "Swap an exercise"
+    "swap": "Swap an exercise",
+    "thisWeek": "This week",
+    "doneShort": "✓ Done",
+    "replaceHint": "Opens the list to replace it in your plan"
   },
   "workout": {
     "title": "Workout",
@@ -457,11 +460,11 @@
     "suggested": "Suggested {{load}} kg",
     "lastTime": "Last time {{reps}} × {{load}} kg",
     "lastTimeReps": "Last time {{reps}} reps",
-    "finish": "Finish workout",
+    "finish": "Finish",
     "finishTitle": "Finish this workout?",
     "finishBody_one": "{{count}} set logged. It syncs when you’re online.",
     "finishBody_other": "{{count}} sets logged. It syncs when you’re online.",
-    "finishConfirm": "Finish",
+    "finishConfirm": "Save workout",
     "keepGoing": "Keep going",
     "discard": "Discard workout",
     "discardTitle": "Discard this workout?",
@@ -470,7 +473,43 @@
     "offline": "Offline. Every set is saved on this phone and syncs later.",
     "empty": "No exercises in this session.",
     "done": "Workout saved.",
-    "noLoad": "None"
+    "noLoad": "None",
+    "addExercise": "Add exercise",
+    "addSet": "Add set",
+    "removeRow": "Remove set",
+    "menu": "{{name}} options",
+    "repsFixed": "{{n}} reps",
+    "repsRange": "{{min}}–{{max}} reps",
+    "restEvery": "Rest {{time}}",
+    "restOff": "No rest timer",
+    "restOffShort": "Off",
+    "restTimer": "Rest timer",
+    "col": {
+      "set": "SET",
+      "previous": "PREVIOUS",
+      "kg": "KG",
+      "reps": "REPS"
+    },
+    "prev": "{{kg}} kg × {{reps}}",
+    "prevReps": "{{reps}} reps",
+    "prevA11y": "{{name}}, set {{n}} last time: {{prev}}",
+    "kgA11y": "{{name}}, set {{n}} weight in kg",
+    "repsA11y": "{{name}}, set {{n}} reps",
+    "completeSet": "Complete {{name}} set {{n}}",
+    "undoSet": "Undo {{name}} set {{n}}",
+    "kg": "{{value}} kg",
+    "stat": {
+      "duration": "Duration",
+      "volume": "Volume",
+      "sets": "Sets"
+    },
+    "replaceToday": "Replace for today",
+    "replacePlan": "Replace in my plan from now on",
+    "removeExercise": "Remove exercise",
+    "removeBody": "Take this exercise out of today's workout? Your plan stays the same.",
+    "removeBodySets_one": "Take this exercise out of today's workout? The {{count}} set you logged for it is deleted. Your plan stays the same.",
+    "removeBodySets_other": "Take this exercise out of today's workout? The {{count}} sets you logged for it are deleted. Your plan stays the same.",
+    "removeConfirm": "Remove from today"
   },
   "records": {
     "title_one": "New personal record",
@@ -1046,5 +1085,25 @@
     "sliderValue": "{{value}}% of the newer photo",
     "lockedTitle": "Comparing any check-ins is part of Pro",
     "lockedBody": "Free compares your first check-in with your latest. Pro lets you compare any two, slide one photo over the other, and see every check-in on a timeline. You can subscribe once the billing update arrives."
+  },
+  "picker": {
+    "title": {
+      "add": "Add exercise",
+      "replace": "Replace exercise",
+      "plan": "Replace in your plan"
+    },
+    "planBody": "Every session from today on gets the new exercise, with the same sets and reps. Sessions you've done stay as they were.",
+    "search": "Search exercises",
+    "allMuscles": "All",
+    "similar": "Similar",
+    "allExercises": "All exercises",
+    "bodyweight": "Bodyweight",
+    "none": "No exercises match. Try another word or muscle.",
+    "error": {
+      "pro": "Changing your plan is part of Pro. You can still replace an exercise for today from the workout's ⋯ menu.",
+      "unsafe": "That exercise doesn't fit your plan safely. Pick another one.",
+      "offline": "You're offline. Replacing in your plan needs a connection; replacing for today works offline.",
+      "generic": "That didn't work. Please try again."
+    }
   }
 }

@@ -16,15 +16,15 @@ import { track } from '@/analytics/posthog';
 import { type ApiClient, api } from '@/api/client';
 import { ApiError } from '@/api/errors';
 import {
-  type GenerateOut, type Job, type Plan, type PlanSession, type Profile, type ProfileIn, type SavedProfile, type WeightIn,
-  type WorkoutSetIn, fetchers, keys,
+  type GenerateOut, type Job, type LibraryExercise, type Plan, type PlanSession, type Profile, type ProfileIn,
+  type SavedProfile, type Schemas, type WeightIn, type WorkoutSetIn, fetchers, keys,
 } from '@/api/endpoints';
 import { newId } from '@/api/ids';
 import { localInstant, timeZone } from '@/format/dates';
 import i18n from '@/i18n';
 import { currentOffline } from '@/offline';
 import {
-  type ActiveWorkout, deleteWorkout, loadActive, queueWorkout, renumber, storeActive,
+  type ActiveWorkout, type SessionExercise, deleteWorkout, loadActive, queueWorkout, renumber, storeActive,
 } from '@/offline/workouts';
 import { updateMe } from '@/features/settings/service';
 
@@ -147,6 +147,37 @@ export async function activeWorkout(): Promise<ActiveWorkout | null> {
   return loadActive((await currentOffline()).db);
 }
 
+/** A plan session's exercises as the session's starting list. */
+export function sessionExercises(session: PlanSession | null | undefined): SessionExercise[] {
+  return [...(session?.exercises ?? [])].sort((a, b) => a.position - b.position).map((e) => ({
+    key: e.id, exercise_id: e.exercise_id, name: e.name, sets: e.sets, rep_min: e.rep_min, rep_max: e.rep_max,
+    rest_seconds: e.rest_seconds, load_kg_suggested: e.load_kg_suggested, target_rir: e.target_rir, notes: e.notes,
+    plan_exercise_id: e.id,
+  }));
+}
+
+/** The session's exercises: the ones edited today, else the plan session's. */
+export function workoutExercises(workout: ActiveWorkout | null, plan: Plan | null | undefined): SessionExercise[] {
+  if (workout?.exercises) return workout.exercises;
+  return sessionExercises(plan?.sessions.find((s) => s.id === workout?.plan_session_id));
+}
+
+/**
+ * The PREVIOUS column: the sets of the last session that had this exercise, in the order they
+ * were done (history comes newest first). Row n of today's table shows set n of that session.
+ */
+export function previousSets(history: readonly { completed_at: string; load_kg: number | null; reps: number }[] | undefined,
+                             today: string) {
+  const past = (history ?? []).filter((s) => s.completed_at.slice(0, 10) < today);
+  const day = past[0]?.completed_at.slice(0, 10);
+  return day ? past.filter((s) => s.completed_at.slice(0, 10) === day).reverse() : [];
+}
+
+/** Rest after a set of an exercise added or swapped in today. */
+export const DEFAULT_REST_SECONDS = 90;
+/** The rest timer choices on an exercise. */
+export const REST_CHOICES = [null, 30, 60, 90, 120, 180, 240] as const;
+
 /** Start a session (planned or free). A session already in progress is returned instead. */
 export async function startWorkout(queryClient: QueryClient, session: PlanSession | null): Promise<ActiveWorkout> {
   const { db } = await currentOffline();
@@ -154,7 +185,7 @@ export async function startWorkout(queryClient: QueryClient, session: PlanSessio
   if (existing) return existing;
   const workout: ActiveWorkout = {
     id: newId(clock()), plan_session_id: session?.id ?? null, started_at: localInstant(new Date(clock())),
-    timezone: timeZone(), sets: [], rest: null, queued: false,
+    timezone: timeZone(), sets: [], exercises: sessionExercises(session), rest: null, queued: false,
   };
   await storeActive(db, workout);
   timer = null;
@@ -174,6 +205,82 @@ async function update(queryClient: QueryClient, edit: (w: ActiveWorkout) => Acti
   await queueWorkout(outbox, saved);
   await changed(queryClient);
   return saved;
+}
+
+/** Change today's exercise list only: nothing for the server until a set changes. */
+async function editExercises(queryClient: QueryClient, plan: Plan | null | undefined,
+                             edit: (list: SessionExercise[], w: ActiveWorkout) => { list: SessionExercise[]; sets?: WorkoutSetIn[] }) {
+  const { db, outbox } = await currentOffline();
+  const current = await loadActive(db);
+  if (!current) return;
+  const { list, sets } = edit(workoutExercises(current, plan), current);
+  const next: ActiveWorkout = { ...current, exercises: list };
+  if (sets && sets.length !== current.sets.length) {
+    // Sets of a removed or replaced exercise go too, and the server hears about it.
+    const saved = { ...next, sets: renumber(sets), queued: current.queued || sets.length > 0 };
+    await storeActive(db, saved);
+    if (current.queued) await queueWorkout(outbox, saved);
+  } else {
+    await storeActive(db, next);
+  }
+  await changed(queryClient);
+}
+
+const fromLibrary = (e: LibraryExercise, like?: SessionExercise): SessionExercise => ({
+  key: newId(clock()), exercise_id: e.id, name: e.name, sets: like?.sets ?? 3, rep_min: like?.rep_min ?? 8,
+  rep_max: like?.rep_max ?? 12, rest_seconds: like ? like.rest_seconds : DEFAULT_REST_SECONDS, load_kg_suggested: null,
+  target_rir: like?.target_rir ?? 2, notes: [], plan_exercise_id: like?.plan_exercise_id ?? null,
+});
+
+/** Put another exercise in this one's place for today, keeping its sets, reps and rest. */
+export function replaceExercise(queryClient: QueryClient, plan: Plan | null | undefined, key: string, by: LibraryExercise) {
+  return editExercises(queryClient, plan, (list, w) => {
+    const old = list.find((e) => e.key === key);
+    if (!old) return { list };
+    const stillUsed = list.some((e) => e.key !== key && e.exercise_id === old.exercise_id);
+    return { list: list.map((e) => (e.key === key ? fromLibrary(by, old) : e)),
+             sets: stillUsed ? w.sets : w.sets.filter((s) => s.exercise_id !== old.exercise_id) };
+  });
+}
+
+export function addExercise(queryClient: QueryClient, plan: Plan | null | undefined, exercise: LibraryExercise) {
+  return editExercises(queryClient, plan, (list) => ({ list: [...list, fromLibrary(exercise)] }));
+}
+
+/** Take an exercise out of today's session, with any sets logged for it. */
+export function removeExercise(queryClient: QueryClient, plan: Plan | null | undefined, key: string) {
+  return editExercises(queryClient, plan, (list, w) => {
+    const old = list.find((e) => e.key === key);
+    const stillUsed = list.some((e) => e.key !== key && e.exercise_id === old?.exercise_id);
+    return { list: list.filter((e) => e.key !== key),
+             sets: old && !stillUsed ? w.sets.filter((s) => s.exercise_id !== old.exercise_id) : w.sets };
+  });
+}
+
+/** One more row in an exercise's set table. */
+export function addSetRow(queryClient: QueryClient, plan: Plan | null | undefined, key: string) {
+  return editExercises(queryClient, plan, (list) => ({
+    list: list.map((e) => (e.key === key ? { ...e, sets: Math.min(e.sets + 1, 20) } : e)) }));
+}
+
+/** One row fewer (never below the sets already done, nor below one). */
+export function removeSetRow(queryClient: QueryClient, plan: Plan | null | undefined, key: string, done: number) {
+  return editExercises(queryClient, plan, (list) => ({
+    list: list.map((e) => (e.key === key ? { ...e, sets: Math.max(e.sets - 1, done, 1) } : e)) }));
+}
+
+export function setExerciseRest(queryClient: QueryClient, plan: Plan | null | undefined, key: string, seconds: number | null) {
+  return editExercises(queryClient, plan, (list) => ({
+    list: list.map((e) => (e.key === key ? { ...e, rest_seconds: seconds } : e)) }));
+}
+
+/** Pro: swap an exercise in the plan for every session from today (`POST /plans/active/swap-exercise`). */
+export async function replaceInPlan(queryClient: QueryClient, planExerciseId: string, exerciseId: string,
+                                    client: ApiClient = api): Promise<void> {
+  await client.request<Schemas['SwapOut']>('POST', '/v1/plans/active/swap-exercise', {
+    body: { plan_exercise_id: planExerciseId, reason: 'preference', replacement_exercise_id: exerciseId },
+  });
+  await queryClient.invalidateQueries({ queryKey: keys.activePlan });
 }
 
 export interface SetEntry {

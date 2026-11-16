@@ -10,7 +10,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
 import { type Plan, type PlanSession, useActivePlan, useExerciseProgress, useProfile } from '@/api/endpoints';
-import { AppText, Button, IconButton, type Macro, Screen, SkeletonList } from '@/components';
+import { AppText, Button, Icon, IconButton, type Macro, Screen, SkeletonList } from '@/components';
 import { formatDay, localDate } from '@/format/dates';
 import { formatInt } from '@/format/numbers';
 import type { TabScreenProps } from '@/navigation/types';
@@ -67,7 +67,8 @@ export function TrainScreen({ navigation }: TabScreenProps<'Train'>) {
         <Targets plan={plan.data} />
         <Button variant="secondary" label={t('train.swap')} onPress={() => navigation.navigate('SwapExercise')} />
         <Sessions plan={plan.data} done={done.data ?? new Set()} next={next?.id ?? null}
-                  onStart={active.data ? undefined : (s) => void start(s)} />
+                  onStart={active.data ? undefined : (s) => void start(s)}
+                  onReplace={(e) => navigation.navigate('ExercisePicker', { mode: 'plan', planExerciseId: e.id, currentId: e.exercise_id })} />
       </>
     );
   }
@@ -163,29 +164,98 @@ function Stat({ value, unit, macro }: { value: string; unit: string; macro?: Mac
   );
 }
 
-function Sessions({ plan, done, next, onStart }: { plan: Plan; done: ReadonlySet<string>; next: string | null;
-                                                   onStart?: (s: PlanSession) => void }) {
+/**
+ * The plan by week. The week with the next session is open: one card per training day with its
+ * exercises (tap one to replace it in the plan from now on); the Start button above the plan
+ * starts the next one. Other weeks are one line per session.
+ */
+function Sessions({ plan, done, next, onStart, onReplace }: {
+  plan: Plan; done: ReadonlySet<string>; next: string | null; onStart?: (s: PlanSession) => void;
+  onReplace: (e: PlanSession['exercises'][number]) => void;
+}) {
   const { t } = useTranslation();
   const { spacing } = useTheme();
   const weeks = [...new Set(plan.sessions.map((s) => s.week_no))].sort((a, b) => a - b);
+  const openWeek = plan.sessions.find((s) => s.id === next)?.week_no ?? weeks[0];
+  // This week first, then the weeks ahead, then the ones already behind.
+  const ordered = [...weeks.filter((w) => w >= openWeek!), ...weeks.filter((w) => w < openWeek!)];
   return (
     <View style={{ gap: spacing.lg }}>
-      {weeks.map((week) => {
+      {ordered.map((week) => {
         const sessions = plan.sessions.filter((s) => s.week_no === week).sort((a, b) => a.day_no - b.day_no);
         const deload = sessions.some((s) => s.is_deload);
+        const label = [t('train.week', { week }), week === openWeek ? t('train.thisWeek') : null, deload ? t('train.deload') : null]
+          .filter(Boolean).join(' · ');
         return (
-          <View key={week} style={{ gap: spacing.xs }}>
-            <AppText variant="label" color="onSurfaceMuted" accessibilityRole="header">
-              {deload ? `${t('train.week', { week })} · ${t('train.deload')}` : t('train.week', { week })}
-            </AppText>
-            {sessions.map((s) => (
-              <SessionRow key={s.id} session={s} done={done.has(s.id)} next={s.id === next} onStart={onStart} />
-            ))}
+          <View key={week} style={{ gap: spacing.sm }}>
+            <AppText variant="label" color="onSurfaceMuted" accessibilityRole="header">{label}</AppText>
+            {week === openWeek
+              ? sessions.map((s) => (
+                <DayCard key={s.id} session={s} done={done.has(s.id)} next={s.id === next} onReplace={onReplace} />
+              ))
+              : sessions.map((s) => (
+                <SessionRow key={s.id} session={s} done={done.has(s.id)} next={s.id === next} onStart={onStart} />
+              ))}
           </View>
         );
       })}
     </View>
   );
+}
+
+/** "Mon" and "16" from a local date, for the day tile. */
+function dayParts(date: string, locale?: string) {
+  const d = new Date(`${date}T12:00:00`);
+  return { weekday: d.toLocaleDateString(locale, { weekday: 'short' }), day: String(d.getDate()) };
+}
+
+function DayCard({ session, done, next, onReplace }: {
+  session: PlanSession; done: boolean; next: boolean;
+  onReplace: (e: PlanSession['exercises'][number]) => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const { colors, radii, spacing, minTouchTarget } = useTheme();
+  const parts = session.scheduled_on ? dayParts(session.scheduled_on, i18n.language) : null;
+  const exercises = [...session.exercises].sort((a, b) => a.position - b.position);
+  return (
+    <View style={{ gap: spacing.sm, padding: spacing.lg, borderRadius: radii.lg, backgroundColor: colors.surface }}
+          testID={`day-${session.id}`}>
+      <View style={[styles.row, { gap: spacing.md }]}>
+        <View style={[styles.tile, { borderRadius: radii.md, backgroundColor: next ? colors.accent : colors.surfaceRaised }]}>
+          {parts ? (
+            <>
+              <AppText variant="caption" color={next ? 'onAccent' : 'onSurfaceMuted'}>{parts.weekday}</AppText>
+              <AppText variant="label" numeric color={next ? 'onAccent' : 'onSurface'}>{parts.day}</AppText>
+            </>
+          ) : <AppText variant="label" color={next ? 'onAccent' : 'onSurfaceMuted'}>{String(session.day_no)}</AppText>}
+        </View>
+        <View style={styles.flex}>
+          <AppText variant="headline" accessibilityRole="header">{session.title}</AppText>
+          <AppText variant="caption" color="onSurfaceMuted">
+            {parts ? t('today.session.exercises', { count: exercises.length })
+              : [t('train.unscheduled'), t('today.session.exercises', { count: exercises.length })].join(' · ')}
+          </AppText>
+        </View>
+        {done ? <AppText variant="label" color="success" accessibilityLabel={t('train.doneA11y')}>{t('train.doneShort')}</AppText>
+          : next ? <AppText variant="label" color="accent">{t('train.next')}</AppText> : null}
+      </View>
+      {exercises.map((e) => (
+        <Pressable key={e.id} accessibilityRole="button" accessibilityLabel={`${e.name}, ${setsText(t, e)}`}
+                   accessibilityHint={t('train.replaceHint')} onPress={() => onReplace(e)}
+                   style={({ pressed }) => [styles.row, { minHeight: minTouchTarget, gap: spacing.md, borderTopWidth: StyleSheet.hairlineWidth,
+                                                          borderColor: colors.border, opacity: pressed ? 0.6 : 1 }]}>
+          <AppText variant="body" style={styles.flex} numberOfLines={1}>{e.name}</AppText>
+          <AppText variant="caption" color="onSurfaceMuted" numeric>{setsText(t, e)}</AppText>
+          <Icon name="chevron" size={16} color="onSurfaceMuted" />
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+function setsText(t: (k: string, o?: Record<string, unknown>) => string, e: PlanSession['exercises'][number]) {
+  return e.rep_min === e.rep_max ? t('train.setsFixed', { sets: e.sets, min: e.rep_min })
+    : t('train.sets', { sets: e.sets, min: e.rep_min, max: e.rep_max });
 }
 
 function SessionRow({ session, done, next, onStart }: { session: PlanSession; done: boolean; next: boolean;
@@ -249,4 +319,5 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' },
   flex: { flex: 1 },
   row: { flexDirection: 'row', alignItems: 'center' },
+  tile: { width: 44, height: 48, alignItems: 'center', justifyContent: 'center' },
 });

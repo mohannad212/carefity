@@ -1,29 +1,52 @@
-// The session screen (prd/08 §4.3). The plan session's exercises with their prescription,
-// suggested load and last time; one exercise at a time takes the set editor (reps, load and
-// optional RIR on steppers). Logging a set saves it on the phone, queues the workout in the
-// outbox and starts the rest timer. Finish sends `ended_at`; a record is celebrated when the
-// server answers. Everything here works offline.
+// The session screen (prd/08 §4.3), laid out like a gym log: a header with the time, volume and
+// sets so far; one card per exercise with a set table (SET · PREVIOUS · KG · REPS · ✓). Ticking a
+// row logs that set (an empty box takes the greyed value shown in it) and starts the exercise's
+// rest timer; unticking removes it. Each exercise's ⋯ menu replaces it (for today, or in the plan
+// from now on), changes its rest timer or removes it; "+ Add set" and "Add exercise" grow the
+// session. Today's changes never touch the plan unless asked. Everything here works offline.
 import React, { useEffect, useMemo, useReducer, useState, useSyncExternalStore } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { onlineManager, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
-import { type ExerciseProgress, type PlanExercise, type PlanSession, type WorkoutSetIn, useActivePlan,
-  useExerciseProgress } from '@/api/endpoints';
-import { AppText, Button, Screen, Sheet, SkeletonList, Stepper } from '@/components';
-import { formatDecimal } from '@/format/numbers';
+import { type WorkoutSetIn, useActivePlan, useExerciseHistory, useExerciseProgress } from '@/api/endpoints';
+import { AppText, Button, Chips, Icon, IconButton, Screen, Sheet, SkeletonList } from '@/components';
+import { localDate } from '@/format/dates';
+import { formatDecimal, formatInt } from '@/format/numbers';
 import type { AppScreenProps } from '@/navigation/types';
-import type { ActiveWorkout } from '@/offline/workouts';
+import type { ActiveWorkout, SessionExercise } from '@/offline/workouts';
 import { useTheme } from '@/theme';
 
 import { useActiveWorkout } from './hooks';
-import { discardWorkout, extendRest, finishWorkout, logSet, removeSet, restTimer, skipRest } from './service';
-
-const LOAD_STEP = 2.5;
+import {
+  REST_CHOICES, addSetRow, discardWorkout, editSet, extendRest, finishWorkout, logSet, previousSets, removeExercise,
+  removeSet, removeSetRow, restTimer, setExerciseRest, skipRest, workoutExercises,
+} from './service';
 
 function useOnline(): boolean {
   return useSyncExternalStore((cb) => onlineManager.subscribe(cb), () => onlineManager.isOnline());
 }
+
+/** Redraw every second while mounted (the header clock). */
+function useTick() {
+  const [, redraw] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => {
+    const id = setInterval(redraw, 1000);
+    return () => clearInterval(id);
+  }, []);
+}
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const clockText = (seconds: number) => `${Math.floor(seconds / 60)}:${pad(seconds % 60)}`;
+const durationText = (seconds: number) => {
+  const h = Math.floor(seconds / 3600);
+  return h > 0 ? `${h}:${pad(Math.floor((seconds % 3600) / 60))}:${pad(seconds % 60)}` : clockText(seconds);
+};
+/** "82,5" or "82.5" → 82.5; empty or nonsense → null. */
+const parseNumber = (text: string) => {
+  const n = Number(text.replace(',', '.').trim());
+  return text.trim() === '' || !Number.isFinite(n) ? null : n;
+};
 
 export function WorkoutScreen({ navigation }: AppScreenProps<'Workout'>) {
   const { t } = useTranslation();
@@ -31,22 +54,15 @@ export function WorkoutScreen({ navigation }: AppScreenProps<'Workout'>) {
   const queryClient = useQueryClient();
   const active = useActiveWorkout();
   const plan = useActivePlan();
-  const progress = useExerciseProgress();
   const online = useOnline();
   const [confirm, setConfirm] = useState<'finish' | 'discard' | null>(null);
+  const [menu, setMenu] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [focus, setFocus] = useState<string | null>(null);
 
   const workout = active.data ?? null;
-  const session = useMemo<PlanSession | null>(
-    () => plan.data?.sessions.find((s) => s.id === workout?.plan_session_id) ?? null,
-    [plan.data, workout?.plan_session_id],
-  );
-  const exercises = useMemo(() => [...(session?.exercises ?? [])].sort((a, b) => a.position - b.position), [session]);
-  const byExercise = useMemo(() => new Map((progress.data ?? []).map((p) => [p.exercise_id, p])), [progress.data]);
-
-  // The exercise taking sets: the one tapped, else the first with sets still to do.
-  const current = focus ?? exercises.find((e) => countFor(workout, e.exercise_id) < e.sets)?.id ?? exercises.at(-1)?.id ?? null;
+  const title = plan.data?.sessions.find((s) => s.id === workout?.plan_session_id)?.title ?? t('workout.free');
+  const exercises = useMemo(() => workoutExercises(workout, plan.data), [workout, plan.data]);
+  const menuExercise = exercises.find((e) => e.key === menu) ?? null;
 
   if (active.isPending) return <Screen><View style={{ paddingVertical: spacing.lg }}><SkeletonList rows={4} /></View></Screen>;
   if (!workout) {
@@ -72,23 +88,34 @@ export function WorkoutScreen({ navigation }: AppScreenProps<'Workout'>) {
 
   return (
     <Screen>
-      <ScrollView contentContainerStyle={{ gap: spacing.lg, paddingVertical: spacing.lg, paddingBottom: spacing.xxl * 3 }}
-                  keyboardShouldPersistTaps="handled">
-        <AppText variant="title" accessibilityRole="header">{session?.title ?? t('workout.free')}</AppText>
+      <Header title={title} workout={workout} onFinish={() => setConfirm('finish')} />
+      <ScrollView contentContainerStyle={{ gap: spacing.lg, paddingVertical: spacing.md, paddingBottom: spacing.xxl * 3 }}
+                  keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
         {!online ? <AppText variant="caption" color="onSurfaceMuted">{t('workout.offline')}</AppText> : null}
         {exercises.length === 0 ? <AppText variant="body" color="onSurfaceMuted">{t('workout.empty')}</AppText> : null}
         {exercises.map((e) => (
-          <ExerciseBlock key={e.id} exercise={e} workout={workout} progress={byExercise.get(e.exercise_id) ?? null}
-                         open={e.id === current} onOpen={() => setFocus(e.id)} />
+          <ExerciseCard key={e.key} exercise={e} workout={workout} onMenu={() => setMenu(e.key)} />
         ))}
-        <View style={{ gap: spacing.sm, marginTop: spacing.lg }}>
-          <Button block label={t('workout.finish')} onPress={() => setConfirm('finish')} />
-          <Button block variant="ghost" label={t('workout.discard')} onPress={() => setConfirm('discard')} />
-        </View>
+        <Button block variant="secondary" icon="plus" label={t('workout.addExercise')}
+                onPress={() => navigation.navigate('ExercisePicker', { mode: 'add' })} />
+        <Button block variant="ghost" tone="danger" label={t('workout.discard')} onPress={() => setConfirm('discard')} />
       </ScrollView>
 
       <RestBar workout={workout} />
 
+      <Sheet visible={menuExercise != null} title={menuExercise?.name ?? ''} onClose={() => setMenu(null)}>
+        {menuExercise ? (
+          <ExerciseMenu exercise={menuExercise} done={doneSets(workout, menuExercise.exercise_id).length}
+                        onClose={() => setMenu(null)}
+                        onReplace={(scope) => {
+                          setMenu(null);
+                          navigation.navigate('ExercisePicker', scope === 'today'
+                            ? { mode: 'replace', key: menuExercise.key, currentId: menuExercise.exercise_id }
+                            : { mode: 'plan', planExerciseId: menuExercise.plan_exercise_id ?? undefined,
+                                currentId: menuExercise.exercise_id });
+                        }} />
+        ) : null}
+      </Sheet>
       <Sheet visible={confirm === 'finish'} title={t('workout.finishTitle')} onClose={() => setConfirm(null)}>
         <View style={{ gap: spacing.md, paddingBottom: spacing.lg }}>
           <AppText variant="body">{t('workout.finishBody', { count: workout.sets.length })}</AppText>
@@ -99,7 +126,7 @@ export function WorkoutScreen({ navigation }: AppScreenProps<'Workout'>) {
       <Sheet visible={confirm === 'discard'} title={t('workout.discardTitle')} onClose={() => setConfirm(null)}>
         <View style={{ gap: spacing.md, paddingBottom: spacing.lg }}>
           <AppText variant="body">{t('workout.discardBody')}</AppText>
-          <Button block busy={busy} label={t('workout.discardConfirm')} onPress={() => void end('discard')} />
+          <Button block busy={busy} tone="danger" variant="secondary" label={t('workout.discardConfirm')} onPress={() => void end('discard')} />
           <Button block variant="ghost" label={t('workout.keepGoing')} onPress={() => setConfirm(null)} />
         </View>
       </Sheet>
@@ -107,98 +134,229 @@ export function WorkoutScreen({ navigation }: AppScreenProps<'Workout'>) {
   );
 }
 
-function countFor(workout: ActiveWorkout | null, exerciseId: string): number {
-  return workout?.sets.filter((s) => s.exercise_id === exerciseId && !s.is_warmup).length ?? 0;
+function doneSets(workout: ActiveWorkout, exerciseId: string): WorkoutSetIn[] {
+  return workout.sets.filter((s) => s.exercise_id === exerciseId && !s.is_warmup);
 }
 
-function ExerciseBlock({ exercise, workout, progress, open, onOpen }: {
-  exercise: PlanExercise; workout: ActiveWorkout; progress: ExerciseProgress | null; open: boolean; onOpen: () => void;
-}) {
+/** Title, Finish, and the running totals: time since the start, volume (kg × reps) and sets. */
+function Header({ title, workout, onFinish }: { title: string; workout: ActiveWorkout; onFinish: () => void }) {
+  const { t } = useTranslation();
+  const { colors, spacing } = useTheme();
+  useTick();
+  const seconds = Math.max(0, Math.floor((Date.now() - Date.parse(workout.started_at)) / 1000));
+  const volume = workout.sets.reduce((sum, s) => sum + (s.load_kg ?? 0) * s.reps, 0);
+  const stats: [string, string][] = [
+    [t('workout.stat.duration'), durationText(seconds)],
+    [t('workout.stat.volume'), t('workout.kg', { value: formatInt(volume) })],
+    [t('workout.stat.sets'), formatInt(workout.sets.length)],
+  ];
+  return (
+    <View style={{ gap: spacing.md, paddingTop: spacing.sm, paddingBottom: spacing.md, borderBottomWidth: StyleSheet.hairlineWidth,
+                   borderColor: colors.border }}>
+      <View style={[styles.row, { gap: spacing.md }]}>
+        <AppText variant="title" accessibilityRole="header" style={styles.flex} numberOfLines={2}>{title}</AppText>
+        <Button label={t('workout.finish')} onPress={onFinish} />
+      </View>
+      <View style={[styles.row, { gap: spacing.xl }]}>
+        {stats.map(([label, value]) => (
+          <View key={label} accessible accessibilityLabel={`${label}: ${value}`}>
+            <AppText variant="caption" color="onSurfaceMuted">{label}</AppText>
+            <AppText variant="headline" numeric color={label === stats[0]![0] ? 'accent' : 'onSurface'}>{value}</AppText>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+const COLS = { set: 36, prev: 1.3, kg: 1, reps: 1, check: 44 } as const;
+
+function ExerciseCard({ exercise, workout, onMenu }: { exercise: SessionExercise; workout: ActiveWorkout; onMenu: () => void }) {
   const { t } = useTranslation();
   const { colors, radii, spacing } = useTheme();
-  const sets = workout.sets.filter((s) => s.exercise_id === exercise.exercise_id);
-  const prescription = exercise.rep_min === exercise.rep_max
-    ? t('train.setsFixed', { sets: exercise.sets, min: exercise.rep_min })
-    : t('train.sets', { sets: exercise.sets, min: exercise.rep_min, max: exercise.rep_max });
-  const lastTime = progress?.last_top_reps != null
-    ? progress.last_top_load_kg != null
-      ? t('workout.lastTime', { reps: progress.last_top_reps, load: formatDecimal(progress.last_top_load_kg) })
-      : t('workout.lastTimeReps', { reps: progress.last_top_reps })
-    : null;
-  return (
-    <View style={{ gap: spacing.sm, padding: spacing.lg, borderRadius: radii.md, backgroundColor: colors.surface }}>
-      <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={onOpen} style={{ gap: spacing.xs }}>
-        <AppText variant="headline" accessibilityRole="header">{exercise.name}</AppText>
-        <AppText variant="body" color="onSurfaceMuted">
-          {[prescription, exercise.load_kg_suggested != null ? t('workout.suggested', { load: formatDecimal(exercise.load_kg_suggested) }) : null]
-            .filter(Boolean).join(' · ')}
-        </AppText>
-        {lastTime ? <AppText variant="caption" color="onSurfaceMuted">{lastTime}</AppText> : null}
-        {exercise.notes.map((n) => <AppText key={n} variant="caption" color="onSurfaceMuted">{n}</AppText>)}
-      </Pressable>
-      {sets.map((s) => <LoggedSet key={s.id} set={s} />)}
-      {open ? <SetEditor exercise={exercise} logged={sets} progress={progress} /> : null}
-    </View>
-  );
-}
-
-function LoggedSet({ set }: { set: WorkoutSetIn }) {
-  const { t } = useTranslation();
-  const { spacing } = useTheme();
   const queryClient = useQueryClient();
-  const main = set.load_kg != null
-    ? t('workout.setDoneLoad', { n: set.set_no, reps: set.reps, load: formatDecimal(set.load_kg) })
-    : t('workout.setDone', { n: set.set_no, reps: set.reps });
-  return (
-    <View style={[styles.row, { gap: spacing.sm }]}>
-      <View style={styles.flex}>
-        <AppText variant="body" numeric>{main}</AppText>
-        {set.rir != null ? <AppText variant="caption" color="onSurfaceMuted">{t('workout.setRir', { rir: set.rir })}</AppText> : null}
-      </View>
-      <Button variant="ghost" label={t('workout.removeSet', { n: set.set_no })} onPress={() => void removeSet(queryClient, set.id)} />
-    </View>
-  );
-}
+  const plan = useActivePlan();
+  const progress = useExerciseProgress();
+  const history = useExerciseHistory(exercise.exercise_id);
+  const [drafts, setDrafts] = useState<Record<number, { kg?: string; reps?: string }>>({});
 
-function SetEditor({ exercise, logged, progress }: { exercise: PlanExercise; logged: WorkoutSetIn[]; progress: ExerciseProgress | null }) {
-  const { t } = useTranslation();
-  const { spacing } = useTheme();
-  const queryClient = useQueryClient();
-  const last = logged.at(-1);
-  const [reps, setReps] = useState<number>(last?.reps ?? exercise.rep_min);
-  const [load, setLoad] = useState<number | null>(
-    last ? (last.load_kg ?? null) : exercise.load_kg_suggested ?? progress?.last_top_load_kg ?? null,
-  );
-  const [rir, setRir] = useState<number | null>(last?.rir ?? null);
-  const [busy, setBusy] = useState(false);
-  const n = logged.length + 1;
-  const extra = logged.length >= exercise.sets;
-  const log = async () => {
-    setBusy(true);
-    try {
-      await logSet(queryClient, { exercise_id: exercise.exercise_id, reps, load_kg: load, rir }, exercise.rest_seconds);
-    } finally {
-      setBusy(false);
-    }
+  const done = doneSets(workout, exercise.exercise_id);
+  const previous = previousSets(history.data, localDate());
+  const last = progress.data?.find((p) => p.exercise_id === exercise.exercise_id);
+  const rows = Math.max(exercise.sets, done.length);
+  const reps = exercise.rep_min === exercise.rep_max
+    ? t('workout.repsFixed', { n: exercise.rep_min })
+    : t('workout.repsRange', { min: exercise.rep_min, max: exercise.rep_max });
+  const rest = exercise.rest_seconds ? t('workout.restEvery', { time: clockText(exercise.rest_seconds) }) : t('workout.restOff');
+
+  /** What an empty row would log: last session's set, else this session's last set, else the plan. */
+  const fallback = (i: number) => {
+    const prev = previous[i] ?? previous.at(-1);
+    const before = done.at(-1);
+    return {
+      kg: prev?.load_kg ?? before?.load_kg ?? exercise.load_kg_suggested ?? (last?.last_top_load_kg ?? null),
+      reps: prev?.reps ?? before?.reps ?? exercise.rep_min,
+    };
   };
+
+  const complete = async (i: number) => {
+    const d = drafts[i] ?? {};
+    const f = fallback(i);
+    const kg = d.kg != null && d.kg !== '' ? parseNumber(d.kg) : f.kg;
+    const r = d.reps != null && d.reps !== '' ? parseNumber(d.reps) : f.reps;
+    await logSet(queryClient, { exercise_id: exercise.exercise_id, reps: Math.max(0, Math.round(r ?? 0)),
+                                load_kg: kg == null ? null : Math.min(Math.max(kg, 0), 600), rir: null }, exercise.rest_seconds);
+    setDrafts((all) => {
+      const next = { ...all };
+      delete next[i];
+      return next;
+    });
+  };
+
   return (
-    <View style={{ gap: spacing.md, marginTop: spacing.sm }}>
-      {extra ? <AppText variant="label" color="success">{t('workout.allSetsDone')}</AppText> : null}
-      <View style={[styles.wrap, { gap: spacing.lg }]}>
-        <Stepper label={t('workout.reps')} value={reps} onChange={(v) => setReps(v ?? 0)} step={1} min={0} max={200} />
-        <Stepper label={t('workout.load')} value={load} onChange={setLoad} step={LOAD_STEP} min={0} max={600}
-                 format={formatDecimal} emptyText={t('workout.noLoad')} start={LOAD_STEP * 2} />
-        <Stepper label={t('workout.rir')} value={rir} onChange={setRir} step={1} min={0} max={10}
-                 emptyText={t('workout.rirEmpty')} start={exercise.target_rir ?? 2} />
+    <View style={{ gap: spacing.sm, padding: spacing.lg, borderRadius: radii.lg, backgroundColor: colors.surface }}>
+      <View style={[styles.row, { gap: spacing.sm }]}>
+        <View style={styles.flex}>
+          <AppText variant="headline" color="accent" accessibilityRole="header">{exercise.name}</AppText>
+          <AppText variant="caption" color="onSurfaceMuted">{`${reps} · ${rest}`}</AppText>
+        </View>
+        <IconButton icon="more" label={t('workout.menu', { name: exercise.name })} onPress={onMenu} />
       </View>
-      <Button block variant={extra ? 'secondary' : 'primary'} busy={busy}
-              label={extra ? t('workout.extraSet') : t('workout.logSet', { n })} onPress={() => void log()} />
+      {exercise.notes.map((n) => <AppText key={n} variant="caption" color="onSurfaceMuted">{n}</AppText>)}
+
+      <View style={[styles.row, { gap: spacing.sm, marginTop: spacing.xs }]} importantForAccessibility="no-hide-descendants"
+            accessibilityElementsHidden>
+        <AppText variant="caption" color="onSurfaceMuted" style={{ width: COLS.set, textAlign: 'center' }}>{t('workout.col.set')}</AppText>
+        <AppText variant="caption" color="onSurfaceMuted" style={{ flex: COLS.prev }}>{t('workout.col.previous')}</AppText>
+        <AppText variant="caption" color="onSurfaceMuted" style={{ flex: COLS.kg, textAlign: 'center' }}>{t('workout.col.kg')}</AppText>
+        <AppText variant="caption" color="onSurfaceMuted" style={{ flex: COLS.reps, textAlign: 'center' }}>{t('workout.col.reps')}</AppText>
+        <View style={{ width: COLS.check, alignItems: 'center' }}><Icon name="check" size={16} color="onSurfaceMuted" /></View>
+      </View>
+
+      {Array.from({ length: rows }, (_, i) => {
+        const set = done[i];
+        const prev = previous[i];
+        const prevText = prev ? (prev.load_kg != null ? t('workout.prev', { kg: formatDecimal(prev.load_kg), reps: prev.reps })
+                                                       : t('workout.prevReps', { reps: prev.reps })) : '–';
+        const f = fallback(i);
+        return (
+          <SetRow key={set?.id ?? `row-${i}`} name={exercise.name} n={i + 1} prev={prevText} set={set ?? null}
+                  draft={drafts[i] ?? {}} placeholder={{ kg: f.kg == null ? '–' : formatDecimal(f.kg), reps: String(f.reps) }}
+                  onDraft={(d) => setDrafts((all) => ({ ...all, [i]: { ...all[i], ...d } }))}
+                  onEdit={(change) => set && void editSet(queryClient, set.id, change)}
+                  onToggle={() => (set ? void removeSet(queryClient, set.id) : void complete(i))} />
+        );
+      })}
+
+      <View style={[styles.row, { gap: spacing.sm }]}>
+        <View style={styles.flex}>
+          <Button block variant="secondary" icon="plus" label={t('workout.addSet')}
+                  onPress={() => void addSetRow(queryClient, plan.data, exercise.key)} />
+        </View>
+        {rows > Math.max(done.length, 1) ? (
+          <Button variant="ghost" label={t('workout.removeRow')}
+                  onPress={() => void removeSetRow(queryClient, plan.data, exercise.key, done.length)} />
+        ) : null}
+      </View>
     </View>
   );
 }
 
-const pad = (n: number) => String(n).padStart(2, '0');
-const clockText = (seconds: number) => `${Math.floor(seconds / 60)}:${pad(seconds % 60)}`;
+function SetRow({ name, n, prev, set, draft, placeholder, onDraft, onEdit, onToggle }: {
+  name: string; n: number; prev: string; set: WorkoutSetIn | null; draft: { kg?: string; reps?: string };
+  placeholder: { kg: string; reps: string };
+  onDraft: (d: { kg?: string; reps?: string }) => void;
+  onEdit: (change: Partial<Pick<WorkoutSetIn, 'reps' | 'load_kg'>>) => void;
+  onToggle: () => void;
+}) {
+  const { t } = useTranslation();
+  const { colors, radii, spacing, type, minTouchTarget, maxFontScale } = useTheme();
+  const isDone = set != null;
+  const [kgText, setKgText] = useState<string | null>(null);
+  const [repsText, setRepsText] = useState<string | null>(null);
+  const kgValue = isDone ? (kgText ?? (set.load_kg == null ? '' : formatDecimal(set.load_kg))) : draft.kg ?? '';
+  const repsValue = isDone ? (repsText ?? String(set.reps)) : draft.reps ?? '';
+  const input = (value: string, label: string, ph: string, decimal: boolean, onChange: (v: string) => void, onDone: () => void) => (
+    <TextInput
+      value={value} onChangeText={onChange} onEndEditing={onDone} placeholder={ph} accessibilityLabel={label}
+      keyboardType={decimal ? 'decimal-pad' : 'number-pad'} selectTextOnFocus maxLength={6}
+      placeholderTextColor={colors.onSurfaceMuted} maxFontSizeMultiplier={maxFontScale}
+      style={[type.body, styles.cell, { fontFamily: type.label.fontFamily, color: colors.onSurface, minHeight: minTouchTarget - 8,
+               borderRadius: radii.sm, backgroundColor: isDone ? 'transparent' : colors.surfaceRaised }]}
+    />
+  );
+  return (
+    <View style={[styles.row, { gap: spacing.sm, minHeight: minTouchTarget, borderRadius: radii.sm,
+                                backgroundColor: isDone ? colors.accentSoft : 'transparent' }]}
+          testID={`set-row-${n}`}>
+      <AppText variant="label" numeric style={{ width: COLS.set, textAlign: 'center' }}>{String(n)}</AppText>
+      <AppText variant="caption" color="onSurfaceMuted" numeric style={{ flex: COLS.prev }} numberOfLines={1}
+               accessibilityLabel={t('workout.prevA11y', { name, n, prev })}>{prev}</AppText>
+      <View style={{ flex: COLS.kg }}>
+        {input(kgValue, t('workout.kgA11y', { name, n }), placeholder.kg, true,
+               (v) => (isDone ? setKgText(v) : onDraft({ kg: v })),
+               () => {
+                 if (!isDone || kgText == null) return;
+                 const kg = parseNumber(kgText);
+                 onEdit({ load_kg: kg == null ? null : Math.min(Math.max(kg, 0), 600) });
+                 setKgText(null);
+               })}
+      </View>
+      <View style={{ flex: COLS.reps }}>
+        {input(repsValue, t('workout.repsA11y', { name, n }), placeholder.reps, false,
+               (v) => (isDone ? setRepsText(v) : onDraft({ reps: v })),
+               () => {
+                 if (!isDone || repsText == null) return;
+                 const r = parseNumber(repsText);
+                 if (r != null) onEdit({ reps: Math.min(Math.max(Math.round(r), 0), 200) });
+                 setRepsText(null);
+               })}
+      </View>
+      <Pressable
+        accessibilityRole="checkbox" accessibilityState={{ checked: isDone }}
+        accessibilityLabel={isDone ? t('workout.undoSet', { name, n }) : t('workout.completeSet', { name, n })}
+        onPress={onToggle} hitSlop={4}
+        style={({ pressed }) => [styles.check, { width: COLS.check, height: minTouchTarget, borderRadius: radii.sm,
+                                                 backgroundColor: isDone ? colors.success : colors.surfaceRaised,
+                                                 opacity: pressed ? 0.7 : 1 }]}
+      >
+        <Icon name="check" size={20} color={isDone ? 'onAccent' : 'onSurfaceMuted'} strokeWidth={2.6} />
+      </Pressable>
+    </View>
+  );
+}
+
+function ExerciseMenu({ exercise, done, onClose, onReplace }: {
+  exercise: SessionExercise; done: number; onClose: () => void; onReplace: (scope: 'today' | 'plan') => void;
+}) {
+  const { t } = useTranslation();
+  const { spacing } = useTheme();
+  const queryClient = useQueryClient();
+  const plan = useActivePlan();
+  const [removing, setRemoving] = useState(false);
+  const restValue = exercise.rest_seconds == null ? 'off' : String(exercise.rest_seconds);
+  return (
+    <View style={{ gap: spacing.md, paddingBottom: spacing.lg }}>
+      <Button block variant="secondary" label={t('workout.replaceToday')} onPress={() => onReplace('today')} />
+      {exercise.plan_exercise_id ? (
+        <Button block variant="secondary" label={t('workout.replacePlan')} onPress={() => onReplace('plan')} />
+      ) : null}
+      <Chips label={t('workout.restTimer')} value={restValue}
+             onChange={(v) => void setExerciseRest(queryClient, plan.data, exercise.key, v === 'off' ? null : Number(v))}
+             options={REST_CHOICES.map((s) => ({ value: s == null ? 'off' : String(s),
+                                                 label: s == null ? t('workout.restOffShort') : clockText(s) }))} />
+      {removing ? (
+        <View style={{ gap: spacing.sm }}>
+          <AppText variant="body">{done > 0 ? t('workout.removeBodySets', { count: done }) : t('workout.removeBody')}</AppText>
+          <Button block variant="secondary" tone="danger" label={t('workout.removeConfirm')}
+                  onPress={() => { onClose(); void removeExercise(queryClient, plan.data, exercise.key); }} />
+        </View>
+      ) : (
+        <Button block variant="ghost" tone="danger" label={t('workout.removeExercise')} onPress={() => setRemoving(true)} />
+      )}
+    </View>
+  );
+}
 
 /** The rest timer along the bottom: time left, +15 s, Skip. Redraws every second. */
 function RestBar({ workout }: { workout: ActiveWorkout }) {
@@ -234,8 +392,9 @@ function RestBar({ workout }: { workout: ActiveWorkout }) {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
-  wrap: { flexDirection: 'row', flexWrap: 'wrap' },
   flex: { flex: 1 },
+  cell: { textAlign: 'center', paddingHorizontal: 4, paddingVertical: 6 },
+  check: { alignItems: 'center', justifyContent: 'center' },
   bar: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', alignItems: 'center',
          borderTopWidth: StyleSheet.hairlineWidth },
 });

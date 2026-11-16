@@ -21,6 +21,9 @@ const paths = {
             'M8 7v10', 'M12 7v10', 'M16 7v10'],
   search: ['m21 21-4.3-4.3'],
   chevron: ['m9 18 6-6-6-6'],
+  check: ['M20 6 9 17l-5-5'],
+  more: [],
+  close: ['M18 6 6 18', 'm6 6 12 12'],
 } as const;
 
 export type IconName = keyof typeof paths;
@@ -54,6 +57,7 @@ export function Icon({ name, size = 24, color = 'onSurface', strokeWidth = 2 }: 
         </>
       ) : null}
       {name === 'search' ? <Circle cx={11} cy={11} r={7} {...common} /> : null}
+      {name === 'more' ? [5, 12, 19].map((cx) => <Circle key={cx} cx={cx} cy={12} r={1.6} fill={stroke} stroke="none" />) : null}
       {paths[name].map((d) => <Path key={d} d={d} {...common} />)}
     </Svg>
   );

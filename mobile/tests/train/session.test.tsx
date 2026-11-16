@@ -22,7 +22,7 @@ import { ThemeProvider } from '@/theme';
 
 import { touchTargets } from '../components/helpers';
 import { memoryDb } from '../offline/mealServer';
-import { SESSION_A, SQUAT, TrainServer } from './trainServer';
+import { LUNGE, SESSION_A, SQUAT, TrainServer } from './trainServer';
 
 const mockServer = { current: new TrainServer() };
 const mockDb: { current: Promise<SqlDb> | null } = { current: null };
@@ -137,7 +137,10 @@ it('PROFILE_REQUIRED says what is missing', async () => {
   expect(screen.getByText('We still need your weight to build the plan.')).toBeTruthy();
 });
 
-it('a workout done offline: suggested loads, steppers, the rest timer, a removed set; synced later, the record celebrated', async () => {
+const value = (label: string) => screen.getByLabelText(label).props.value as string;
+const placeholder = (label: string) => screen.getByLabelText(label).props.placeholder as string;
+
+it('a workout done offline: the set table, the rest timer, an undone set; synced later, the record celebrated', async () => {
   mockServer.current.withPlan();
   await launch();
   mockServer.current.online = false; // the gym has no signal
@@ -146,13 +149,18 @@ it('a workout done offline: suggested loads, steppers, the rest timer, a removed
   await press('Start workout'); // from Today's card
   await settle();
   expect(await screen.findByRole('header', { name: 'Full body A' })).toBeTruthy();
-  expect(screen.getByText('3 × 8–12 reps · Suggested 16 kg')).toBeTruthy();
-  expect(screen.getByText('Last time 10 × 16 kg')).toBeTruthy();
+  expect(screen.getByRole('header', { name: 'Goblet squat' })).toBeTruthy();
+  expect(screen.getByText('8–12 reps · Rest 1:30')).toBeTruthy();
   expect(screen.getByText(/Offline\. Every set is saved/)).toBeTruthy();
+  // No history offline: an empty row takes the plan's suggestion and the bottom of the range.
+  expect(placeholder('Goblet squat, set 1 weight in kg')).toBe('16');
+  expect(placeholder('Goblet squat, set 1 reps')).toBe('8');
 
-  await press('Log set 1'); // 8 × 16 kg, the suggestion
+  await fireEvent.press(screen.getByRole('checkbox', { name: 'Complete Goblet squat set 1' })); // 8 × 16 kg
   await settle();
-  expect(screen.getByText('Set 1: 8 × 16 kg')).toBeTruthy();
+  expect(value('Goblet squat, set 1 weight in kg')).toBe('16');
+  expect(value('Goblet squat, set 1 reps')).toBe('8');
+  expect(screen.getByRole('checkbox', { name: 'Undo Goblet squat set 1' })).toBeTruthy();
   // The rest starts by itself, with a notification for its end (sound and banner from the OS).
   expect(screen.getByText('1:30 left')).toBeTruthy();
   expect(Notifications.scheduleNotificationAsync).toHaveBeenLastCalledWith(expect.objectContaining({
@@ -167,22 +175,21 @@ it('a workout done offline: suggested loads, steppers, the rest timer, a removed
   expect(Notifications.cancelScheduledNotificationAsync).toHaveBeenCalledWith('notification-1');
   expect(screen.queryByText(/left$/)).toBeNull();
 
-  await press('More Reps');
+  await fireEvent.changeText(screen.getByLabelText('Goblet squat, set 2 weight in kg'), '18,5');
+  await fireEvent.changeText(screen.getByLabelText('Goblet squat, set 2 reps'), '10');
+  await fireEvent.press(screen.getByRole('checkbox', { name: 'Complete Goblet squat set 2' }));
   await settle();
-  await press('More Reps');
+  expect(placeholder('Goblet squat, set 3 weight in kg')).toBe('18.5'); // the set before carries over
+  await fireEvent.press(screen.getByRole('checkbox', { name: 'Complete Goblet squat set 3' }));
   await settle();
-  await press('More Load (kg)'); // 10 × 18.5 kg
-  await press('Log set 2');
+  await fireEvent.press(screen.getByRole('checkbox', { name: 'Undo Goblet squat set 2' }));
   await settle();
-  await press('Log set 3');
-  await settle();
-  await press('Remove set 2');
-  await settle();
-  expect(screen.getByText('Set 2: 10 × 18.5 kg')).toBeTruthy(); // the third, renumbered
-  expect(screen.queryByText('Set 3: 10 × 18.5 kg')).toBeNull();
+  expect(value('Goblet squat, set 2 weight in kg')).toBe('18.5'); // the third, renumbered
+  expect(screen.queryByRole('checkbox', { name: 'Undo Goblet squat set 3' })).toBeNull();
+  expect(screen.getByLabelText('Volume: 313 kg')).toBeTruthy(); // 16 × 8 + 18.5 × 10
 
-  await press('Finish workout');
   await press('Finish');
+  await press('Save workout');
   await settle();
   expect(mockServer.current.workoutPuts).toHaveLength(0);
 
@@ -214,20 +221,94 @@ it('a workout done offline: suggested loads, steppers, the rest timer, a removed
   expect(mockServer.current.progress.get(SQUAT)?.best).toBeCloseTo(24.67, 1);
 });
 
+it('PREVIOUS shows the last session set by set, and an empty row logs it', async () => {
+  mockServer.current.withPlan();
+  await launch();
+  await press('Start workout');
+  await settle();
+  expect(screen.getByLabelText('Goblet squat, set 1 last time: 14 kg × 10')).toBeTruthy();
+  expect(screen.getByLabelText('Goblet squat, set 2 last time: 16 kg × 9')).toBeTruthy();
+  expect(screen.getByLabelText('Goblet squat, set 3 last time: 16 kg × 10')).toBeTruthy();
+  expect(placeholder('Goblet squat, set 2 weight in kg')).toBe('16');
+  await fireEvent.press(screen.getByRole('checkbox', { name: 'Complete Goblet squat set 1' }));
+  await settle();
+  expect(mockServer.current.workoutPuts.at(-1)!.body.sets.map((s) => [s.reps, s.load_kg])).toEqual([[10, 14]]);
+});
+
+it("today's workout changes without touching the plan: replace, add, remove, add a set", async () => {
+  mockServer.current.withPlan();
+  await launch();
+  await press('Start workout');
+  await settle();
+
+  await press('Goblet squat options');
+  await press('Replace for today');
+  await settle();
+  expect(await screen.findByRole('header', { name: 'Replace exercise' })).toBeTruthy();
+  expect(screen.getByRole('header', { name: 'Similar' })).toBeTruthy(); // same movement pattern first
+  await press('Reverse lunge');
+  await settle();
+  expect(screen.getByRole('header', { name: 'Reverse lunge' })).toBeTruthy();
+  expect(screen.queryByRole('header', { name: 'Goblet squat' })).toBeNull();
+  expect(screen.getByText('8–12 reps · Rest 1:30')).toBeTruthy(); // the prescription kept
+
+  await press('Add exercise');
+  await settle();
+  await fireEvent.changeText(screen.getByLabelText('Search exercises'), 'row');
+  await press('Seated cable row');
+  await settle();
+  expect(screen.getByRole('header', { name: 'Seated cable row' })).toBeTruthy();
+
+  await press('Push-up options');
+  await press('Remove exercise');
+  await press('Remove from today');
+  await settle();
+  expect(screen.queryByRole('header', { name: 'Push-up' })).toBeNull();
+
+  await fireEvent.press(screen.getAllByRole('button', { name: 'Add set' })[0]!);
+  await settle();
+  expect(screen.getByLabelText('Reverse lunge, set 4 reps')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('checkbox', { name: 'Complete Reverse lunge set 4' }));
+  await settle();
+  expect(mockServer.current.workoutPuts.at(-1)!.body.sets.map((s) => s.exercise_id)).toEqual([LUNGE]);
+  expect(mockServer.current.swaps).toEqual([]); // the plan is untouched
+  expect(mockServer.current.plan!.sessions[0]!.exercises.map((e) => e.name)).toEqual(['Goblet squat', 'Push-up']);
+});
+
+it('Train lists each day with its exercises; replacing one in the plan is Pro', async () => {
+  mockServer.current.withPlan();
+  await launch();
+  await openTrain();
+  expect(screen.getByText('Week 1 · This week')).toBeTruthy();
+  expect(screen.getAllByRole('button', { name: 'Goblet squat, 3 × 8–12 reps' })).toHaveLength(2); // both days
+  await fireEvent.press(screen.getAllByRole('button', { name: 'Goblet squat, 3 × 8–12 reps' })[0]!);
+  await settle();
+  expect(await screen.findByRole('header', { name: 'Replace in your plan' })).toBeTruthy();
+  await press('Reverse lunge');
+  await settle();
+  expect(screen.getByText(/Changing your plan is part of Pro/)).toBeTruthy();
+
+  mockServer.current.pro = true;
+  await press('Reverse lunge');
+  await settle();
+  expect(mockServer.current.swaps.at(-1)).toMatchObject({ replacement_exercise_id: LUNGE, reason: 'preference' });
+  expect(await screen.findAllByRole('button', { name: 'Reverse lunge, 3 × 8–12 reps' })).toHaveLength(1);
+});
+
 it('a session survives leaving the screen; discarding one that reached the server deletes it there', async () => {
   mockServer.current.withPlan();
   await launch();
   await openTrain();
   await press('Start Full body A');
   await settle();
-  await press('Log set 1');
+  await fireEvent.press(screen.getByRole('checkbox', { name: 'Complete Goblet squat set 1' }));
   await settle();
   expect(mockServer.current.workoutPuts).toHaveLength(1); // online: sent at once, ended_at null
   await press('Close');
   await settle();
   await press('Resume your workout');
   await settle();
-  expect(screen.getByText('Set 1: 8 × 16 kg')).toBeTruthy();
+  expect(screen.getByRole('checkbox', { name: 'Undo Goblet squat set 1' })).toBeTruthy();
 
   await press('Discard workout');
   await press('Discard');
@@ -265,7 +346,7 @@ it('every control on Train, the profile form and the session is at least 44 pt',
   await settle();
   await press('Start Full body A');
   await settle();
-  await press('Log set 1');
+  await fireEvent.press(screen.getByRole('checkbox', { name: 'Complete Goblet squat set 1' }));
   await settle();
   expect(small()).toEqual([]);
 });
