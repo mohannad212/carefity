@@ -4,12 +4,12 @@
 // editor. The header leads to History and Settings. Today's planned workout (or the one in
 // progress) has a card with Start or Resume; the ring's targets are the active plan's. The
 // coach card arrives with M6.
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { useActivePlan, useDay, useExerciseProgress } from '@/api/endpoints';
-import { AppText, Button, CalorieRing, MacroBar, Screen, SkeletonList } from '@/components';
+import { AppText, Button, CalorieRing, IconButton, MacroBar, Screen, SkeletonList } from '@/components';
 import { MEAL_TYPES, type MealType } from '@/features/log/draft';
 import { canRetry, photoProblem } from '@/features/log/photoProblem';
 import { usePendingMeals, usePhotos } from '@/features/log/hooks';
@@ -18,7 +18,7 @@ import { useLog } from '@/features/log/store';
 import { useActiveWorkout, useDoneSessions } from '@/features/train/hooks';
 import { sessionOn } from '@/features/train/service';
 import { useStartSession } from '@/features/train/useStart';
-import { localDate } from '@/format/dates';
+import { formatDay, localDate } from '@/format/dates';
 import { formatInt } from '@/format/numbers';
 import type { QueuedPhoto } from '@/offline/photos';
 import type { TabScreenProps } from '@/navigation/types';
@@ -28,8 +28,15 @@ import { type DayRow, mergeDay } from './merge';
 
 export function TodayScreen({ navigation }: TabScreenProps<'Today'>) {
   const { t } = useTranslation();
-  const { spacing } = useTheme();
+  const { colors, radii, spacing } = useTheme();
   const date = localDate();
+  // Only a pull shows the spinner: a background refetch (on focus, after a save) must not drop
+  // the iOS refresh control over the content.
+  const [pulling, setPulling] = useState(false);
+  const pull = async () => {
+    setPulling(true);
+    try { await day.refetch(); } finally { setPulling(false); }
+  };
   const day = useDay(date);
   const pending = usePendingMeals(date);
   const photos = usePhotos();
@@ -42,15 +49,18 @@ export function TodayScreen({ navigation }: TabScreenProps<'Today'>) {
   return (
     <Screen>
       <View style={[styles.header, { paddingTop: spacing.md, paddingBottom: spacing.sm }]}>
-        <AppText variant="title" accessibilityRole="header" style={styles.flex}>
-          {t('today.title')}
-        </AppText>
-        <Button variant="ghost" label={t('today.history')} onPress={() => navigation.navigate('History')} />
-        <Button variant="ghost" label={t('settings.title')} onPress={() => navigation.navigate('Settings')} />
+        <View style={styles.flex}>
+          <AppText variant="title" accessibilityRole="header">{t('today.title')}</AppText>
+          <AppText variant="caption" color="onSurfaceMuted">{formatDay(date)}</AppText>
+        </View>
+        <View style={[styles.row, { gap: spacing.sm }]}>
+          <IconButton icon="history" label={t('today.history')} onPress={() => navigation.navigate('History')} />
+          <IconButton icon="settings" label={t('settings.title')} onPress={() => navigation.navigate('Settings')} />
+        </View>
       </View>
       <ScrollView
         contentContainerStyle={{ gap: spacing.xl, paddingBottom: spacing.xxl }}
-        refreshControl={<RefreshControl refreshing={day.isRefetching} onRefresh={() => void day.refetch()} />}
+        refreshControl={<RefreshControl refreshing={pulling} onRefresh={() => void pull()} />}
       >
         {day.isError && !day.data ? (
           <View style={{ gap: spacing.sm }}>
@@ -69,6 +79,7 @@ export function TodayScreen({ navigation }: TabScreenProps<'Today'>) {
           <SkeletonList rows={3} />
         ) : (
           <>
+            <View style={{ gap: spacing.xl, padding: spacing.lg, borderRadius: radii.lg, backgroundColor: colors.surface }}>
             <View style={{ alignItems: 'center', gap: spacing.sm }}>
               {view.targets?.kcal ? (
                 <CalorieRing eaten={view.kcal} target={view.targets.kcal} />
@@ -83,6 +94,7 @@ export function TodayScreen({ navigation }: TabScreenProps<'Today'>) {
               <MacroBar macro="protein" grams={view.protein} target={view.targets?.protein_g ?? null} />
               <MacroBar macro="carbs" grams={view.carbs} target={view.targets?.carbs_g ?? null} />
               <MacroBar macro="fat" grams={view.fat} target={view.targets?.fat_g ?? null} />
+            </View>
             </View>
             {view.rows.length === 0 ? (
               <View style={{ gap: spacing.sm }}>

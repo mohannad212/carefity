@@ -18,10 +18,12 @@ export interface TextFieldProps extends Omit<TextInputProps, 'style'> {
   error?: string | null;
   /** Mark the field wrong when the message is shown elsewhere (e.g. one message for a group). */
   invalid?: boolean;
+  /** Keep the label for screen readers only, where the context already says it (a chat box). */
+  labelHidden?: boolean;
 }
 
 export const TextField = forwardRef<TextFieldRef, TextFieldProps>(function TextField(
-  { label, help, error, invalid = false, secureTextEntry, ...rest },
+  { label, help, error, invalid = false, labelHidden = false, secureTextEntry, ...rest },
   ref,
 ) {
   const { t } = useTranslation();
@@ -33,7 +35,7 @@ export const TextField = forwardRef<TextFieldRef, TextFieldProps>(function TextF
 
   return (
     <View style={{ gap: spacing.xs }}>
-      <AppText variant="label">{label}</AppText>
+      {labelHidden ? null : <AppText variant="label">{label}</AppText>}
       <View style={[styles.box, { borderColor: border, borderRadius: radii.sm, backgroundColor: colors.surface, minHeight: minTouchTarget + 4 }]}>
         <TextInput
           ref={ref}

@@ -6,6 +6,8 @@ export { Checkbox } from './Checkbox';
 export { Chips } from './Chips';
 export { CookingMethodPicker, isCookingMethod, type CookingMethod } from './CookingMethodPicker';
 export { FoodClassPicker, type Candidate } from './FoodClassPicker';
+export { Icon, type IconName } from './Icon';
+export { IconButton } from './IconButton';
 export { MacroBar, type Macro } from './MacroBar';
 export { RangeSlider, clampToStep, valueAt } from './RangeSlider';
 export { Screen } from './Screen';

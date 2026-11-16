@@ -10,7 +10,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
 import { type Plan, type PlanSession, useActivePlan, useExerciseProgress, useProfile } from '@/api/endpoints';
-import { AppText, Button, Screen, SkeletonList } from '@/components';
+import { AppText, Button, IconButton, type Macro, Screen, SkeletonList } from '@/components';
 import { formatDay, localDate } from '@/format/dates';
 import { formatInt } from '@/format/numbers';
 import type { TabScreenProps } from '@/navigation/types';
@@ -33,10 +33,11 @@ export function TrainScreen({ navigation }: TabScreenProps<'Train'>) {
   useExerciseProgress(); // "last time" for the session, read now in case the gym has no signal
   const today = localDate();
 
-  const refreshing = profile.isRefetching || plan.isRefetching;
+  // Only a pull shows the spinner (a background refetch on focus must not cover the plan).
+  const [refreshing, setRefreshing] = useState(false);
   const refresh = () => {
-    void profile.refetch();
-    void plan.refetch();
+    setRefreshing(true);
+    void Promise.allSettled([profile.refetch(), plan.refetch()]).finally(() => setRefreshing(false));
   };
 
   let body: React.ReactNode;
@@ -74,11 +75,12 @@ export function TrainScreen({ navigation }: TabScreenProps<'Train'>) {
   return (
     <Screen>
       <View style={[styles.header, { paddingTop: spacing.md, paddingBottom: spacing.sm }]}>
-        <AppText variant="title" accessibilityRole="header" style={styles.flex}>
-          {plan.data?.template.title ?? t('train.title')}
-        </AppText>
+        <View style={styles.flex}>
+          <AppText variant="title" accessibilityRole="header">{t('train.title')}</AppText>
+          {plan.data ? <AppText variant="caption" color="onSurfaceMuted">{plan.data.template.title}</AppText> : null}
+        </View>
         {profile.data ? (
-          <Button variant="ghost" label={t('train.editProfile')} onPress={() => navigation.navigate('TrainingProfile')} />
+          <IconButton icon="settings" label={t('train.editProfile')} onPress={() => navigation.navigate('TrainingProfile')} />
         ) : null}
       </View>
       <ScrollView contentContainerStyle={{ gap: spacing.xl, paddingBottom: spacing.xxl }}
@@ -125,11 +127,16 @@ function Targets({ plan }: { plan: Plan }) {
   const { colors, radii, spacing } = useTheme();
   const tg = plan.targets;
   return (
-    <View style={{ gap: spacing.xs, padding: spacing.lg, borderRadius: radii.md, backgroundColor: colors.surface }}>
-      <AppText variant="label" accessibilityRole="header">{t('train.targetsTitle')}</AppText>
-      <AppText variant="body" numeric>
-        {t('train.targets', { kcal: formatInt(tg.kcal), protein: formatInt(tg.protein_g), carbs: formatInt(tg.carbs_g), fat: formatInt(tg.fat_g) })}
-      </AppText>
+    <View style={{ gap: spacing.md, padding: spacing.lg, borderRadius: radii.md, backgroundColor: colors.surface }}>
+      <AppText variant="label" color="onSurfaceMuted" accessibilityRole="header">{t('train.targetsTitle')}</AppText>
+      <View accessible accessibilityLabel={t('train.targets', { kcal: formatInt(tg.kcal), protein: formatInt(tg.protein_g),
+                                                                carbs: formatInt(tg.carbs_g), fat: formatInt(tg.fat_g) })}
+            style={[styles.row, { gap: spacing.md }]}>
+        <Stat value={formatInt(tg.kcal)} unit="kcal" />
+        <Stat value={formatInt(tg.protein_g)} unit="g" macro="protein" />
+        <Stat value={formatInt(tg.carbs_g)} unit="g" macro="carbs" />
+        <Stat value={formatInt(tg.fat_g)} unit="g" macro="fat" />
+      </View>
       {tg.realistic_target_date ? (
         <AppText variant="caption" color="onSurfaceMuted">{t('train.targetDate', { date: formatDay(tg.realistic_target_date) })}</AppText>
       ) : null}
@@ -137,6 +144,21 @@ function Targets({ plan }: { plan: Plan }) {
         const text = targetNoteText(t, code);
         return text ? <AppText key={code} variant="caption" color="onSurfaceMuted">{text}</AppText> : null;
       })}
+    </View>
+  );
+}
+
+/** One target: the number large, its name under it with the macro's colour key. */
+function Stat({ value, unit, macro }: { value: string; unit: string; macro?: Macro }) {
+  const { t } = useTranslation();
+  const { colors, radii, spacing } = useTheme();
+  return (
+    <View style={[styles.flex, { gap: 2 }]} importantForAccessibility="no-hide-descendants">
+      <AppText variant="headline" numeric>{value}</AppText>
+      <View style={[styles.row, { gap: spacing.xs }]}>
+        {macro ? <View style={{ width: 6, height: 6, borderRadius: radii.pill, backgroundColor: colors[macro] }} /> : null}
+        <AppText variant="caption" color="onSurfaceMuted">{macro ? `${t(`macro.${macro}`)} ${unit}` : unit}</AppText>
+      </View>
     </View>
   );
 }

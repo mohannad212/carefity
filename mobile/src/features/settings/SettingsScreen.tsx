@@ -9,7 +9,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
 import { useConfig, useMe } from '@/api/endpoints';
-import { AppText, Button, Screen, Sheet, TextField } from '@/components';
+import { AppText, Button, Icon, Screen, Sheet, TextField } from '@/components';
 import { endSession } from '@/features/auth/store';
 import type { AppScreenProps } from '@/navigation/types';
 import { unsyncedChanges } from '@/offline';
@@ -19,7 +19,7 @@ import { updateMe } from './service';
 
 export function SettingsScreen({ navigation }: AppScreenProps<'Settings'>) {
   const { t } = useTranslation();
-  const { spacing } = useTheme();
+  const { colors, radii, spacing } = useTheme();
   const queryClient = useQueryClient();
   const me = useMe();
   const config = useConfig();
@@ -74,12 +74,14 @@ export function SettingsScreen({ navigation }: AppScreenProps<'Settings'>) {
           ) : null}
         </View>
 
-        <View>
+        <View style={{ paddingHorizontal: spacing.lg, borderRadius: radii.md, backgroundColor: colors.surface }}>
           <Row label={t('settings.training')} detail={t('settings.trainingDetail')} onPress={() => navigation.navigate('TrainingProfile')} first />
           <Row label={t('settings.memory')} detail={t('settings.memoryDetail')} onPress={() => navigation.navigate('CoachMemory')} />
           <Row label={t('settings.privacy')} detail={t('settings.privacyDetail')} onPress={() => navigation.navigate('Privacy')} />
           <Row label={t('settings.history')} detail={t('settings.historyDetail')} onPress={() => navigation.navigate('History')} />
-          <Row label={t('settings.delete')} detail={t('settings.deleteDetail')} onPress={() => navigation.navigate('DeleteAccount')} />
+        </View>
+        <View style={{ paddingHorizontal: spacing.lg, borderRadius: radii.md, backgroundColor: colors.surface }}>
+          <Row label={t('settings.delete')} detail={t('settings.deleteDetail')} onPress={() => navigation.navigate('DeleteAccount')} first danger />
         </View>
 
         <Button block variant="secondary" busy={signingOut} label={t('account.signOut')} onPress={() => void signOut()} />
@@ -107,7 +109,9 @@ export function SettingsScreen({ navigation }: AppScreenProps<'Settings'>) {
   );
 }
 
-function Row({ label, detail, onPress, first = false }: { label: string; detail: string; onPress: () => void; first?: boolean }) {
+function Row({ label, detail, onPress, first = false, danger = false }: {
+  label: string; detail: string; onPress: () => void; first?: boolean; danger?: boolean;
+}) {
   const { colors, spacing, minTouchTarget } = useTheme();
   return (
     <Pressable
@@ -117,15 +121,19 @@ function Row({ label, detail, onPress, first = false }: { label: string; detail:
       onPress={onPress}
       style={({ pressed }) => [styles.row, {
         minHeight: minTouchTarget, paddingVertical: spacing.md, borderColor: colors.border,
-        borderTopWidth: first ? 0 : StyleSheet.hairlineWidth, opacity: pressed ? 0.7 : 1,
+        borderTopWidth: first ? 0 : StyleSheet.hairlineWidth, opacity: pressed ? 0.7 : 1, gap: spacing.md,
       }]}
     >
-      <AppText variant="body">{label}</AppText>
-      <AppText variant="caption" color="onSurfaceMuted">{detail}</AppText>
+      <View style={styles.flex}>
+        <AppText variant="body" color={danger ? 'danger' : 'onSurface'}>{label}</AppText>
+        <AppText variant="caption" color="onSurfaceMuted">{detail}</AppText>
+      </View>
+      <Icon name="chevron" size={18} color="onSurfaceMuted" />
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { justifyContent: 'center' },
+  row: { flexDirection: 'row', alignItems: 'center' },
+  flex: { flex: 1 },
 });

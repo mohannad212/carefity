@@ -82,8 +82,12 @@ export function WeightCard() {
         <AppText variant="body" color="onSurfaceMuted">{t('weight.empty')}</AppText>
       ) : (
         <>
-          <AppText variant="body">{t('weight.latest', { value: formatDecimal(latest!), unit })}</AppText>
-          <WeightChart dots={s.dots} trend={s.trend} label={t('weight.chartLabel', { count: s.dots.length })} />
+          <AppText variant="display" accessibilityLabel={t('weight.latest', { value: formatDecimal(latest!), unit })}>
+            {`${formatDecimal(latest!)} `}<AppText variant="headline" color="onSurfaceMuted">{unit}</AppText>
+          </AppText>
+          {s.dots.length > 1 ? (
+            <WeightChart dots={s.dots} trend={s.trend} label={t('weight.chartLabel', { count: s.dots.length })} />
+          ) : null}
           <AppText variant="body" color="onSurfaceMuted">
             {rate == null
               ? t('weight.rateSoon')

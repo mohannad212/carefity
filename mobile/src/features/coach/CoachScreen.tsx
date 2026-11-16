@@ -216,7 +216,7 @@ function Composer() {
       ) : null}
       <View style={[styles.header, { gap: spacing.sm, alignItems: 'flex-end' }]}>
         <View style={styles.flex}>
-          <TextField label={t('coach.inputLabel')} value={draft} onChangeText={setDraft} multiline maxLength={MAX_CHARS}
+          <TextField label={t('coach.inputLabel')} labelHidden value={draft} onChangeText={setDraft} multiline maxLength={MAX_CHARS}
                      placeholder={t('coach.placeholder')} />
         </View>
         <Button label={t('coach.send')} disabled={busy || draft.trim().length === 0}

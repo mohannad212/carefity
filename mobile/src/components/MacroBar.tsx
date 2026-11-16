@@ -37,9 +37,12 @@ export function MacroBar({ macro, grams, target }: MacroBarProps) {
       style={{ gap: spacing.xs }}
     >
       <View style={styles.row}>
-        <AppText variant="caption" color="onSurfaceMuted">
-          {name}
-        </AppText>
+        <View style={[styles.name, { gap: spacing.xs + 2 }]}>
+          <View style={[styles.dot, { backgroundColor: colors[macro], borderRadius: radii.pill }]} />
+          <AppText variant="caption" color="onSurfaceMuted">
+            {name}
+          </AppText>
+        </View>
         <AppText variant="caption" numeric>
           {hasTarget ? t('macro.ofTarget', { grams: formatInt(grams), target: formatInt(target) }) : t('macro.grams', { grams: formatInt(grams) })}
         </AppText>
@@ -58,6 +61,8 @@ export function MacroBar({ macro, grams, target }: MacroBarProps) {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', columnGap: 8 },
+  name: { flexDirection: 'row', alignItems: 'center' },
+  dot: { width: 8, height: 8 },
   track: { height: 6, overflow: 'hidden' },
   fill: { height: 6 },
 });
