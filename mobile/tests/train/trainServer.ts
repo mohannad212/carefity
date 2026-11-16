@@ -24,6 +24,20 @@ interface StoredWorkout {
   sets: { id: string; exercise_id: string; set_no: number; reps: number; load_kg: number | null; rir: number | null }[];
 }
 
+export const LUNGE = '0190f000-0000-7000-8000-0000000000a3';
+export const ROW = '0190f000-0000-7000-8000-0000000000a4';
+const libraryExercise = (id: string, name: string, pattern: string, muscle: string, equipment: string[]) => ({
+  id, slug: name.toLowerCase().replace(/ /g, '-'), name, pattern, primary_muscle: muscle, secondary_muscles: [], equipment,
+  mechanic: 'compound', level: 'beginner', contraindicated_regions: [], is_bodyweight: equipment.length === 0,
+  progression_next: null, regression_prev: null, instructions: [], media_key: null, licence: 'own',
+});
+export const LIBRARY = [
+  libraryExercise(SQUAT, 'Goblet squat', 'squat', 'quads', ['dumbbell']),
+  libraryExercise(PUSH_UP, 'Push-up', 'horizontal_push', 'chest', []),
+  libraryExercise(LUNGE, 'Reverse lunge', 'squat', 'quads', ['dumbbell']),
+  libraryExercise(ROW, 'Seated cable row', 'horizontal_pull', 'upper_back', ['cable']),
+];
+
 const e1rm = (load: number, reps: number, rir: number | null) => load * (1 + (reps + (rir ?? 0)) / 30);
 
 export function planFixture(today: string = localDate()) {
@@ -61,6 +75,15 @@ export class TrainServer extends LogServer {
   workouts = new Map<string, StoredWorkout>();
   workoutPuts: { key: string | undefined; body: StoredWorkout }[] = [];
   workoutDeletes: string[] = [];
+  /** Recent sets per exercise, newest first (`GET /exercises/{id}/history`). */
+  history = new Map<string, { completed_at: string; load_kg: number | null; reps: number; rir: number | null }[]>([
+    [SQUAT, [{ completed_at: '2026-11-01T18:10:00Z', load_kg: 16, reps: 10, rir: 2 },
+             { completed_at: '2026-11-01T18:05:00Z', load_kg: 16, reps: 9, rir: 2 },
+             { completed_at: '2026-11-01T18:00:00Z', load_kg: 14, reps: 10, rir: 2 }]],
+  ]);
+  swaps: Record<string, unknown>[] = [];
+  /** Whether the account may change its plan (swap-exercise). */
+  pro = false;
   progress = new Map<string, { best: number | null; lastLoad: number | null; lastReps: number | null; sessions: number }>([
     [SQUAT, { best: 20, lastLoad: 16, lastReps: 10, sessions: 2 }],
   ]);
@@ -83,7 +106,7 @@ export class TrainServer extends LogServer {
     const u = new URL(url);
     const method = init.method ?? 'GET';
     const path = u.pathname;
-    const training = /^\/v1\/(me\/profile|weights|plans|workouts|exercise-progress|jobs)/.test(path);
+    const training = /^\/v1\/(me\/profile|weights|plans|workouts|exercise-progress|exercises|jobs)/.test(path);
     if (!training) return this.base(url, init);
     this.calls.push({ method, path });
     if (!this.online || this.unreachable(method, path)) throw new TypeError('Network request failed');
@@ -132,6 +155,22 @@ export class TrainServer extends LogServer {
       return json(200, { progress: [...this.progress.entries()].map(([id, p]) => ({
         exercise_id: id, last_performed_at: '2026-11-01T18:00:00Z', last_top_load_kg: p.lastLoad, last_top_reps: p.lastReps,
         best_e1rm_kg: p.best, sessions_count: p.sessions })) });
+    }
+    if (method === 'GET' && path === '/v1/exercises') return json(200, { exercises: LIBRARY });
+    if (method === 'GET' && /^\/v1\/exercises\/[^/]+\/history$/.test(path)) {
+      const id = path.split('/')[3]!;
+      return json(200, { exercise_id: id, sets: this.history.get(id) ?? [] });
+    }
+    if (method === 'POST' && path === '/v1/plans/active/swap-exercise') {
+      this.swaps.push(body);
+      if (!this.pro) return problem(403, 'PRO_REQUIRED');
+      const to = LIBRARY.find((e) => e.id === body.replacement_exercise_id)!;
+      for (const session of this.plan?.sessions ?? []) {
+        session.exercises = session.exercises.map((e) => (e.id === body.plan_exercise_id
+          ? { ...e, exercise_id: to.id, name: to.name, slug: to.slug } : e));
+      }
+      const row = this.plan!.sessions.flatMap((s) => s.exercises).find((e) => e.id === body.plan_exercise_id);
+      return json(200, { plan_exercise: row });
     }
     if (method === 'PUT' && path.startsWith('/v1/workouts/')) {
       const id = path.split('/').pop()!;

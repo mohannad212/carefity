@@ -49,6 +49,8 @@ export interface SemanticColors {
   /** Behind a sheet or dialog. */
   scrim: string;
   accent: string;
+  /** A faint wash of the accent behind something done (a completed set row). Never behind text alone. */
+  accentSoft: string;
   onAccent: string;
   success: string;
   warning: string;
@@ -70,6 +72,7 @@ export const colors: Record<ColorScheme, SemanticColors> = {
     track: 'rgba(238,242,240,0.10)',
     scrim: 'rgba(0,0,0,0.6)',
     accent: palette.emeraldBright,
+    accentSoft: 'rgba(61,217,160,0.14)',
     onAccent: palette.graphite,
     success: palette.emeraldBright,
     warning: palette.ochreBright,
@@ -88,6 +91,7 @@ export const colors: Record<ColorScheme, SemanticColors> = {
     track: 'rgba(17,22,20,0.08)',
     scrim: 'rgba(17,22,20,0.4)',
     accent: palette.emeraldInk,
+    accentSoft: 'rgba(10,116,80,0.10)',
     onAccent: palette.white,
     success: palette.emeraldInk,
     warning: palette.ochreInk,

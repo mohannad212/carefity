@@ -19,6 +19,29 @@ export interface RestState {
   notification_id: string | null;
 }
 
+/**
+ * One exercise of the session as the user is doing it today: starts as the plan session's
+ * prescription, and changes with "Replace", "Remove", "Add exercise" and "+ Add set" without
+ * touching the plan. Kept on the phone only; the server sees the sets.
+ */
+export interface SessionExercise {
+  /** Stable within the session: the plan exercise id, or a new id for one added or replaced. */
+  key: string;
+  exercise_id: string;
+  name: string;
+  /** Rows shown in the set table. */
+  sets: number;
+  rep_min: number;
+  rep_max: number;
+  /** null: no rest timer after its sets. */
+  rest_seconds: number | null;
+  load_kg_suggested: number | null;
+  target_rir: number | null;
+  notes: string[];
+  /** The plan exercise it stands in for, so "replace in my plan" knows what to swap. */
+  plan_exercise_id: string | null;
+}
+
 export interface ActiveWorkout {
   id: string;
   plan_session_id: string | null;
@@ -26,6 +49,8 @@ export interface ActiveWorkout {
   started_at: string;
   timezone: string;
   sets: WorkoutSetIn[];
+  /** Today's exercises; absent on a session started before this existed (then the plan's). */
+  exercises?: SessionExercise[];
   rest: RestState | null;
   /** Whether a PUT has been queued: an untouched session is discarded without a request. */
   queued: boolean;

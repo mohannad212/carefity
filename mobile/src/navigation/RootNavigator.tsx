@@ -47,6 +47,7 @@ import { AppTabs } from '@/features/tabs/AppTabs';
 import { ProfileScreen } from '@/features/train/ProfileScreen';
 import { SwapScreen } from '@/features/train/SwapScreen';
 import { WorkoutScreen } from '@/features/train/WorkoutScreen';
+import { ExercisePickerScreen } from '@/features/train/ExercisePickerScreen';
 import { WelcomeScreen } from '@/features/welcome/WelcomeScreen';
 import { useTheme } from '@/theme';
 
@@ -165,6 +166,7 @@ function AppStack() {
       <App.Screen name="CoachMemory" component={MemoryScreen} options={pushed} />
       <App.Screen name="CoachAge" component={AgeScreen} options={pushed} />
       <App.Screen name="SwapExercise" component={SwapScreen} options={pushed} />
+      <App.Screen name="ExercisePicker" component={ExercisePickerScreen} options={modalWithClose} />
       {__DEV__ ? <App.Screen name="Gallery" component={GalleryScreen} /> : null}
     </App.Navigator>
   );
