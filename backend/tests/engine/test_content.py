@@ -111,15 +111,15 @@ def test_rir_needs_one_value_per_week(copy: Path) -> None:
 
 
 def test_unknown_fields_and_values_are_refused(copy: Path) -> None:
-    path = copy / "exercises" / "upper.yaml"
+    path = copy / "exercises" / "chest.yaml"
     _edit(path, lambda f: f["exercises"][0].update(equipment=["spaceship"], colour="red"))
     problems = _problems(copy)
-    assert any("upper.yaml" in p and "spaceship" in p for p in problems)
+    assert any("chest.yaml" in p and "spaceship" in p for p in problems)
     assert any("colour" in p for p in problems)
 
 
 def test_an_unknown_injury_region_is_refused(copy: Path) -> None:
-    path = copy / "exercises" / "upper.yaml"
+    path = copy / "exercises" / "chest.yaml"
     _edit(path, lambda f: f["exercises"][0].update(contraindicated_regions=["elbows"]))
     assert any("elbows" in p for p in _problems(copy))
 
@@ -131,7 +131,7 @@ def test_the_file_name_must_be_the_slug(copy: Path) -> None:
 
 
 def test_a_duplicate_exercise_is_refused(copy: Path) -> None:
-    extra = yaml.safe_load((copy / "exercises" / "upper.yaml").read_text())["exercises"][:1]
+    extra = yaml.safe_load((copy / "exercises" / "chest.yaml").read_text())["exercises"][:1]
     (copy / "exercises" / "extra.yaml").write_text(yaml.safe_dump({"exercises": extra}))
     assert any("defined twice" in p for p in _problems(copy))
 

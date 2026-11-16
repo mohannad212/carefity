@@ -85,7 +85,7 @@ def test_bodyweight_progresses_reps_then_the_harder_exercise() -> None:
     s = run("incline_push_up", [sets(14, 14, 14, load=None)], rep_max=10)
     assert (s.action, s.progression_next) == ("progress_exercise", "push_up")
     # Nothing harder in the catalogue: stay at the cap.
-    s = run("push_up", [sets(14, 14, 14, load=None)], rep_max=10)
+    s = run("decline_push_up", [sets(14, 14, 14, load=None)], rep_max=10)
     assert (s.action, s.target_reps) == ("progress_reps", (14, 14, 14))
 
 
