@@ -7,7 +7,7 @@ import { useNavigation } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 
 import { useConfig } from '@/api/endpoints';
-import { AppText, Sheet } from '@/components';
+import { AppText, Sheet, Icon, type IconName } from '@/components';
 import { useTheme } from '@/theme';
 
 import { pickMealPhoto } from './pickPhoto';
@@ -39,19 +39,19 @@ export function LogSheet() {
   return (
     <Sheet visible={open} title={t('log.sheetTitle')} onClose={() => setOpen(false)}>
       <View>
-        <Option label={t('log.photo')} detail={t('log.photoDetail')} onPress={() => go('Camera')} testID="log-photo" first />
-        <Option label={t('log.library')} detail={t('log.libraryDetail')} onPress={pick} testID="log-library" />
-        {barcode ? <Option label={t('log.barcodeOption')} detail={t('log.barcodeDetail')} onPress={() => go('Barcode')} testID="log-barcode" /> : null}
-        <Option label={t('log.search')} detail={t('log.searchDetail')} onPress={() => go('FoodSearch')} testID="log-search" />
+        <Option label={t('log.photo')} detail={t('log.photoDetail')} onPress={() => go('Camera')} testID="log-photo" icon="camera" first />
+        <Option label={t('log.library')} detail={t('log.libraryDetail')} onPress={pick} testID="log-library" icon="image" />
+        {barcode ? <Option label={t('log.barcodeOption')} detail={t('log.barcodeDetail')} onPress={() => go('Barcode')} testID="log-barcode" icon="barcode" /> : null}
+        <Option label={t('log.search')} detail={t('log.searchDetail')} onPress={() => go('FoodSearch')} testID="log-search" icon="search" />
       </View>
     </Sheet>
   );
 }
 
-function Option({ label, detail, onPress, testID, first = false }: {
-  label: string; detail: string; onPress: () => void; testID: string; first?: boolean;
+function Option({ label, detail, onPress, testID, icon, first = false }: {
+  label: string; detail: string; onPress: () => void; testID: string; icon: IconName; first?: boolean;
 }) {
-  const { colors, spacing, minTouchTarget } = useTheme();
+  const { colors, radii, spacing, minTouchTarget } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
@@ -61,15 +61,23 @@ function Option({ label, detail, onPress, testID, first = false }: {
       onPress={onPress}
       style={({ pressed }) => [styles.option, {
         minHeight: minTouchTarget + spacing.lg, paddingVertical: spacing.md, borderColor: colors.border,
-        borderTopWidth: first ? 0 : StyleSheet.hairlineWidth, opacity: pressed ? 0.7 : 1,
+        borderTopWidth: first ? 0 : StyleSheet.hairlineWidth, opacity: pressed ? 0.7 : 1, gap: spacing.md,
       }]}
     >
-      <AppText variant="headline">{label}</AppText>
-      <AppText variant="caption" color="onSurfaceMuted">{detail}</AppText>
+      <View style={[styles.tile, { borderRadius: radii.md, backgroundColor: colors.surfaceRaised }]}>
+        <Icon name={icon} size={22} color="accent" />
+      </View>
+      <View style={styles.flex}>
+        <AppText variant="headline">{label}</AppText>
+        <AppText variant="caption" color="onSurfaceMuted">{detail}</AppText>
+      </View>
+      <Icon name="chevron" size={18} color="onSurfaceMuted" />
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  option: { justifyContent: 'center' },
+  option: { flexDirection: 'row', alignItems: 'center' },
+  tile: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  flex: { flex: 1 },
 });

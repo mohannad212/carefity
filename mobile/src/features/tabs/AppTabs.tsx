@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { type BottomTabBarButtonProps, createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useTranslation } from 'react-i18next';
 
-import { AppText } from '@/components';
+import { AppText, Icon, type IconName } from '@/components';
 import { CoachScreen } from '@/features/coach/CoachScreen';
 import { LogSheet } from '@/features/log/LogSheet';
 import { useLog } from '@/features/log/store';
@@ -30,21 +30,27 @@ export function AppTabs() {
           tabBarActiveTintColor: colors.accent,
           tabBarInactiveTintColor: colors.onSurfaceMuted,
           tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
-          tabBarLabelStyle: { fontFamily: fonts.medium, fontSize: 12 },
-          tabBarIconStyle: { display: 'none' },
-          tabBarLabelPosition: 'beside-icon',
+          tabBarLabelStyle: { fontFamily: fonts.medium, fontSize: 11 },
+          tabBarLabelPosition: 'below-icon',
         }}
       >
-        <Tab.Screen name="Today" component={TodayScreen} options={{ title: t('tabs.today') }} />
-        <Tab.Screen name="Train" component={TrainScreen} options={{ title: t('tabs.train') }} />
+        <Tab.Screen name="Today" component={TodayScreen} options={{ title: t('tabs.today'), tabBarIcon: tabIcon('today') }} />
+        <Tab.Screen name="Train" component={TrainScreen} options={{ title: t('tabs.train'), tabBarIcon: tabIcon('train') }} />
         <Tab.Screen name="Log" component={Empty} options={{ title: t('tabs.log'), tabBarButton: (props) => <LogButton {...props} /> }} />
-        <Tab.Screen name="Coach" component={CoachScreen} options={{ title: t('tabs.coach') }} />
-        <Tab.Screen name="Progress" component={ProgressScreen} options={{ title: t('tabs.progress') }} />
+        <Tab.Screen name="Coach" component={CoachScreen} options={{ title: t('tabs.coach'), tabBarIcon: tabIcon('coach') }} />
+        <Tab.Screen name="Progress" component={ProgressScreen} options={{ title: t('tabs.progress'), tabBarIcon: tabIcon('progress') }} />
       </Tab.Navigator>
       <LogSheet />
       <RecordsSheet />
     </>
   );
+}
+
+/** The tab's icon, accent when focused (the label below says the same, so colour isn't alone). */
+function tabIcon(name: IconName) {
+  return function TabIcon({ focused }: { focused: boolean }) {
+    return <Icon name={name} size={22} color={focused ? 'accent' : 'onSurfaceMuted'} strokeWidth={focused ? 2.2 : 1.8} />;
+  };
 }
 
 function LogButton({ style }: BottomTabBarButtonProps) {
@@ -58,11 +64,12 @@ function LogButton({ style }: BottomTabBarButtonProps) {
         accessibilityLabel={t('tabs.logA11y')}
         testID="tab-log"
         onPress={() => open(true)}
-        style={({ pressed }) => [styles.center, {
-          minHeight: minTouchTarget, minWidth: minTouchTarget + spacing.xl, paddingHorizontal: spacing.lg,
+        style={({ pressed }) => [styles.center, styles.row, {
+          minHeight: minTouchTarget, paddingLeft: spacing.md, paddingRight: spacing.lg, gap: spacing.xs,
           borderRadius: radii.pill, backgroundColor: colors.accent, transform: [{ scale: pressed ? 0.96 : 1 }],
         }]}
       >
+        <Icon name="plus" size={20} color="onAccent" strokeWidth={2.4} />
         <AppText variant="label" color="onAccent">{t('tabs.log')}</AppText>
       </Pressable>
     </View>
@@ -76,4 +83,5 @@ function Empty() {
 
 const styles = StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center' },
+  row: { flexDirection: 'row' },
 });

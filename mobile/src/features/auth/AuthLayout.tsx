@@ -1,5 +1,6 @@
 // The frame every sign-up and log-in screen shares: a left-aligned title and one line under it,
 // the form, then the actions at the bottom, kept above the keyboard and scrollable at 200% text.
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import React from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -17,9 +18,10 @@ export interface AuthLayoutProps {
 
 export function AuthLayout({ title, subtitle, message, children, actions }: AuthLayoutProps) {
   const { spacing } = useTheme();
+  const insets = useSafeAreaInsets(); // the keyboard view measures from the safe area, not the screen top
   return (
     <Screen>
-      <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={insets.top}>
         <ScrollView contentContainerStyle={[styles.grow, { paddingVertical: spacing.xl, gap: spacing.xl }]} keyboardShouldPersistTaps="handled">
           <View style={{ gap: spacing.sm }}>
             <AppText variant="title" accessibilityRole="header">

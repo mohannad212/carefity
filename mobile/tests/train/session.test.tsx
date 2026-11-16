@@ -116,8 +116,8 @@ it('the profile form builds the first plan, and Today takes its targets', async 
   })]);
   expect(mockServer.current.generated).toEqual(['onboarding']);
   // Back on Train with the plan, its targets and the next session.
-  expect(await screen.findByRole('header', { name: 'Full body, 3 days' })).toBeTruthy();
-  expect(screen.getByText('2,300 kcal · protein 150 g · carbs 260 g · fat 70 g')).toBeTruthy();
+  expect(await screen.findByText('Full body, 3 days')).toBeTruthy();
+  expect(screen.getByLabelText('2,300 kcal · protein 150 g · carbs 260 g · fat 70 g')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Start Full body A' })).toBeTruthy();
 
   await fireEvent.press(screen.getByText('Today'));

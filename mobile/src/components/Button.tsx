@@ -1,5 +1,5 @@
 // The one button. Primary is the accent fill (one per screen), secondary is an outline, ghost
-// is text only. Always at least 44 pt tall; presses scale to 0.98; a busy button keeps its
+// is text only. `tone="danger"` colours the label for an action that removes something. Always at least 44 pt tall; presses scale to 0.98; a busy button keeps its
 // width and tells screen readers it is busy.
 import React from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View, type PressableProps } from 'react-native';
@@ -7,6 +7,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View, type PressableProps } f
 import { useTheme } from '@/theme';
 
 import { AppText } from './AppText';
+import { Icon, type IconName } from './Icon';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost';
 
@@ -16,12 +17,16 @@ export interface ButtonProps extends Omit<PressableProps, 'children' | 'style'> 
   busy?: boolean;
   /** Stretch to the container's width. */
   block?: boolean;
+  /** For an action that deletes or removes: the label (not the fill) turns the danger colour. */
+  tone?: 'default' | 'danger';
+  /** An icon before the label. */
+  icon?: IconName;
 }
 
-export function Button({ label, variant = 'primary', busy = false, block = false, disabled, ...rest }: ButtonProps) {
+export function Button({ label, variant = 'primary', busy = false, block = false, tone = 'default', icon, disabled, ...rest }: ButtonProps) {
   const { colors, radii, spacing, minTouchTarget } = useTheme();
   const inactive = disabled || busy;
-  const fg = variant === 'primary' ? 'onAccent' : 'onSurface';
+  const fg = variant === 'primary' ? 'onAccent' : tone === 'danger' ? 'danger' : 'onSurface';
   return (
     <Pressable
       accessibilityRole="button"
@@ -46,6 +51,7 @@ export function Button({ label, variant = 'primary', busy = false, block = false
     >
       <View style={styles.row}>
         {busy ? <ActivityIndicator color={colors[fg]} style={{ marginRight: spacing.sm }} /> : null}
+        {icon && !busy ? <View style={{ marginRight: spacing.sm }}><Icon name={icon} size={18} color={fg} /></View> : null}
         <AppText variant="label" color={fg} style={styles.center}>
           {label}
         </AppText>

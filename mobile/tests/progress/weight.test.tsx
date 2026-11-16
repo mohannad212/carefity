@@ -108,7 +108,7 @@ describe('G2: adding a weight', () => {
     await fireEvent.changeText(screen.getByLabelText('Weight (lb)'), '176.4');
     await act(async () => fireEvent.press(screen.getByLabelText('Save')));
     expect(mockServer.saved[0]).toBeCloseTo(80.01, 1);
-    expect(await screen.findByText('Latest: 176.4 lb')).toBeTruthy(); // the chart refreshed
+    expect(await screen.findByLabelText('Latest: 176.4 lb')).toBeTruthy(); // the chart refreshed
 
     await act(async () => fireEvent.press(screen.getByLabelText('Add weight')));
     expect(screen.queryByText(/ideally in the morning/)).toBeNull();

@@ -6,6 +6,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { AppState, FlatList, KeyboardAvoidingView, Linking, Platform, StyleSheet, View } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useMe } from '@/api/endpoints';
 import { AppText, Button, Chips, Screen, Sheet, StateView, TextField } from '@/components';
@@ -29,6 +30,7 @@ type Item =
 export function CoachScreen({ navigation }: TabScreenProps<'Coach'>) {
   const { t } = useTranslation();
   const { spacing } = useTheme();
+  const insets = useSafeAreaInsets(); // the keyboard view measures from the safe area, not the screen top
   const queryClient = useQueryClient();
   const history = useCoachHistory();
   const pending = useCoachChat((s) => s.pending);
@@ -73,7 +75,10 @@ export function CoachScreen({ navigation }: TabScreenProps<'Coach'>) {
 
   return (
     <Screen>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      {/* The view measures itself from the safe area, not the screen top: the offset makes up the
+          difference, or the composer stays under the keyboard by the top inset. */}
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+                            keyboardVerticalOffset={insets.top}>
         <View style={[styles.header, { paddingTop: spacing.md, paddingBottom: spacing.sm, gap: spacing.sm }]}>
           <View style={styles.flex}>
             <AppText variant="title" accessibilityRole="header">{t('coach.title')}</AppText>
@@ -216,7 +221,7 @@ function Composer() {
       ) : null}
       <View style={[styles.header, { gap: spacing.sm, alignItems: 'flex-end' }]}>
         <View style={styles.flex}>
-          <TextField label={t('coach.inputLabel')} value={draft} onChangeText={setDraft} multiline maxLength={MAX_CHARS}
+          <TextField label={t('coach.inputLabel')} labelHidden value={draft} onChangeText={setDraft} multiline maxLength={MAX_CHARS}
                      placeholder={t('coach.placeholder')} />
         </View>
         <Button label={t('coach.send')} disabled={busy || draft.trim().length === 0}
