@@ -509,7 +509,29 @@
     "removeBody": "Take this exercise out of today's workout? Your plan stays the same.",
     "removeBodySets_one": "Take this exercise out of today's workout? The {{count}} set you logged for it is deleted. Your plan stays the same.",
     "removeBodySets_other": "Take this exercise out of today's workout? The {{count}} sets you logged for it are deleted. Your plan stays the same.",
-    "removeConfirm": "Remove from today"
+    "removeConfirm": "Remove from today",
+    "restLess": "−15 s",
+    "restOverHint": "Time for your next set",
+    "restAfterRound": "Rest after the superset",
+    "supersetLabel": "Superset {{n}}",
+    "supersetAdd": "Superset with…",
+    "supersetPick": "Pair it with which exercise? You'll do one set of each, back to back, then rest.",
+    "supersetLeave": "Remove from superset",
+    "setTypeTitle": "Set {{n}}",
+    "setTypeA11y": "{{name}}, set {{n}}: {{type}}. Change the set type",
+    "setType": {
+      "warmup": "Warm-up",
+      "normal": "Normal",
+      "drop": "Drop set",
+      "failure": "Failure"
+    },
+    "setTypeHint": {
+      "warmup": "Lighter; left out of your volume and records",
+      "normal": "A working set",
+      "drop": "Straight after a set, lighter, no rest",
+      "failure": "Taken until no more clean reps"
+    },
+    "restOverTitle": "Rest over"
   },
   "records": {
     "title_one": "New personal record",

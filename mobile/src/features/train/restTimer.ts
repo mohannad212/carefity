@@ -3,7 +3,7 @@
 //
 // The end is one local notification scheduled for that moment, with the default sound: the OS
 // delivers it whether the app is in front, in the background or killed. In front, the
-// notification handler shows it and plays its sound, and the app adds a haptic. The timer is
+// notification handler plays its sound but shows no banner: the screen shows the end, with a haptic. The timer is
 // an end time, not a countdown, so it stays right across backgrounding and restarts; the
 // screen only redraws the remaining seconds.
 import * as Haptics from 'expo-haptics';
@@ -59,6 +59,10 @@ export class RestTimer {
   async extend(seconds = EXTEND_SECONDS): Promise<RestState | null> {
     const left = this.remaining();
     if (left == null) return null;
+    if (left + seconds <= 0) { // "−15 s" past the end: the rest is over
+      await this.skip();
+      return null;
+    }
     return this.start(left + seconds);
   }
 
@@ -88,11 +92,15 @@ export class RestTimer {
 
 let prepared: Promise<boolean> | null = null;
 
-/** Ask for permission (once) and set up how a rest notification shows while the app is open. */
+/**
+ * Ask for permission (once) and set up how a rest notification shows while the app is open: it
+ * doesn't. In front, the workout screen shows the end itself (and buzzes), so the banner would
+ * only cover it; the sound still plays. In the background the OS shows it as usual.
+ */
 function prepare(): Promise<boolean> {
   prepared ??= (async () => {
     Notifications.setNotificationHandler({
-      handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: false, shouldPlaySound: true,
+      handleNotification: async () => ({ shouldShowBanner: false, shouldShowList: false, shouldPlaySound: true,
                                          shouldSetBadge: false }),
     });
     if (Platform.OS === 'android') {

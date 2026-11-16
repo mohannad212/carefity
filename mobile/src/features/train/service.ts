@@ -274,6 +274,42 @@ export function setExerciseRest(queryClient: QueryClient, plan: Plan | null | un
     list: list.map((e) => (e.key === key ? { ...e, rest_seconds: seconds } : e)) }));
 }
 
+/**
+ * Pair an exercise with another in a superset (joining the other's, if it has one). The
+ * members move next to each other, in the order they were in.
+ */
+export function supersetWith(queryClient: QueryClient, plan: Plan | null | undefined, key: string, otherKey: string) {
+  return editExercises(queryClient, plan, (list) => {
+    const me = list.find((e) => e.key === key);
+    const other = list.find((e) => e.key === otherKey);
+    if (!me || !other) return { list };
+    const group = other.superset ?? me.superset ?? Math.max(0, ...list.map((e) => e.superset ?? 0)) + 1;
+    const tagged = list.map((e) => (e.key === key || e.key === otherKey || (e.superset != null && e.superset === group)
+      ? { ...e, superset: group } : e));
+    const members = tagged.filter((e) => e.superset === group);
+    const at = tagged.findIndex((e) => e.superset === group);
+    const rest = tagged.filter((e) => e.superset !== group);
+    return { list: [...rest.slice(0, at), ...members, ...rest.slice(at)] };
+  });
+}
+
+/** Take an exercise out of its superset (a superset of one is no superset). */
+export function leaveSuperset(queryClient: QueryClient, plan: Plan | null | undefined, key: string) {
+  return editExercises(queryClient, plan, (list) => {
+    const group = list.find((e) => e.key === key)?.superset;
+    if (group == null) return { list };
+    const left = list.filter((e) => e.superset === group && e.key !== key);
+    return { list: list.map((e) => (e.key === key || (left.length < 2 && e.superset === group) ? { ...e, superset: null } : e)) };
+  });
+}
+
+/** Whether a set of this exercise ends a superset round, so the rest starts after it. */
+export function endsRound(list: readonly SessionExercise[], key: string): boolean {
+  const me = list.find((e) => e.key === key);
+  if (me?.superset == null) return true;
+  return list.filter((e) => e.superset === me.superset).at(-1)?.key === key;
+}
+
 /** Pro: swap an exercise in the plan for every session from today (`POST /plans/active/swap-exercise`). */
 export async function replaceInPlan(queryClient: QueryClient, planExerciseId: string, exerciseId: string,
                                     client: ApiClient = api): Promise<void> {
@@ -283,25 +319,31 @@ export async function replaceInPlan(queryClient: QueryClient, planExerciseId: st
   await queryClient.invalidateQueries({ queryKey: keys.activePlan });
 }
 
+export type SetType = NonNullable<WorkoutSetIn['set_type']>;
+
 export interface SetEntry {
   exercise_id: string;
   reps: number;
   load_kg: number | null;
   rir: number | null;
+  set_type?: SetType;
 }
 
 /** Log a set and start the rest that follows it (`restSeconds` from the plan). */
 export async function logSet(queryClient: QueryClient, entry: SetEntry, restSeconds: number | null): Promise<ActiveWorkout | null> {
   const set: WorkoutSetIn = { id: newId(clock()), exercise_id: entry.exercise_id, set_no: 1, reps: entry.reps,
-                              load_kg: entry.load_kg, rir: entry.rir, is_warmup: false,
+                              load_kg: entry.load_kg, rir: entry.rir, is_warmup: entry.set_type === 'warmup',
+                              set_type: entry.set_type ?? 'normal',
                               completed_at: localInstant(new Date(clock())) };
   const logged = await update(queryClient, (w) => ({ ...w, sets: [...w.sets, set] }));
   if (logged && restSeconds && restSeconds > 0) await startRest(queryClient, restSeconds);
   return logged;
 }
 
-export function editSet(queryClient: QueryClient, setId: string, change: Partial<Pick<WorkoutSetIn, 'reps' | 'load_kg' | 'rir'>>) {
-  return update(queryClient, (w) => ({ ...w, sets: w.sets.map((s) => (s.id === setId ? { ...s, ...change } : s)) }));
+export function editSet(queryClient: QueryClient, setId: string,
+                        change: Partial<Pick<WorkoutSetIn, 'reps' | 'load_kg' | 'rir' | 'set_type'>>) {
+  const full = change.set_type ? { ...change, is_warmup: change.set_type === 'warmup' } : change;
+  return update(queryClient, (w) => ({ ...w, sets: w.sets.map((s) => (s.id === setId ? { ...s, ...full } : s)) }));
 }
 
 export function removeSet(queryClient: QueryClient, setId: string) {
@@ -322,9 +364,10 @@ export async function startRest(queryClient: QueryClient, seconds: number): Prom
   await saveRest(queryClient);
 }
 
-export async function extendRest(queryClient: QueryClient): Promise<void> {
+/** "+15 s" or "−15 s" (`seconds` < 0); taking it past the end ends the rest. */
+export async function extendRest(queryClient: QueryClient, seconds?: number): Promise<void> {
   const { db } = await currentOffline();
-  await restTimer(await loadActive(db)).extend();
+  await restTimer(await loadActive(db)).extend(seconds);
   await saveRest(queryClient);
 }
 

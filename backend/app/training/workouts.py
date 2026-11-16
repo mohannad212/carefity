@@ -57,6 +57,7 @@ class SetIn:
     rir: int | None
     is_warmup: bool
     completed_at: datetime
+    set_type: str = "normal"
 
 
 @dataclass(frozen=True)
@@ -85,7 +86,7 @@ CURRENT = text(f"""
     SELECT {WORKOUT_COLUMNS} FROM training.workout WHERE user_id = :u AND id = :id FOR UPDATE
     """)
 SETS = text("""
-    SELECT id, exercise_id, set_no, reps, load_kg, rir, is_warmup, completed_at
+    SELECT id, exercise_id, set_no, reps, load_kg, rir, is_warmup, set_type, completed_at
       FROM training.workout_set WHERE user_id = :u AND workout_id = :id
      ORDER BY set_no, completed_at
     """)
@@ -108,9 +109,9 @@ UPDATE = text(f"""
 DELETE_SETS = text("DELETE FROM training.workout_set WHERE user_id = :u AND workout_id = :id")
 INSERT_SET = text("""
     INSERT INTO training.workout_set (user_id, id, workout_id, exercise_id, set_no, reps, load_kg,
-                                      rir, is_warmup, completed_at)
+                                      rir, is_warmup, set_type, completed_at)
     VALUES (:u, :id, :workout_id, :exercise_id, :set_no, :reps, :load_kg, :rir, :is_warmup,
-            :completed_at)
+            :set_type, :completed_at)
     """)
 DELETE_WORKOUT = text("""
     DELETE FROM training.workout WHERE user_id = :u AND id = :id RETURNING id
@@ -175,6 +176,7 @@ def workout_out(conn: Connection, user_id: uuid.UUID, row: Any) -> dict[str, Any
             "load_kg": float(s.load_kg) if s.load_kg is not None else None,
             "rir": s.rir,
             "is_warmup": s.is_warmup,
+            "set_type": s.set_type,
             "completed_at": s.completed_at,
         }
         for s in conn.execute(SETS, {"u": user_id, "id": row.id})
@@ -269,6 +271,7 @@ def put_workout(
                     "load_kg": s.load_kg,
                     "rir": s.rir,
                     "is_warmup": s.is_warmup,
+                    "set_type": s.set_type,
                     "completed_at": s.completed_at,
                 }
                 for s in body.sets
