@@ -18,8 +18,9 @@ exercises:
       - Stand with your feet about shoulder-width apart, toes turned out slightly.
       - Sit your hips back and down, keeping your chest up and your heels on the floor.
       - Go as low as you comfortably can, then stand back up by pushing through your feet.
+    media_key: fedb/Bodyweight_Squat
     source: carefity-dev
-    licence: proprietary (Carefity; development set, not coach-reviewed)
+    licence: proprietary (Carefity; development set, not coach-reviewed; demo frames from free-exercise-db, Unlicense)
   - slug: box_squat
     name: Box squat (sit to stand)
     pattern: squat
@@ -53,8 +54,9 @@ exercises:
       - Hold one dumbbell vertically against your chest with both hands.
       - Squat down between your knees, keeping your elbows inside your knees and your chest up.
       - Stand back up, keeping the weight close to your body.
+    media_key: fedb/Goblet_Squat
     source: carefity-dev
-    licence: proprietary (Carefity; development set, not coach-reviewed)
+    licence: proprietary (Carefity; development set, not coach-reviewed; demo frames from free-exercise-db, Unlicense)
   - slug: leg_press
     name: Leg press
     pattern: squat
@@ -69,8 +71,9 @@ exercises:
       - Sit in the machine with your back flat against the pad and feet hip-width on the platform.
       - Lower the platform until your knees are bent to about 90 degrees.
       - Press back up without locking your knees hard at the top.
+    media_key: fedb/Leg_Press
     source: carefity-dev
-    licence: proprietary (Carefity; development set, not coach-reviewed)
+    licence: proprietary (Carefity; development set, not coach-reviewed; demo frames from free-exercise-db, Unlicense)
   - slug: back_squat
     name: Barbell back squat
     pattern: squat
@@ -86,8 +89,9 @@ exercises:
       - Set the bar on your upper back in a rack and step back with feet shoulder-width apart.
       - Brace your trunk and squat down, keeping the bar over the middle of your feet.
       - Drive back up to standing, keeping your chest up.
+    media_key: fedb/Barbell_Full_Squat
     source: carefity-dev
-    licence: proprietary (Carefity; development set, not coach-reviewed)
+    licence: proprietary (Carefity; development set, not coach-reviewed; demo frames from free-exercise-db, Unlicense)
 
   # ---- hinge ----
   - slug: glute_bridge
@@ -104,8 +108,9 @@ exercises:
       - Lie on your back with your knees bent and feet flat on the floor.
       - Squeeze your glutes and lift your hips until your body is straight from knees to shoulders.
       - Pause for a moment, then lower slowly.
+    media_key: fedb/Butt_Lift_Bridge
     source: carefity-dev
-    licence: proprietary (Carefity; development set, not coach-reviewed)
+    licence: proprietary (Carefity; development set, not coach-reviewed; demo frames from free-exercise-db, Unlicense)
   - slug: single_leg_glute_bridge
     name: Single-leg glute bridge
     pattern: hinge
@@ -120,8 +125,9 @@ exercises:
       - Lie on your back with one knee bent and the other leg straight.
       - Push through the bent leg's heel to lift your hips, keeping them level.
       - Lower slowly; do all the reps on one side, then switch.
+    media_key: fedb/Single_Leg_Glute_Bridge
     source: carefity-dev
-    licence: proprietary (Carefity; development set, not coach-reviewed)
+    licence: proprietary (Carefity; development set, not coach-reviewed; demo frames from free-exercise-db, Unlicense)
   - slug: dumbbell_romanian_deadlift
     name: Dumbbell Romanian deadlift
     pattern: hinge
@@ -137,8 +143,9 @@ exercises:
       - Stand holding a dumbbell in each hand in front of your thighs, knees slightly bent.
       - Push your hips back and lower the weights along your legs, keeping your back flat.
       - Stop when you feel a stretch in your hamstrings, then drive your hips forward to stand.
+    media_key: fedb/Stiff-Legged_Dumbbell_Deadlift
     source: carefity-dev
-    licence: proprietary (Carefity; development set, not coach-reviewed)
+    licence: proprietary (Carefity; development set, not coach-reviewed; demo frames from free-exercise-db, Unlicense)
   - slug: kettlebell_deadlift
     name: Kettlebell deadlift
     pattern: hinge
@@ -169,8 +176,9 @@ exercises:
       - Set the pad just below your hips and hook your heels under the rollers.
       - Lower your upper body by bending at the hips, keeping your back flat.
       - Raise back up until your body is in a straight line.
+    media_key: fedb/Hyperextensions_Back_Extensions
     source: carefity-dev
-    licence: proprietary (Carefity; development set, not coach-reviewed)
+    licence: proprietary (Carefity; development set, not coach-reviewed; demo frames from free-exercise-db, Unlicense)
   - slug: romanian_deadlift
     name: Barbell Romanian deadlift
     pattern: hinge
@@ -186,8 +194,9 @@ exercises:
       - Hold the bar at hip height with an overhand grip, knees slightly bent.
       - Push your hips back and slide the bar down your thighs with a flat back.
       - Stop below the knees or when your hamstrings are stretched, then stand back up.
+    media_key: fedb/Romanian_Deadlift
     source: carefity-dev
-    licence: proprietary (Carefity; development set, not coach-reviewed)
+    licence: proprietary (Carefity; development set, not coach-reviewed; demo frames from free-exercise-db, Unlicense)
 
   # ---- lunge ----
   - slug: reverse_lunge
@@ -204,8 +213,9 @@ exercises:
       - Stand tall, then step one foot back and lower until both knees are bent.
       - Keep most of your weight on the front foot.
       - Push through the front foot to return to standing; alternate legs.
+    media_key: fedb/Dumbbell_Rear_Lunge
     source: carefity-dev
-    licence: proprietary (Carefity; development set, not coach-reviewed)
+    licence: proprietary (Carefity; development set, not coach-reviewed; demo frames from free-exercise-db, Unlicense)
   - slug: step_up
     name: Step-up
     pattern: lunge
@@ -220,8 +230,9 @@ exercises:
       - Stand facing a sturdy bench or step and place one foot fully on it.
       - Push through that foot to step up until you stand on the bench.
       - Step down with control; do all the reps on one leg, then switch.
+    media_key: fedb/Dumbbell_Step_Ups
     source: carefity-dev
-    licence: proprietary (Carefity; development set, not coach-reviewed)
+    licence: proprietary (Carefity; development set, not coach-reviewed; demo frames from free-exercise-db, Unlicense)
   - slug: dumbbell_split_squat
     name: Dumbbell split squat
     pattern: lunge
@@ -255,8 +266,9 @@ exercises:
       - Rest the top of your back foot on a bench behind you, dumbbells in hand.
       - Lower until your front thigh is about parallel to the floor.
       - Drive up through the front foot; finish one side, then switch.
+    media_key: fedb/Split_Squat_with_Dumbbells
     source: carefity-dev
-    licence: proprietary (Carefity; development set, not coach-reviewed)
+    licence: proprietary (Carefity; development set, not coach-reviewed; demo frames from free-exercise-db, Unlicense)
 
   # ---- calf ----
   - slug: standing_calf_raise
@@ -271,5 +283,6 @@ exercises:
       - Stand with the balls of your feet on a step, holding something for balance.
       - Rise as high as you can onto your toes.
       - Lower your heels slowly below the step, then repeat.
+    media_key: fedb/Standing_Calf_Raises
     source: carefity-dev
-    licence: proprietary (Carefity; development set, not coach-reviewed)
+    licence: proprietary (Carefity; development set, not coach-reviewed; demo frames from free-exercise-db, Unlicense)

@@ -16,7 +16,7 @@ import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native
 import { onlineManager, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
-import { type WorkoutSetIn, useActivePlan, useExerciseHistory, useExerciseProgress } from '@/api/endpoints';
+import { type WorkoutSetIn, useActivePlan, useExerciseHistory, useExerciseLibrary, useExerciseProgress } from '@/api/endpoints';
 import { AppText, Button, Chips, Icon, IconButton, Screen, Sheet, SkeletonList } from '@/components';
 import { localDate } from '@/format/dates';
 import { formatDecimal, formatInt } from '@/format/numbers';
@@ -24,6 +24,7 @@ import type { AppScreenProps } from '@/navigation/types';
 import type { ActiveWorkout, SessionExercise } from '@/offline/workouts';
 import { type SemanticColors, useTheme } from '@/theme';
 
+import { ExerciseDemo, ExerciseThumb } from './ExerciseDemo';
 import { useActiveWorkout } from './hooks';
 import {
   REST_CHOICES, type SetType, addSetRow, discardWorkout, editSet, endsRound, extendRest, finishWorkout, leaveSuperset,
@@ -77,12 +78,17 @@ export function WorkoutScreen({ navigation }: AppScreenProps<'Workout'>) {
   const online = useOnline();
   const [confirm, setConfirm] = useState<'finish' | 'discard' | null>(null);
   const [menu, setMenu] = useState<string | null>(null);
+  const [howTo, setHowTo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const library = useExerciseLibrary();
+  const libraryById = useMemo(() => new Map((library.data ?? []).map((e) => [e.id, e])), [library.data]);
 
   const workout = active.data ?? null;
   const title = plan.data?.sessions.find((s) => s.id === workout?.plan_session_id)?.title ?? t('workout.free');
   const exercises = useMemo(() => workoutExercises(workout, plan.data), [workout, plan.data]);
   const menuExercise = exercises.find((e) => e.key === menu) ?? null;
+  const howToExercise = exercises.find((e) => e.key === howTo) ?? null;
+  const howToInfo = howToExercise ? libraryById.get(howToExercise.exercise_id) ?? null : null;
   // Supersets are numbered in the order they appear: "Superset 1", "Superset 2".
   const supersetNo = useMemo(() => {
     const order = [...new Set(exercises.map((e) => e.superset).filter((g): g is number => g != null))];
@@ -124,7 +130,9 @@ export function WorkoutScreen({ navigation }: AppScreenProps<'Workout'>) {
           const no = e.superset != null ? supersetNo.get(e.superset) ?? null : null;
           return (
             <ExerciseCard key={e.key} exercise={e} workout={workout} supersetNo={no}
-                          endsRound={endsRound(exercises, e.key)} onMenu={() => setMenu(e.key)} />
+                          mediaKey={libraryById.get(e.exercise_id)?.media_key ?? null}
+                          endsRound={endsRound(exercises, e.key)} onMenu={() => setMenu(e.key)}
+                          onHowTo={() => setHowTo(e.key)} />
           );
         })}
         <Button block variant="secondary" icon="plus" label={t('workout.addExercise')}
@@ -132,6 +140,19 @@ export function WorkoutScreen({ navigation }: AppScreenProps<'Workout'>) {
         <Button block variant="ghost" tone="danger" label={t('workout.discard')} onPress={() => setConfirm('discard')} />
       </ScrollView>
 
+      <Sheet visible={howToExercise != null} title={howToExercise?.name ?? ''} onClose={() => setHowTo(null)}>
+        <View style={{ gap: spacing.md }}>
+          <ExerciseDemo mediaKey={howToInfo?.media_key} name={howToExercise?.name ?? ''} />
+          {howToInfo
+            ? howToInfo.instructions.map((step, i) => (
+              <View key={step} style={[styles.row, { gap: spacing.sm, alignItems: 'flex-start' }]}>
+                <AppText variant="label" color="accent">{`${i + 1}.`}</AppText>
+                <AppText variant="body" style={styles.flex}>{step}</AppText>
+              </View>
+            ))
+            : <AppText variant="body" color="onSurfaceMuted">{t('workout.howToOffline')}</AppText>}
+        </View>
+      </Sheet>
       <Sheet visible={menuExercise != null} title={menuExercise?.name ?? ''} onClose={() => setMenu(null)}>
         {menuExercise ? (
           <ExerciseMenu exercise={menuExercise} others={exercises.filter((e) => e.key !== menuExercise.key)}
@@ -265,11 +286,12 @@ function RestPanel({ workout }: { workout: ActiveWorkout }) {
 
 const COLS = { set: 44, prev: 1.2, kg: 1, reps: 1, check: 44 } as const;
 
-function ExerciseCard({ exercise, workout, supersetNo, endsRound: last, onMenu }: {
-  exercise: SessionExercise; workout: ActiveWorkout; supersetNo: number | null; endsRound: boolean; onMenu: () => void;
+function ExerciseCard({ exercise, workout, supersetNo, mediaKey, endsRound: last, onMenu, onHowTo }: {
+  exercise: SessionExercise; workout: ActiveWorkout; supersetNo: number | null; mediaKey: string | null; endsRound: boolean;
+  onMenu: () => void; onHowTo: () => void;
 }) {
   const { t } = useTranslation();
-  const { colors, radii, spacing } = useTheme();
+  const { colors, radii, spacing, minTouchTarget } = useTheme();
   const queryClient = useQueryClient();
   const plan = useActivePlan();
   const progress = useExerciseProgress();
@@ -332,10 +354,15 @@ function ExerciseCard({ exercise, workout, supersetNo, endsRound: last, onMenu }
           <AppText variant="caption" color={ssColor}>{t('workout.supersetLabel', { n: (supersetNo ?? 0) + 1 })}</AppText>
         ) : null}
         <View style={[styles.row, { gap: spacing.sm }]}>
-          <View style={styles.flex}>
-            <AppText variant="headline" color="accent" accessibilityRole="header">{exercise.name}</AppText>
-            <AppText variant="caption" color="onSurfaceMuted">{`${reps} · ${rest}`}</AppText>
-          </View>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('workout.howTo', { name: exercise.name })} onPress={onHowTo}
+                     style={({ pressed }) => [styles.row, styles.flex, { gap: spacing.md, minHeight: minTouchTarget,
+                                                         opacity: pressed ? 0.6 : 1 }]}>
+            <ExerciseThumb mediaKey={mediaKey} size={48} />
+            <View style={styles.flex}>
+              <AppText variant="headline" color="accent" accessibilityRole="header">{exercise.name}</AppText>
+              <AppText variant="caption" color="onSurfaceMuted">{`${reps} · ${rest}`}</AppText>
+            </View>
+          </Pressable>
           <IconButton icon="more" label={t('workout.menu', { name: exercise.name })} onPress={onMenu} />
         </View>
         {exercise.notes.map((n) => <AppText key={n} variant="caption" color="onSurfaceMuted">{n}</AppText>)}

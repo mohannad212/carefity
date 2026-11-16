@@ -32,7 +32,8 @@ const libraryExercise = (id: string, name: string, pattern: string, muscle: stri
   progression_next: null, regression_prev: null, instructions: [], media_key: null, licence: 'own',
 });
 export const LIBRARY = [
-  libraryExercise(SQUAT, 'Goblet squat', 'squat', 'quads', ['dumbbell']),
+  { ...libraryExercise(SQUAT, 'Goblet squat', 'squat', 'quads', ['dumbbell']), media_key: 'fedb/Goblet_Squat',
+    instructions: ['Hold a dumbbell at your chest.', 'Sit down between your heels.', 'Stand back up.'] },
   libraryExercise(PUSH_UP, 'Push-up', 'horizontal_push', 'chest', []),
   libraryExercise(LUNGE, 'Reverse lunge', 'squat', 'quads', ['dumbbell']),
   libraryExercise(ROW, 'Seated cable row', 'horizontal_pull', 'upper_back', ['cable']),

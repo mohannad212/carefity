@@ -140,3 +140,15 @@ def test_the_schemas_describe_the_files() -> None:
     schema = json.loads((CONTENT / "templates" / "schema.json").read_text())
     assert "reviewed_by" in schema["properties"]
     assert set(schema["required"]) >= {"slug", "version", "days", "weekly_volume_targets"}
+
+
+def test_every_demo_media_key_has_both_frames() -> None:
+    """`fedb/<id>` keys name frames fetched by scripts/fetch_exercise_media.py and committed."""
+    media = CONTENT / "media" / "exercises"
+    keys = {e.media_key for e in load_content(CONTENT).exercises.values() if e.media_key}
+    assert keys, "no exercise has a demo"
+    for key in keys:
+        assert key.startswith("fedb/"), key
+        for frame in ("0.jpg", "1.jpg"):
+            path = media / key.removeprefix("fedb/") / frame
+            assert path.is_file(), f"{key} is missing {frame}"
