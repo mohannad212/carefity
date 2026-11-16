@@ -24,6 +24,10 @@ The training routes (prd/02 §5.10).
   /v1/workouts/{id}`** (writes a sync tombstone).
 - **`GET /v1/exercises/{id}/history?limit=10`** (Q15): the last working sets, newest first.
   **`GET /v1/exercise-progress`** (Q16): every `exercise_progress` row.
+- **`GET /v1/exercise-media/fedb/{id}/{0|1}.jpg`**: an exercise's two demo frames (start and end
+  position) from `content/media/exercises/`, named by its `media_key`. Public, like the
+  catalogue text: the frames are public-domain (free-exercise-db, Unlicense) and an `<Image>`
+  sends no header. The app crossfades the two as a simple loop.
 """
 
 from __future__ import annotations
@@ -32,8 +36,10 @@ import base64
 import binascii
 import hashlib
 import json
+import re
 import uuid
 from datetime import date, datetime
+from pathlib import Path
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query, Request, Response
@@ -115,6 +121,20 @@ def exercises(
         return Response(status_code=304, headers={"ETag": etag})
     response.headers["ETag"] = etag
     return ExercisesOut(exercises=rows)
+
+
+MEDIA_DIR = Path(__file__).resolve().parents[3] / "content" / "media" / "exercises"
+_MEDIA_ID = re.compile(r"^[A-Za-z0-9_-]{1,80}$")
+
+
+@router.get("/exercise-media/fedb/{media_id}/{frame}.jpg", include_in_schema=False)
+def exercise_media(media_id: str, frame: Literal["0", "1"]) -> Response:
+    """One demo frame. The id is checked against a strict pattern, so it can't leave MEDIA_DIR."""
+    path = MEDIA_DIR / media_id / f"{frame}.jpg"
+    if not _MEDIA_ID.match(media_id) or not path.is_file():
+        raise ApiError("NOT_FOUND")
+    return Response(path.read_bytes(), media_type="image/jpeg",
+                    headers={"Cache-Control": "public, max-age=604800"})
 
 
 # ---- plans ----

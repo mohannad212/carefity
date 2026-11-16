@@ -16,8 +16,9 @@ exercises:
       - Put your hands on a bench or sturdy table, a little wider than your shoulders.
       - Walk your feet back until your body is in a straight line.
       - Lower your chest to the edge, then push back up.
+    media_key: fedb/Incline_Push-Up
     source: carefity-dev
-    licence: proprietary (Carefity; development set, not coach-reviewed)
+    licence: proprietary (Carefity; development set, not coach-reviewed; demo frames from free-exercise-db, Unlicense)
   - slug: push_up
     name: Push-up
     pattern: horizontal_push
@@ -32,8 +33,9 @@ exercises:
       - Start in a high plank with your hands slightly wider than your shoulders.
       - Lower your chest towards the floor, keeping your body in a straight line.
       - Push back up until your arms are straight. Drop to your knees if you need to.
+    media_key: fedb/Pushups
     source: carefity-dev
-    licence: proprietary (Carefity; development set, not coach-reviewed)
+    licence: proprietary (Carefity; development set, not coach-reviewed; demo frames from free-exercise-db, Unlicense)
   - slug: dumbbell_floor_press
     name: Dumbbell floor press
     pattern: horizontal_push
@@ -48,8 +50,9 @@ exercises:
       - Lie on your back with your knees bent, a dumbbell in each hand above your chest.
       - Lower the weights until your upper arms touch the floor.
       - Press back up until your arms are straight.
+    media_key: fedb/Dumbbell_Floor_Press
     source: carefity-dev
-    licence: proprietary (Carefity; development set, not coach-reviewed)
+    licence: proprietary (Carefity; development set, not coach-reviewed; demo frames from free-exercise-db, Unlicense)
   - slug: dumbbell_bench_press
     name: Dumbbell bench press
     pattern: horizontal_push
@@ -65,8 +68,9 @@ exercises:
       - Lie on a bench with a dumbbell in each hand at chest level.
       - Press the weights up until your arms are straight.
       - Lower them slowly back to your chest.
+    media_key: fedb/Dumbbell_Bench_Press
     source: carefity-dev
-    licence: proprietary (Carefity; development set, not coach-reviewed)
+    licence: proprietary (Carefity; development set, not coach-reviewed; demo frames from free-exercise-db, Unlicense)
   - slug: machine_chest_press
     name: Machine chest press
     pattern: horizontal_push
@@ -81,8 +85,9 @@ exercises:
       - Set the seat so the handles are level with your mid-chest.
       - Press the handles forward until your arms are straight.
       - Return slowly until you feel a stretch across your chest.
+    media_key: fedb/Machine_Bench_Press
     source: carefity-dev
-    licence: proprietary (Carefity; development set, not coach-reviewed)
+    licence: proprietary (Carefity; development set, not coach-reviewed; demo frames from free-exercise-db, Unlicense)
   - slug: barbell_bench_press
     name: Barbell bench press
     pattern: horizontal_push
@@ -98,8 +103,9 @@ exercises:
       - Lie on the bench with your eyes under the bar and grip it a little wider than your shoulders.
       - Lower the bar to your lower chest with control.
       - Press it back up over your shoulders.
+    media_key: fedb/Barbell_Bench_Press_-_Medium_Grip
     source: carefity-dev
-    licence: proprietary (Carefity; development set, not coach-reviewed)
+    licence: proprietary (Carefity; development set, not coach-reviewed; demo frames from free-exercise-db, Unlicense)
 
   # ---- horizontal_pull ----
   - slug: doorway_row
@@ -147,8 +153,9 @@ exercises:
       - Put one hand and knee on a bench, a dumbbell in the other hand.
       - Pull the dumbbell to your hip, keeping your back flat.
       - Lower it slowly; finish one side, then switch.
+    media_key: fedb/One-Arm_Dumbbell_Row
     source: carefity-dev
-    licence: proprietary (Carefity; development set, not coach-reviewed)
+    licence: proprietary (Carefity; development set, not coach-reviewed; demo frames from free-exercise-db, Unlicense)
   - slug: bent_over_dumbbell_row
     name: Bent-over dumbbell row
     pattern: horizontal_pull
@@ -163,8 +170,9 @@ exercises:
       - Hold a dumbbell in each hand and hinge forward with a flat back.
       - Pull both dumbbells towards your hips.
       - Lower them slowly until your arms are straight.
+    media_key: fedb/Bent_Over_Two-Dumbbell_Row
     source: carefity-dev
-    licence: proprietary (Carefity; development set, not coach-reviewed)
+    licence: proprietary (Carefity; development set, not coach-reviewed; demo frames from free-exercise-db, Unlicense)
   - slug: seated_cable_row
     name: Seated cable row
     pattern: horizontal_pull
@@ -179,8 +187,9 @@ exercises:
       - Sit tall with your feet on the platform, holding the handle with straight arms.
       - Pull the handle to your stomach, squeezing your shoulder blades together.
       - Let it return slowly without rounding your back.
+    media_key: fedb/Seated_Cable_Rows
     source: carefity-dev
-    licence: proprietary (Carefity; development set, not coach-reviewed)
+    licence: proprietary (Carefity; development set, not coach-reviewed; demo frames from free-exercise-db, Unlicense)
 
   # ---- vertical_push ----
   - slug: pike_push_up
@@ -228,8 +237,9 @@ exercises:
       - Sit or stand with a dumbbell in each hand at shoulder height, palms forward.
       - Press the weights overhead until your arms are straight.
       - Lower them slowly to your shoulders.
+    media_key: fedb/Dumbbell_Shoulder_Press
     source: carefity-dev
-    licence: proprietary (Carefity; development set, not coach-reviewed)
+    licence: proprietary (Carefity; development set, not coach-reviewed; demo frames from free-exercise-db, Unlicense)
   - slug: machine_shoulder_press
     name: Machine shoulder press
     pattern: vertical_push
@@ -244,8 +254,9 @@ exercises:
       - Set the seat so the handles start at shoulder height.
       - Press the handles up until your arms are straight.
       - Lower them slowly back to the start.
+    media_key: fedb/Machine_Shoulder_Military_Press
     source: carefity-dev
-    licence: proprietary (Carefity; development set, not coach-reviewed)
+    licence: proprietary (Carefity; development set, not coach-reviewed; demo frames from free-exercise-db, Unlicense)
 
   # ---- vertical_pull ----
   - slug: prone_pulldown
@@ -294,8 +305,9 @@ exercises:
       - Sit with your thighs under the pads and hold the bar a little wider than your shoulders.
       - Pull the bar to your upper chest, leading with your elbows.
       - Let it rise slowly until your arms are straight.
+    media_key: fedb/Wide-Grip_Lat_Pulldown
     source: carefity-dev
-    licence: proprietary (Carefity; development set, not coach-reviewed)
+    licence: proprietary (Carefity; development set, not coach-reviewed; demo frames from free-exercise-db, Unlicense)
   - slug: assisted_pull_up
     name: Assisted pull-up (machine)
     pattern: vertical_pull
@@ -311,8 +323,9 @@ exercises:
       - Kneel on the pad and hold the handles above you.
       - Pull yourself up until your chin is over the handles.
       - Lower slowly until your arms are straight.
+    media_key: fedb/Band_Assisted_Pull-Up
     source: carefity-dev
-    licence: proprietary (Carefity; development set, not coach-reviewed)
+    licence: proprietary (Carefity; development set, not coach-reviewed; demo frames from free-exercise-db, Unlicense)
   - slug: pull_up
     name: Pull-up
     pattern: vertical_pull
@@ -328,8 +341,9 @@ exercises:
       - Hang from the bar with your hands a little wider than your shoulders.
       - Pull yourself up until your chin is over the bar.
       - Lower yourself slowly until your arms are straight.
+    media_key: fedb/Pullups
     source: carefity-dev
-    licence: proprietary (Carefity; development set, not coach-reviewed)
+    licence: proprietary (Carefity; development set, not coach-reviewed; demo frames from free-exercise-db, Unlicense)
 
   # ---- isolation ----
   - slug: dumbbell_curl
@@ -346,8 +360,9 @@ exercises:
       - Stand with a dumbbell in each hand, palms facing forward.
       - Curl the weights up, keeping your elbows by your sides.
       - Lower them slowly until your arms are straight.
+    media_key: fedb/Dumbbell_Bicep_Curl
     source: carefity-dev
-    licence: proprietary (Carefity; development set, not coach-reviewed)
+    licence: proprietary (Carefity; development set, not coach-reviewed; demo frames from free-exercise-db, Unlicense)
   - slug: cable_triceps_pushdown
     name: Cable triceps pushdown
     pattern: isolation:triceps
@@ -361,8 +376,9 @@ exercises:
       - Face a high cable and hold the bar or rope with your elbows by your sides.
       - Push down until your arms are straight.
       - Let it rise slowly until your forearms are just above parallel.
+    media_key: fedb/Triceps_Pushdown
     source: carefity-dev
-    licence: proprietary (Carefity; development set, not coach-reviewed)
+    licence: proprietary (Carefity; development set, not coach-reviewed; demo frames from free-exercise-db, Unlicense)
   - slug: dumbbell_lateral_raise
     name: Dumbbell lateral raise
     pattern: isolation:lateral_delts
@@ -376,5 +392,6 @@ exercises:
       - Stand with a light dumbbell in each hand at your sides.
       - Raise your arms out to the side until they're level with your shoulders.
       - Lower them slowly.
+    media_key: fedb/Side_Lateral_Raise
     source: carefity-dev
-    licence: proprietary (Carefity; development set, not coach-reviewed)
+    licence: proprietary (Carefity; development set, not coach-reviewed; demo frames from free-exercise-db, Unlicense)

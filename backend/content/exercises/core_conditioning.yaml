@@ -14,8 +14,9 @@ exercises:
       - Lie on your back with your arms pointing up and your knees bent at 90 degrees.
       - Press your lower back into the floor and slowly lower one arm and the opposite leg.
       - Return and switch sides, keeping your lower back down the whole time.
+    media_key: fedb/Dead_Bug
     source: carefity-dev
-    licence: proprietary (Carefity; development set, not coach-reviewed)
+    licence: proprietary (Carefity; development set, not coach-reviewed; demo frames from free-exercise-db, Unlicense)
   - slug: plank
     name: Plank
     pattern: core_anti_extension
@@ -30,8 +31,9 @@ exercises:
       - Rest on your forearms and toes with your elbows under your shoulders.
       - Keep your body in a straight line from head to heels, squeezing your glutes.
       - Hold for the time given (count each 5 seconds as a rep), breathing steadily.
+    media_key: fedb/Plank
     source: carefity-dev
-    licence: proprietary (Carefity; development set, not coach-reviewed)
+    licence: proprietary (Carefity; development set, not coach-reviewed; demo frames from free-exercise-db, Unlicense)
   - slug: bird_dog
     name: Bird dog
     pattern: core_anti_extension
@@ -62,8 +64,9 @@ exercises:
       - Lie on your side and prop yourself up on one forearm, elbow under your shoulder.
       - Lift your hips so your body is straight; bend your knees to make it easier.
       - Hold for the time given (count each 5 seconds as a rep), then switch sides.
+    media_key: fedb/Side_Bridge
     source: carefity-dev
-    licence: proprietary (Carefity; development set, not coach-reviewed)
+    licence: proprietary (Carefity; development set, not coach-reviewed; demo frames from free-exercise-db, Unlicense)
   - slug: band_pallof_press
     name: Band Pallof press
     pattern: core_rotation
@@ -78,8 +81,9 @@ exercises:
       - Anchor a band at chest height and stand side-on to it, holding the end at your chest.
       - Press your hands straight out without letting the band turn you.
       - Bring them back to your chest; finish one side, then switch.
+    media_key: fedb/Pallof_Press
     source: carefity-dev
-    licence: proprietary (Carefity; development set, not coach-reviewed)
+    licence: proprietary (Carefity; development set, not coach-reviewed; demo frames from free-exercise-db, Unlicense)
   - slug: cable_pallof_press
     name: Cable Pallof press
     pattern: core_rotation
@@ -94,8 +98,9 @@ exercises:
       - Set a cable at chest height and stand side-on to it, holding the handle at your chest.
       - Press your hands straight out without letting the cable turn you.
       - Bring them back to your chest; finish one side, then switch.
+    media_key: fedb/Pallof_Press
     source: carefity-dev
-    licence: proprietary (Carefity; development set, not coach-reviewed)
+    licence: proprietary (Carefity; development set, not coach-reviewed; demo frames from free-exercise-db, Unlicense)
 
   # ---- carry ----
   - slug: farmers_carry
@@ -112,8 +117,9 @@ exercises:
       - Pick up a heavy dumbbell in each hand and stand tall.
       - Walk with short, steady steps, keeping your shoulders down and back.
       - Walk for the distance or time given (count each 10 metres as a rep), then set them down.
+    media_key: fedb/Farmers_Walk
     source: carefity-dev
-    licence: proprietary (Carefity; development set, not coach-reviewed)
+    licence: proprietary (Carefity; development set, not coach-reviewed; demo frames from free-exercise-db, Unlicense)
 
   # ---- conditioning ----
   - slug: brisk_walk
@@ -128,8 +134,9 @@ exercises:
       - Walk at a pace where you can talk but not sing.
       - Swing your arms and keep your posture tall.
       - Count each minute as a rep.
+    media_key: fedb/Walking_Treadmill
     source: carefity-dev
-    licence: proprietary (Carefity; development set, not coach-reviewed)
+    licence: proprietary (Carefity; development set, not coach-reviewed; demo frames from free-exercise-db, Unlicense)
   - slug: stationary_bike
     name: Stationary bike
     pattern: conditioning
@@ -143,8 +150,9 @@ exercises:
       - Set the seat so your knee is slightly bent at the bottom of each pedal stroke.
       - Ride at a steady effort where you can still talk.
       - Count each minute as a rep.
+    media_key: fedb/Bicycling_Stationary
     source: carefity-dev
-    licence: proprietary (Carefity; development set, not coach-reviewed)
+    licence: proprietary (Carefity; development set, not coach-reviewed; demo frames from free-exercise-db, Unlicense)
   - slug: rowing_machine
     name: Rowing machine
     pattern: conditioning
@@ -159,5 +167,6 @@ exercises:
       - Push with your legs first, then lean back slightly and pull the handle to your ribs.
       - "Return in the reverse order: arms, body, then legs."
       - Row at a steady effort; count each minute as a rep.
+    media_key: fedb/Rowing_Stationary
     source: carefity-dev
-    licence: proprietary (Carefity; development set, not coach-reviewed)
+    licence: proprietary (Carefity; development set, not coach-reviewed; demo frames from free-exercise-db, Unlicense)

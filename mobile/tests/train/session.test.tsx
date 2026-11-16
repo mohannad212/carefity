@@ -396,6 +396,18 @@ it('a superset rests only after the round, and the rest can be shortened', async
   expect(screen.queryByText('Superset 1')).toBeNull(); // a superset of one is no superset
 });
 
+it('tapping an exercise opens its looping demo and steps', async () => {
+  mockServer.current.withPlan();
+  await launch();
+  await openTrain();
+  await press('Start Full body A');
+  await settle();
+  await press('How to do Goblet squat');
+  await settle();
+  expect(screen.getByTestId('exercise-demo')).toBeTruthy();
+  expect(screen.getByText('Sit down between your heels.')).toBeTruthy();
+});
+
 // Heights the style check sees; widths set by layout (tabs, chips) it can't.
 const small = () => touchTargets(screen).filter((t) => t.label !== undefined && !String(t.label).includes(', tab, ')
                                                        && (t.height < 44 || (t.width > 0 && t.width < 44)));

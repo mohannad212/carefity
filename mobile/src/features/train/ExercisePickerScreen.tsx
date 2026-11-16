@@ -13,6 +13,7 @@ import { AppText, Icon, Screen, StateView, TextField } from '@/components';
 import type { AppScreenProps } from '@/navigation/types';
 import { useTheme } from '@/theme';
 
+import { ExerciseThumb } from './ExerciseDemo';
 import { addExercise, replaceExercise, replaceInPlan } from './service';
 
 const ALL = 'all';
@@ -74,9 +75,11 @@ export function ExercisePickerScreen({ navigation, route }: AppScreenProps<'Exer
                                              borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.border,
                                              opacity: pressed || busy === item.id ? 0.6 : 1 }]}
     >
-      <View style={[styles.badge, { borderRadius: radii.md, backgroundColor: colors.surfaceRaised }]}>
-        <AppText variant="label" color="accent">{item.name.charAt(0)}</AppText>
-      </View>
+      <ExerciseThumb mediaKey={item.media_key} size={44} fallback={
+        <View style={[styles.badge, { borderRadius: radii.md, backgroundColor: colors.surfaceRaised }]}>
+          <AppText variant="label" color="accent">{item.name.charAt(0)}</AppText>
+        </View>
+      } />
       <View style={styles.flex}>
         <AppText variant="body">{item.name}</AppText>
         <AppText variant="caption" color="onSurfaceMuted" numberOfLines={1}>
