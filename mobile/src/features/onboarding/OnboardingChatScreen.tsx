@@ -5,6 +5,7 @@
 import React, { useEffect } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText, Button, Screen, TextField } from '@/components';
 import type { OnboardingScreenProps } from '@/navigation/types';
@@ -16,6 +17,7 @@ import { type Draft, onboardingApi } from './service';
 export function OnboardingChatScreen({ navigation }: OnboardingScreenProps<'OnboardingChat'>) {
   const { t } = useTranslation();
   const { spacing } = useTheme();
+  const insets = useSafeAreaInsets(); // the keyboard view measures from the safe area, not the screen top
   const lines = useOnboarding((s) => s.lines);
   const pending = useOnboarding((s) => s.pending);
   const missing = useOnboarding((s) => s.missing);
@@ -34,7 +36,7 @@ export function OnboardingChatScreen({ navigation }: OnboardingScreenProps<'Onbo
 
   return (
     <Screen>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={insets.top}>
         <View style={[styles.row, { paddingTop: spacing.md, gap: spacing.sm }]}>
           <View style={styles.flex}>
             <AppText variant="title" accessibilityRole="header">{t('onboarding.title')}</AppText>

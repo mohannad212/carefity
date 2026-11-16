@@ -3,7 +3,7 @@
 // Android back, slides up over 200 ms (or appears at once under Reduce motion), and keeps the
 // screen reader inside it while open.
 import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Easing, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -45,7 +45,8 @@ export function Sheet({ visible, title, onClose, children }: SheetProps) {
 
   return (
     <Modal visible={visible} transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
-      <View style={styles.fill}>
+      {/* A field in the sheet (Add weight, feedback) rides up with the keyboard instead of under it. */}
+      <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         {/* Tapping outside closes; screen readers use the Close button instead. */}
         <Pressable
           testID="sheet-scrim"
@@ -75,7 +76,7 @@ export function Sheet({ visible, title, onClose, children }: SheetProps) {
           </View>
           {children}
         </Animated.View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
