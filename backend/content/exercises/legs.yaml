@@ -661,8 +661,10 @@ exercises:
   - Stand with the kettlebell on the floor between your feet.
   - Hinge at the hips, grip the handle, and brace with a flat back.
   - Stand up by driving your hips forward, then lower the bell the same way.
+  media_key: wger/1003
   source: carefity-dev
-  licence: proprietary (Carefity; development set, not coach-reviewed)
+  licence: proprietary (Carefity; development set, not coach-reviewed; demo drawing from wger.de, CC BY-SA
+    4.0, split into two frames)
 - slug: single_leg_romanian_deadlift
   name: Single-leg Romanian deadlift
   pattern: hinge
