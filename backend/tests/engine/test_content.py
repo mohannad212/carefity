@@ -143,12 +143,18 @@ def test_the_schemas_describe_the_files() -> None:
 
 
 def test_every_demo_media_key_has_both_frames() -> None:
-    """`fedb/<id>` keys name frames fetched by scripts/fetch_exercise_media.py and committed."""
+    """`fedb/<id>` keys name frames fetched by scripts/fetch_exercise_media.py, `wger/<id>` keys
+    frames built by scripts/fetch_wger_media.py (and credited); both are committed."""
     media = CONTENT / "media" / "exercises"
     keys = {e.media_key for e in load_content(CONTENT).exercises.values() if e.media_key}
     assert keys, "no exercise has a demo"
+    credits = (media / "wger" / "CREDITS.md").read_text()
     for key in keys:
-        assert key.startswith("fedb/"), key
+        source, _, media_id = key.partition("/")
+        assert source in ("fedb", "wger"), key
+        folder = media / "wger" if source == "wger" else media
+        if source == "wger":
+            assert f"| {key} |" in credits, f"{key} has no credit"
         for frame in ("0.jpg", "1.jpg"):
-            path = media / key.removeprefix("fedb/") / frame
+            path = folder / media_id / frame
             assert path.is_file(), f"{key} is missing {frame}"

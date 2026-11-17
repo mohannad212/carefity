@@ -152,7 +152,18 @@ def test_exercise_media_serves_both_frames_publicly(client) -> None:  # type: ig
         assert response.content.startswith(b"\xff\xd8")
 
 
+def test_exercise_media_serves_wger_frames(client) -> None:  # type: ignore[no-untyped-def]
+    for frame in ("0", "1"):
+        response = client.get(f"/v1/exercise-media/wger/1003/{frame}.jpg")
+        assert response.status_code == 200
+        assert response.content.startswith(b"\xff\xd8")
+    # Each source reads only its own folder.
+    assert client.get("/v1/exercise-media/fedb/1003/0.jpg").status_code == 404
+    assert client.get("/v1/exercise-media/wger/Pushups/0.jpg").status_code == 404
+
+
 def test_exercise_media_refuses_unknown_frames_and_paths(client) -> None:  # type: ignore[no-untyped-def]
     assert client.get("/v1/exercise-media/fedb/Pushups/2.jpg").status_code in (404, 422)
+    assert client.get("/v1/exercise-media/other/Pushups/0.jpg").status_code in (404, 422)
     assert client.get("/v1/exercise-media/fedb/Nope/0.jpg").status_code == 404
     assert client.get("/v1/exercise-media/fedb/..%2F..%2Fapp/0.jpg").status_code == 404

@@ -1,12 +1,16 @@
-// An exercise's demo: its two frames (start and end position, from free-exercise-db) crossfading
-// in a loop, which reads as a simple video of the movement. With "Reduce motion" on, the two
-// frames sit side by side instead. `media_key` is `fedb/<id>`; the backend serves the frames
-// (`GET /v1/exercise-media/fedb/<id>/{0,1}.jpg`). An exercise with no key shows nothing, and a
-// frame that fails to load (offline, first time) hides the demo rather than showing a hole.
+// An exercise's demo: its two frames (start and end position) crossfading in a loop, which reads
+// as a simple video of the movement. With "Reduce motion" on, the two frames sit side by side
+// instead. `media_key` is `fedb/<id>` (free-exercise-db photos, public domain) or `wger/<id>`
+// (a wger.de drawing split in two, CC BY-SA 4.0, so it carries a credit line); the backend
+// serves the frames (`GET /v1/exercise-media/<key>/{0,1}.jpg`). An exercise with no key shows
+// nothing, and a frame that fails to load (offline, first time) hides the demo rather than
+// showing a hole.
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Image, StyleSheet, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 import { API_URL } from '@/api/client';
+import { AppText } from '@/components';
 import { useReducedMotion } from '@/components/motion';
 import { useTheme } from '@/theme';
 
@@ -16,12 +20,13 @@ const FADE_MS = 350;
 
 /** The URL of one frame, or null when the exercise has no demo. */
 export function demoFrameUrl(mediaKey: string | null | undefined, frame: 0 | 1): string | null {
-  if (!mediaKey?.startsWith('fedb/')) return null;
+  if (!mediaKey?.startsWith('fedb/') && !mediaKey?.startsWith('wger/')) return null;
   return `${API_URL.replace(/\/$/, '')}/v1/exercise-media/${mediaKey}/${frame}.jpg`;
 }
 
 export function ExerciseDemo({ mediaKey, name }: { mediaKey: string | null | undefined; name: string }) {
   const { colors, radii, spacing } = useTheme();
+  const { t } = useTranslation();
   const reduced = useReducedMotion();
   const [failed, setFailed] = useState(false);
   const fade = useRef(new Animated.Value(0)).current;
@@ -43,22 +48,33 @@ export function ExerciseDemo({ mediaKey, name }: { mediaKey: string | null | und
   if (!start || !end || failed) return null;
   const frame = { borderRadius: radii.md, backgroundColor: colors.surfaceRaised };
   const onError = () => setFailed(true);
+  const credit = mediaKey?.startsWith('wger/') ? (
+    <AppText variant="caption" color="onSurfaceMuted" style={{ marginTop: spacing.xs }}>
+      {t('workout.demoCreditWger')}
+    </AppText>
+  ) : null;
 
   if (reduced) {
     return (
-      <View style={[styles.row, { gap: spacing.sm }]} accessible accessibilityRole="image"
-            accessibilityLabel={name}>
-        <Image source={{ uri: start }} style={[styles.half, frame]} resizeMode="cover" onError={onError} />
-        <Image source={{ uri: end }} style={[styles.half, frame]} resizeMode="cover" onError={onError} />
+      <View>
+        <View style={[styles.row, { gap: spacing.sm }]} accessible accessibilityRole="image"
+              accessibilityLabel={name}>
+          <Image source={{ uri: start }} style={[styles.half, frame]} resizeMode="cover" onError={onError} />
+          <Image source={{ uri: end }} style={[styles.half, frame]} resizeMode="cover" onError={onError} />
+        </View>
+        {credit}
       </View>
     );
   }
   return (
-    <View style={[styles.full, frame, { overflow: 'hidden' }]} accessible accessibilityRole="image"
-          accessibilityLabel={name} testID="exercise-demo">
-      <Image source={{ uri: start }} style={StyleSheet.absoluteFill} resizeMode="cover" onError={onError} />
-      <Animated.Image source={{ uri: end }} style={[StyleSheet.absoluteFill, { opacity: fade }]} resizeMode="cover"
-                      onError={onError} />
+    <View>
+      <View style={[styles.full, frame, { overflow: 'hidden' }]} accessible accessibilityRole="image"
+            accessibilityLabel={name} testID="exercise-demo">
+        <Image source={{ uri: start }} style={StyleSheet.absoluteFill} resizeMode="cover" onError={onError} />
+        <Animated.Image source={{ uri: end }} style={[StyleSheet.absoluteFill, { opacity: fade }]}
+                        resizeMode="cover" onError={onError} />
+      </View>
+      {credit}
     </View>
   );
 }
@@ -79,7 +95,7 @@ export function ExerciseThumb({ mediaKey, size, fallback = null }: {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row' },
-  // The frames are 850×567 (3:2).
+  // The frames are 3:2 (free-exercise-db 600×400 after shrinking; wger frames padded to 600×400).
   full: { width: '100%', aspectRatio: 3 / 2 },
   half: { flex: 1, aspectRatio: 3 / 2 },
 });

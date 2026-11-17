@@ -63,6 +63,8 @@ class Ex(NamedTuple):
     mechanic: str
     level: str
     tags: list[str]
+    # Demo frames: a free-exercise-db id (Unlicense), or "wger/<exercise id>" for a wger.de
+    # drawing (CC BY-SA 4.0) split into two frames by scripts/fetch_wger_media.py.
     fedb: str | None
     steps: list[str]
     progression_next: str | None = None
@@ -423,12 +425,12 @@ CATALOGUE: list[Ex] = [
         "Lower them slowly."]),
     # ================================ SHOULDERS ================================
     Ex("pike_push_up", "Pike push-up", "vertical_push", "front_delts", ["triceps"], [], C, B,
-       ["OVERHEAD", "HANDS", "NECK_FLEX"], None,
+       ["OVERHEAD", "HANDS", "NECK_FLEX"], "wger/454",
        ["Start in a push-up position, then walk your feet in so your hips point up.",
         "Bend your elbows to lower the top of your head towards the floor.",
         "Push back up until your arms are straight."]),
     Ex("band_overhead_press", "Band overhead press", "vertical_push", "front_delts", ["triceps"], ["bands"], C, B,
-       ["OVERHEAD"], None,
+       ["OVERHEAD"], "Shoulder_Press_-_With_Bands",
        ["Stand on the middle of a band, holding the ends at shoulder height.",
         "Press your hands overhead until your arms are straight.",
         "Lower them slowly back to your shoulders."]),
@@ -868,7 +870,7 @@ CATALOGUE: list[Ex] = [
         "Hinge at the hips and lower the bar towards your shins with a flat back.",
         "Stand back up by driving your hips forward."]),
     Ex("kettlebell_deadlift", "Kettlebell deadlift", "hinge", "hamstrings", ["glutes", "back"], ["kettlebell"], C, B,
-       ["HINGE"], None,
+       ["HINGE"], "wger/1003",
        ["Stand with the kettlebell on the floor between your feet.",
         "Hinge at the hips, grip the handle, and brace with a flat back.",
         "Stand up by driving your hips forward, then lower the bell the same way."]),

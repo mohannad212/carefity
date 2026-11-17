@@ -20,8 +20,10 @@ exercises:
   - Start in a push-up position, then walk your feet in so your hips point up.
   - Bend your elbows to lower the top of your head towards the floor.
   - Push back up until your arms are straight.
+  media_key: wger/454
   source: carefity-dev
-  licence: proprietary (Carefity; development set, not coach-reviewed)
+  licence: proprietary (Carefity; development set, not coach-reviewed; demo drawing from wger.de, CC BY-SA
+    4.0, split into two frames)
 - slug: band_overhead_press
   name: Band overhead press
   pattern: vertical_push
@@ -39,8 +41,10 @@ exercises:
   - Stand on the middle of a band, holding the ends at shoulder height.
   - Press your hands overhead until your arms are straight.
   - Lower them slowly back to your shoulders.
+  media_key: fedb/Shoulder_Press_-_With_Bands
   source: carefity-dev
-  licence: proprietary (Carefity; development set, not coach-reviewed)
+  licence: proprietary (Carefity; development set, not coach-reviewed; demo frames from free-exercise-db,
+    Unlicense)
 - slug: dumbbell_shoulder_press
   name: Dumbbell shoulder press
   pattern: vertical_push

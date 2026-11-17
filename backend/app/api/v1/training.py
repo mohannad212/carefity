@@ -28,6 +28,8 @@ The training routes (prd/02 §5.10).
   position) from `content/media/exercises/`, named by its `media_key`. Public, like the
   catalogue text: the frames are public-domain (free-exercise-db, Unlicense) and an `<Image>`
   sends no header. The app crossfades the two as a simple loop.
+- **`GET /v1/exercise-media/wger/{id}/{0|1}.jpg`**: the same for a `wger/<id>` key, two frames
+  cut from a wger.de drawing (CC BY-SA 4.0, credited in `content/media/exercises/wger/`).
 """
 
 from __future__ import annotations
@@ -127,10 +129,14 @@ MEDIA_DIR = Path(__file__).resolve().parents[3] / "content" / "media" / "exercis
 _MEDIA_ID = re.compile(r"^[A-Za-z0-9_-]{1,80}$")
 
 
-@router.get("/exercise-media/fedb/{media_id}/{frame}.jpg", include_in_schema=False)
-def exercise_media(media_id: str, frame: Literal["0", "1"]) -> Response:
-    """One demo frame. The id is checked against a strict pattern, so it can't leave MEDIA_DIR."""
-    path = MEDIA_DIR / media_id / f"{frame}.jpg"
+@router.get("/exercise-media/{source}/{media_id}/{frame}.jpg", include_in_schema=False)
+def exercise_media(
+    source: Literal["fedb", "wger"], media_id: str, frame: Literal["0", "1"]
+) -> Response:
+    """One demo frame. The id is checked against a strict pattern, so it can't leave MEDIA_DIR.
+    free-exercise-db frames sit directly in MEDIA_DIR; wger frames in MEDIA_DIR/wger."""
+    folder = MEDIA_DIR / "wger" if source == "wger" else MEDIA_DIR
+    path = folder / media_id / f"{frame}.jpg"
     if not _MEDIA_ID.match(media_id) or not path.is_file():
         raise ApiError("NOT_FOUND")
     return Response(path.read_bytes(), media_type="image/jpeg",
