@@ -1123,6 +1123,9 @@
     "allExercises": "All exercises",
     "bodyweight": "Bodyweight",
     "none": "No exercises match. Try another word or muscle.",
+    "mildInjury": "Careful: works your {{regions}}. Stop if it hurts.",
+    "hiddenForInjury_one": "{{count}} exercise is hidden because of an injury you told us about.",
+    "hiddenForInjury_other": "{{count}} exercises are hidden because of injuries you told us about.",
     "error": {
       "pro": "Changing your plan is part of Pro. You can still replace an exercise for today from the workout's ⋯ menu.",
       "unsafe": "That exercise doesn't fit your plan safely. Pick another one.",

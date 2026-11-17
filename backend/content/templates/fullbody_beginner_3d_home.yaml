@@ -2,7 +2,7 @@
 # before the certified coach delivers the templates (O8). reviewed_by stays null until the coach
 # reviews it: publish_templates.py refuses it except with --dev-unreviewed outside production.
 slug: fullbody_beginner_3d_home
-version: 1
+version: 2
 title: 'Full body A/B, 3 days (home: dumbbells and bodyweight)'
 goal: [lose_fat, build_muscle, recomp, get_fit, maintain]
 level: beginner
@@ -17,21 +17,21 @@ days:
 - name: Full body A
   slots:
   - pattern: squat
-    preferred: [goblet_squat, bodyweight_squat]
+    preferred: [goblet_squat, dumbbell_squat, sumo_squat, bodyweight_squat]
     sets: [3, 3]
     reps: [8, 12]
     rir_by_week: [3, 2, 2, 1]
     rest_s: 90
     required: true
   - pattern: horizontal_push
-    preferred: [dumbbell_floor_press, push_up, incline_push_up]
+    preferred: [dumbbell_floor_press, dumbbell_bench_press, neutral_grip_dumbbell_press, incline_dumbbell_press, push_up, incline_push_up]
     sets: [3, 3]
     reps: [8, 12]
     rir_by_week: [3, 2, 2, 1]
     rest_s: 90
     required: true
   - pattern: horizontal_pull
-    preferred: [bent_over_dumbbell_row, band_row, doorway_row]
+    preferred: [bent_over_dumbbell_row, chest_supported_dumbbell_row, one_arm_dumbbell_row, kettlebell_row, band_row, doorway_row]
     sets: [3, 3]
     reps: [8, 12]
     rir_by_week: [3, 2, 2, 1]
@@ -46,14 +46,14 @@ days:
 - name: Full body B
   slots:
   - pattern: hinge
-    preferred: [dumbbell_romanian_deadlift, kettlebell_deadlift, glute_bridge]
+    preferred: [dumbbell_romanian_deadlift, kettlebell_deadlift, single_leg_romanian_deadlift, glute_bridge]
     sets: [3, 3]
     reps: [8, 12]
     rir_by_week: [3, 2, 2, 1]
     rest_s: 90
     required: true
   - pattern: vertical_push
-    preferred: [dumbbell_shoulder_press, band_overhead_press, pike_push_up]
+    preferred: [dumbbell_shoulder_press, seated_dumbbell_press, kettlebell_press, band_overhead_press, pike_push_up]
     sets: [3, 3]
     reps: [8, 12]
     rir_by_week: [3, 2, 2, 1]
@@ -66,7 +66,7 @@ days:
     rest_s: 90
     required: true
   - pattern: lunge
-    preferred: [dumbbell_split_squat, reverse_lunge]
+    preferred: [dumbbell_split_squat, dumbbell_lunge, reverse_lunge, walking_lunge]
     sets: [3, 3]
     reps: [8, 12]
     rir_by_week: [3, 2, 2, 1]

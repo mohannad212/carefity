@@ -2,7 +2,7 @@
 # before the certified coach delivers the templates (O8). reviewed_by stays null until the coach
 # reviews it: publish_templates.py refuses it except with --dev-unreviewed outside production.
 slug: fullbody_beginner_3d_gym
-version: 1
+version: 2
 title: Full body A/B, 3 days (gym)
 goal: [lose_fat, build_muscle, recomp, get_fit, maintain]
 level: beginner
@@ -17,21 +17,21 @@ days:
 - name: Full body A
   slots:
   - pattern: squat
-    preferred: [goblet_squat, leg_press, back_squat]
+    preferred: [goblet_squat, leg_press, back_squat, hack_squat, smith_machine_squat, dumbbell_squat, sumo_squat, bodyweight_squat]
     sets: [3, 3]
     reps: [8, 12]
     rir_by_week: [3, 2, 2, 1]
     rest_s: 120
     required: true
   - pattern: horizontal_push
-    preferred: [dumbbell_bench_press, machine_chest_press, push_up]
+    preferred: [dumbbell_bench_press, machine_chest_press, incline_dumbbell_press, smith_machine_bench_press, cable_chest_press, neutral_grip_dumbbell_press, incline_machine_press, barbell_bench_press, push_up, incline_push_up]
     sets: [3, 3]
     reps: [8, 12]
     rir_by_week: [3, 2, 2, 1]
     rest_s: 90
     required: true
   - pattern: horizontal_pull
-    preferred: [seated_cable_row, one_arm_dumbbell_row, band_row]
+    preferred: [seated_cable_row, one_arm_dumbbell_row, chest_supported_dumbbell_row, machine_row, single_arm_cable_row, chest_supported_t_bar_row, kettlebell_row, inverted_row, band_row, doorway_row]
     sets: [3, 3]
     reps: [8, 12]
     rir_by_week: [3, 2, 2, 1]
@@ -43,39 +43,51 @@ days:
     reps: [8, 12]
     rir_by_week: [3, 3, 2, 2]
     rest_s: 60
+  - pattern: calf
+    preferred: [seated_calf_raise, standing_calf_raise, leg_press_calf_raise, dumbbell_calf_raise]
+    sets: [2, 2]
+    reps: [10, 15]
+    rir_by_week: [3, 2, 2, 1]
+    rest_s: 60
 - name: Full body B
   slots:
   - pattern: hinge
-    preferred: [dumbbell_romanian_deadlift, back_extension, romanian_deadlift]
+    preferred: [dumbbell_romanian_deadlift, back_extension, romanian_deadlift, cable_pull_through, hip_thrust, trap_bar_deadlift, kettlebell_deadlift, glute_bridge]
     sets: [3, 3]
     reps: [8, 12]
     rir_by_week: [3, 2, 2, 1]
     rest_s: 120
     required: true
   - pattern: vertical_push
-    preferred: [dumbbell_shoulder_press, machine_shoulder_press]
+    preferred: [dumbbell_shoulder_press, machine_shoulder_press, seated_dumbbell_press, smith_machine_shoulder_press, cable_shoulder_press, kettlebell_press, arnold_press, band_overhead_press]
     sets: [3, 3]
     reps: [8, 12]
     rir_by_week: [3, 2, 2, 1]
     rest_s: 90
   - pattern: vertical_pull
-    preferred: [lat_pulldown, assisted_pull_up, band_pulldown]
+    preferred: [lat_pulldown, assisted_pull_up, close_grip_lat_pulldown, v_bar_pulldown, single_arm_lat_pulldown, underhand_lat_pulldown, band_pulldown]
     sets: [3, 3]
     reps: [8, 12]
     rir_by_week: [3, 2, 2, 1]
     rest_s: 90
     required: true
   - pattern: lunge
-    preferred: [dumbbell_split_squat, step_up, reverse_lunge]
+    preferred: [dumbbell_split_squat, step_up, reverse_lunge, dumbbell_lunge, walking_lunge, smith_split_squat, step_up_knee_drive]
     sets: [3, 3]
     reps: [8, 12]
     rir_by_week: [3, 2, 2, 1]
     rest_s: 90
   - pattern: core_rotation
-    preferred: [cable_pallof_press, side_plank]
+    preferred: [cable_pallof_press, side_plank, band_pallof_press, cable_woodchop]
     sets: [2, 2]
     reps: [8, 12]
     rir_by_week: [3, 3, 2, 2]
+    rest_s: 60
+  - pattern: isolation:glutes
+    preferred: [hip_abduction_machine, cable_kickback, band_lateral_walk, glute_kickback]
+    sets: [2, 2]
+    reps: [10, 15]
+    rir_by_week: [3, 2, 2, 1]
     rest_s: 60
 weekly_volume_targets:
   quads: [6, 12]

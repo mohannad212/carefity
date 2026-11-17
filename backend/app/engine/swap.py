@@ -52,14 +52,13 @@ from app.engine.service import (
     active_plan_id,
     load_catalogue,
     load_input,
-    load_templates,
     local_today,
 )
 
 Reason = Literal["equipment", "pain", "preference"]
 
 PLAN = text("""
-    SELECT p.starts_on, p.ends_on, p.snapshot, t.slug, t.version
+    SELECT p.starts_on, p.ends_on, p.snapshot, t.slug, t.version, t.body
       FROM training.plan p JOIN training.program_template t ON t.id = p.template_id
      WHERE p.user_id = :u AND p.id = :p
     """)
@@ -202,9 +201,12 @@ def swap_exercise(
     inp = load_input(conn, user_id, today)
     catalogue, exercise_ids = load_catalogue(conn)
     by_id = {v: k for k, v in exercise_ids.items()}
-    templates, _ = load_templates(conn)
     plan = conn.execute(PLAN, {"u": user_id, "p": plan_id}).one()
-    template = next(t for t in templates if (t.slug, t.version) == (plan.slug, plan.version))
+    # The version this plan was built from, not the latest: a plan built on v1 keeps its slots
+    # after v2 is published (load_templates only returns the latest of each).
+    template = Template.model_validate(
+        {k: v for k, v in plan.body.items() if k != "dev_unreviewed"}
+    )
     keys = _slot_keys(rows, template, catalogue, plan.snapshot.get("slot_keys", {}))
 
     slot_key = keys[target.id]
