@@ -102,8 +102,11 @@ No exercise's text, muscles or equipment changed.
 
 ## Known gaps for the reviewer
 
-1. **Flags are yes/no.** The engine treats a mild and a severe injury the same way for flags, so
-   someone with a mild knee niggle loses every squat. A per-flag severity would allow more.
+1. **Severity is per injury, not per flag.** A *moderate or severe* injury in a flagged region
+   rules the exercise out; a *mild* one keeps it, ranked after safer options and with a caution
+   note (`app/engine/core/selection.py`, V5). The app's exercise picker follows the same rule
+   (hidden vs "Careful: works your knee"). What the flags can't express is that some movements
+   are fine for a moderate injury and others aren't even for a mild one.
 2. **Vocabulary:** no `adductors` muscle, and no `dip_bars`, `ez_bar`, `ab_wheel`, `landmine`
    or `treadmill` equipment. Dips, battle ropes, the sled and cardio machines map to `machines`;
    EZ-bar, landmine and plate work to `barbell`.

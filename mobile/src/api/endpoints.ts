@@ -71,6 +71,7 @@ export const keys = {
   activePlan: ['plan', 'active'] as const,
   exerciseProgress: ['exercise-progress'] as const,
   exercises: ['exercises'] as const,
+  injuries: ['injuries'] as const,
   exerciseHistory: (id: string) => ['exercise-history', id] as const,
   /** Local only: the workout in progress on this phone. */
   activeWorkout: ['workout', 'active'] as const,
@@ -106,6 +107,8 @@ export const fetchers = {
     (await client.get<Schemas['ProgressList']>('/v1/exercise-progress')).progress,
   /** The exercise library (the picker for replacing or adding an exercise). */
   exercises: async (client: ApiClient = api) => (await client.get<Schemas['ExercisesOut']>('/v1/exercises')).exercises,
+  /** The user's injuries (resolved ones too; `injuryFit` keeps the current ones). */
+  injuries: async (client: ApiClient = api) => (await client.get<Schemas['InjuriesOut']>('/v1/me/injuries')).injuries,
   /** An exercise's recent sets, newest first: the PREVIOUS column of a session. */
   exerciseHistory: async (exerciseId: string, client: ApiClient = api) =>
     (await client.get<Schemas['HistoryOut']>(`/v1/exercises/${exerciseId}/history?limit=30`)).sets,
@@ -194,6 +197,11 @@ export function useExerciseProgress() {
 /** The exercise library; it changes with content releases, so it is kept for a day. */
 export function useExerciseLibrary() {
   return useQuery({ queryKey: keys.exercises, queryFn: () => fetchers.exercises(), staleTime: 24 * 60 * MINUTE });
+}
+
+/** The user's injuries, for the exercise picker. Cached, so the picker works offline once read. */
+export function useInjuries() {
+  return useQuery({ queryKey: keys.injuries, queryFn: () => fetchers.injuries(), staleTime: 5 * MINUTE });
 }
 
 /** An exercise's recent sets (newest first), for the PREVIOUS column. Cached, so it works offline once read. */

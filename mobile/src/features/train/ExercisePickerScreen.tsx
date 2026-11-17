@@ -2,18 +2,24 @@
 // one for today, or (Pro) to replace one in the plan from today on. A search box and a muscle
 // filter; when replacing, exercises with the same movement pattern come first ("Similar"), so
 // the swap keeps the session's balance. Works offline once the library has been read.
+// Injuries follow the plan engine's rule (`injuryFit`): an exercise that loads a moderate or
+// severe injury is hidden (the header says how many), one that loads a mild injury shows a
+// caution under its name.
 import React, { useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
-import { type LibraryExercise, useActivePlan, useExerciseLibrary } from '@/api/endpoints';
+import { type LibraryExercise, useActivePlan, useExerciseLibrary, useInjuries } from '@/api/endpoints';
 import { ApiError } from '@/api/errors';
 import { AppText, Icon, Screen, StateView, TextField } from '@/components';
 import type { AppScreenProps } from '@/navigation/types';
 import { useTheme } from '@/theme';
 
+import { localDate } from '@/format/dates';
+
 import { ExerciseThumb } from './ExerciseDemo';
+import { activeInjuries, injuryFit } from './injuryFit';
 import { addExercise, replaceExercise, replaceInPlan } from './service';
 
 const ALL = 'all';
@@ -28,23 +34,28 @@ export function ExercisePickerScreen({ navigation, route }: AppScreenProps<'Exer
   const queryClient = useQueryClient();
   const library = useExerciseLibrary();
   const plan = useActivePlan();
+  const injuries = useInjuries();
   const [query, setQuery] = useState('');
   const [muscle, setMuscle] = useState<string>(ALL);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const current = library.data?.find((e) => e.id === currentId) ?? null;
+  const active = useMemo(() => activeInjuries(injuries.data, localDate()), [injuries.data]);
+  const fits = useMemo(() => new Map((library.data ?? []).map((e) => [e.id, injuryFit(e, active)])),
+                       [library.data, active]);
   const muscles = useMemo(() => [...new Set((library.data ?? []).map((e) => e.primary_muscle))].sort(), [library.data]);
   const list = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const matches = (library.data ?? []).filter((e) => e.id !== currentId
+    const safe = (library.data ?? []).filter((e) => !fits.get(e.id)?.blocked.length);
+    const matches = safe.filter((e) => e.id !== currentId
       && (muscle === ALL || e.primary_muscle === muscle)
       && (q === '' || e.name.toLowerCase().includes(q) || e.primary_muscle.replace(/_/g, ' ').includes(q)
           || e.equipment.some((x) => x.includes(q))));
     const similar = current ? matches.filter((e) => e.pattern === current.pattern) : [];
     const rest = matches.filter((e) => !similar.includes(e)).sort((a, b) => a.name.localeCompare(b.name));
-    return { similar, rest };
-  }, [library.data, query, muscle, current, currentId]);
+    return { similar, rest, hidden: (library.data?.length ?? 0) - safe.length };
+  }, [library.data, query, muscle, current, currentId, fits]);
 
   const pick = async (exercise: LibraryExercise) => {
     setBusy(exercise.id);
@@ -63,11 +74,15 @@ export function ExercisePickerScreen({ navigation, route }: AppScreenProps<'Exer
     }
   };
 
-  const row = ({ item }: { item: LibraryExercise }) => (
+  const row = ({ item }: { item: LibraryExercise }) => {
+    const mild = fits.get(item.id)?.mild ?? [];
+    const caution = mild.length
+      ? t('picker.mildInjury', { regions: mild.map((r) => t(`onboarding.regions.${r}`)).join(', ').toLowerCase() }) : null;
+    return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={item.name}
-      accessibilityHint={[pretty(item.primary_muscle), item.equipment.map(pretty).join(', ')].filter(Boolean).join(' · ')}
+      accessibilityHint={[pretty(item.primary_muscle), item.equipment.map(pretty).join(', '), caution].filter(Boolean).join(' · ')}
       accessibilityState={{ busy: busy === item.id, disabled: busy != null }}
       disabled={busy != null}
       onPress={() => void pick(item)}
@@ -86,10 +101,12 @@ export function ExercisePickerScreen({ navigation, route }: AppScreenProps<'Exer
           {[pretty(item.primary_muscle), item.equipment.length ? item.equipment.map(pretty).join(', ') : t('picker.bodyweight')]
             .join(' · ')}
         </AppText>
+        {caution ? <AppText variant="caption" color="warning" numberOfLines={1}>{caution}</AppText> : null}
       </View>
       <Icon name="chevron" size={18} color="onSurfaceMuted" />
     </Pressable>
-  );
+    );
+  };
 
   const header = (
     <View style={{ gap: spacing.md, paddingTop: spacing.sm, paddingBottom: spacing.sm }}>
@@ -111,6 +128,7 @@ export function ExercisePickerScreen({ navigation, route }: AppScreenProps<'Exer
                     </Pressable>
                   );
                 }} />
+      {list.hidden ? <AppText variant="caption" color="onSurfaceMuted">{t('picker.hiddenForInjury', { count: list.hidden })}</AppText> : null}
       {error ? <AppText variant="body" color="danger" accessibilityRole="alert">{error}</AppText> : null}
     </View>
   );

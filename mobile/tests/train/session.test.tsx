@@ -396,6 +396,22 @@ it('a superset rests only after the round, and the rest can be shortened', async
   expect(screen.queryByText('Superset 1')).toBeNull(); // a superset of one is no superset
 });
 
+it('the picker hides exercises a moderate or severe injury rules out, and cautions on mild ones', async () => {
+  mockServer.current.withPlan();
+  mockServer.current.injuries = [{ body_region: 'knee', severity: 'severe', resolved_on: null },
+                                 { body_region: 'wrist', severity: 'mild', resolved_on: null },
+                                 { body_region: 'shoulder', severity: 'severe', resolved_on: '2020-01-01' }]; // resolved
+  await launch();
+  await press('Start workout');
+  await settle();
+  await press('Add exercise');
+  await settle();
+  expect(screen.queryByText('Reverse lunge')).toBeNull(); // knee, severe
+  expect(screen.getByText('1 exercise is hidden because of an injury you told us about.')).toBeTruthy();
+  expect(screen.getByText('Push-up')).toBeTruthy(); // the resolved shoulder injury doesn't count
+  expect(screen.getByText('Careful: works your wrist. Stop if it hurts.')).toBeTruthy();
+});
+
 it('tapping an exercise opens its looping demo and steps', async () => {
   mockServer.current.withPlan();
   await launch();

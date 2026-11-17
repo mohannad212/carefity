@@ -5,6 +5,7 @@ M5 S9 against Postgres 17: Pro's personalised plan through the job, and the exer
 
 from __future__ import annotations
 
+import json
 import uuid
 from typing import Any
 
@@ -236,3 +237,42 @@ def test_a_swap_changes_that_slot_in_every_remaining_session(person) -> None:  #
         json={"plan_exercise_id": str(uuid.uuid4()), "reason": "pain"},
     )
     assert missing.status_code == 404
+
+
+def test_a_swap_still_works_after_a_newer_template_version_is_published(person) -> None:  # type: ignore[no-untyped-def]
+    """A plan keeps the template version it was built from: publishing v+1 (with a different
+    first slot) must not break swaps in plans built on v (load_templates only has the latest)."""
+    client, headers, user_id, db = _ready(person)
+    plan = _active(client, headers)
+    _pro(db, user_id)
+    with db.engine.begin() as conn:
+        row = conn.execute(
+            text(
+                "SELECT t.* FROM training.program_template t"
+                " JOIN training.plan p ON p.template_id = t.id WHERE p.id = :p"
+            ),
+            {"p": plan["id"]},
+        ).one()
+        body = dict(row.body)
+        body["version"] = row.version + 1
+        body["days"] = [dict(d) for d in body["days"]]
+        body["days"][0]["slots"] = body["days"][0]["slots"][1:]  # v+1 has a different first slot
+        conn.execute(
+            text(
+                "INSERT INTO training.program_template (id, slug, version, goal, level,"
+                " days_per_week, location, weeks, author, reviewed_by, status, body, published_at)"
+                " VALUES (:id, :slug, :v, :goal, :level, :d, :loc, :w, :a, :r, 'published',"
+                " CAST(:b AS jsonb), now())"
+            ),
+            {"id": uuid.uuid4(), "slug": row.slug, "v": row.version + 1, "goal": row.goal,
+             "level": row.level, "d": row.days_per_week, "loc": row.location, "w": row.weeks,
+             "a": row.author, "r": row.reviewed_by, "b": json.dumps(body)},
+        )  # fmt: skip
+    first = plan["sessions"][0]["exercises"][0]
+    swapped = client.post(
+        "/v1/plans/active/swap-exercise",
+        headers=headers,
+        json={"plan_exercise_id": first["id"], "reason": "preference"},
+    )
+    assert swapped.status_code == 200, swapped.text
+    assert swapped.json()["plan_exercise"]["slug"] != first["slug"]

@@ -2,7 +2,7 @@
 # before the certified coach delivers the templates (O8). reviewed_by stays null until the coach
 # reviews it: publish_templates.py refuses it except with --dev-unreviewed outside production.
 slug: fullbody_beginner_3d_home_bodyweight
-version: 1
+version: 2
 title: Full body, 3 days (home, no equipment)
 goal: [lose_fat, build_muscle, recomp, get_fit, maintain]
 level: beginner
@@ -24,7 +24,7 @@ days:
     rest_s: 60
     required: true
   - pattern: horizontal_push
-    preferred: [push_up, incline_push_up]
+    preferred: [push_up, wide_push_up, incline_push_up]
     sets: [3, 3]
     reps: [6, 12]
     rir_by_week: [3, 2, 2, 1]
@@ -38,7 +38,7 @@ days:
     rest_s: 60
     required: true
   - pattern: core_anti_extension
-    preferred: [dead_bug, bird_dog]
+    preferred: [dead_bug, bird_dog, plank]
     sets: [2, 2]
     reps: [8, 12]
     rir_by_week: [3, 3, 2, 2]
@@ -53,7 +53,7 @@ days:
     rest_s: 60
     required: true
   - pattern: lunge
-    preferred: [reverse_lunge, step_up]
+    preferred: [reverse_lunge, walking_lunge, step_up]
     sets: [3, 3]
     reps: [8, 12]
     rir_by_week: [3, 2, 2, 1]

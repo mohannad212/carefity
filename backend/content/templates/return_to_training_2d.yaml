@@ -2,7 +2,7 @@
 # before the certified coach delivers the templates (O8). reviewed_by stays null until the coach
 # reviews it: publish_templates.py refuses it except with --dev-unreviewed outside production.
 slug: return_to_training_2d
-version: 1
+version: 2
 title: Return to training, low impact (2 days)
 goal: [lose_fat, build_muscle, recomp, get_fit, maintain]
 level: beginner
@@ -17,26 +17,26 @@ days:
 - name: Day A
   slots:
   - pattern: conditioning
-    preferred: [brisk_walk, stationary_bike]
+    preferred: [brisk_walk, stationary_bike, recumbent_bike, treadmill_walk, elliptical]
     sets: [1, 1]
     reps: [8, 10]
     rir_by_week: [4, 4, 3, 3]
     rest_s: 60
   - pattern: squat
-    preferred: [box_squat, bodyweight_squat, leg_press]
+    preferred: [box_squat, bodyweight_squat, leg_press, goblet_squat]
     sets: [2, 2]
     reps: [8, 12]
     rir_by_week: [4, 3, 3, 2]
     rest_s: 90
     required: true
   - pattern: horizontal_push
-    preferred: [incline_push_up, machine_chest_press, push_up]
+    preferred: [incline_push_up, machine_chest_press, cable_chest_press, push_up]
     sets: [2, 2]
     reps: [8, 12]
     rir_by_week: [4, 3, 3, 2]
     rest_s: 90
   - pattern: horizontal_pull
-    preferred: [band_row, seated_cable_row, doorway_row]
+    preferred: [band_row, seated_cable_row, chest_supported_dumbbell_row, machine_row, doorway_row]
     sets: [2, 2]
     reps: [8, 12]
     rir_by_week: [4, 3, 3, 2]
@@ -51,20 +51,20 @@ days:
 - name: Day B
   slots:
   - pattern: conditioning
-    preferred: [stationary_bike, brisk_walk]
+    preferred: [stationary_bike, recumbent_bike, treadmill_walk, brisk_walk]
     sets: [1, 1]
     reps: [8, 10]
     rir_by_week: [4, 4, 3, 3]
     rest_s: 60
   - pattern: hinge
-    preferred: [glute_bridge, back_extension]
+    preferred: [glute_bridge, back_extension, cable_pull_through]
     sets: [2, 2]
     reps: [10, 15]
     rir_by_week: [4, 3, 3, 2]
     rest_s: 90
     required: true
   - pattern: vertical_pull
-    preferred: [band_pulldown, lat_pulldown, prone_pulldown]
+    preferred: [band_pulldown, lat_pulldown, close_grip_lat_pulldown, prone_pulldown]
     sets: [2, 2]
     reps: [8, 12]
     rir_by_week: [4, 3, 3, 2]

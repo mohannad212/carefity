@@ -34,8 +34,8 @@ const libraryExercise = (id: string, name: string, pattern: string, muscle: stri
 export const LIBRARY = [
   { ...libraryExercise(SQUAT, 'Goblet squat', 'squat', 'quads', ['dumbbell']), media_key: 'fedb/Goblet_Squat',
     instructions: ['Hold a dumbbell at your chest.', 'Sit down between your heels.', 'Stand back up.'] },
-  libraryExercise(PUSH_UP, 'Push-up', 'horizontal_push', 'chest', []),
-  libraryExercise(LUNGE, 'Reverse lunge', 'squat', 'quads', ['dumbbell']),
+  { ...libraryExercise(PUSH_UP, 'Push-up', 'horizontal_push', 'chest', []), contraindicated_regions: ['shoulder', 'wrist'] },
+  { ...libraryExercise(LUNGE, 'Reverse lunge', 'squat', 'quads', ['dumbbell']), contraindicated_regions: ['knee'] },
   libraryExercise(ROW, 'Seated cable row', 'horizontal_pull', 'upper_back', ['cable']),
 ];
 
@@ -83,6 +83,8 @@ export class TrainServer extends LogServer {
              { completed_at: '2026-11-01T18:00:00Z', load_kg: 14, reps: 10, rir: 2 }]],
   ]);
   swaps: Record<string, unknown>[] = [];
+  /** `GET /v1/me/injuries`. */
+  injuries: { body_region: string; severity: string; resolved_on: string | null }[] = [];
   /** Whether the account may change its plan (swap-exercise). */
   pro = false;
   progress = new Map<string, { best: number | null; lastLoad: number | null; lastReps: number | null; sessions: number }>([
@@ -107,13 +109,17 @@ export class TrainServer extends LogServer {
     const u = new URL(url);
     const method = init.method ?? 'GET';
     const path = u.pathname;
-    const training = /^\/v1\/(me\/profile|weights|plans|workouts|exercise-progress|exercises|jobs)/.test(path);
+    const training = /^\/v1\/(me\/profile|weights|plans|workouts|exercise-progress|exercises|jobs|me\/injuries)/.test(path);
     if (!training) return this.base(url, init);
     this.calls.push({ method, path });
     if (!this.online || this.unreachable(method, path)) throw new TypeError('Network request failed');
     const headers = init.headers as Record<string, string>;
     const body = typeof init.body === 'string' ? JSON.parse(init.body) : undefined;
 
+    if (method === 'GET' && path === '/v1/me/injuries') {
+      return json(200, { injuries: this.injuries.map((i, n) => ({ id: `inj-${n}`, side: null, note: null, source: 'settings',
+                                                                  started_on: null, ...i })) });
+    }
     if (method === 'GET' && path === '/v1/me/profile') return this.profile ? json(200, this.profile) : problem(404, 'NOT_FOUND');
     if (method === 'PUT' && path === '/v1/me/profile') {
       this.profilePuts.push(body);

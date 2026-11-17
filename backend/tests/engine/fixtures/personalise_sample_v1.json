@@ -39,6 +39,14 @@
       "rep_max": 12
     },
     {
+      "day_index": 0,
+      "slot_index": 4,
+      "exercise_slug": "seated_calf_raise",
+      "sets": 2,
+      "rep_min": 10,
+      "rep_max": 15
+    },
+    {
       "day_index": 1,
       "slot_index": 0,
       "exercise_slug": "back_extension",
@@ -77,6 +85,14 @@
       "sets": 2,
       "rep_min": 8,
       "rep_max": 12
+    },
+    {
+      "day_index": 1,
+      "slot_index": 5,
+      "exercise_slug": "hip_abduction_machine",
+      "sets": 2,
+      "rep_min": 10,
+      "rep_max": 15
     }
   ],
   "rationale": "Three full-body sessions a week, Monday, Wednesday and Friday, so each muscle gets two days to recover. I picked the variations you've been doing well with and kept the sets at the lower end while you settle in.",
