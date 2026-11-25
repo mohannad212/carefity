@@ -16,6 +16,8 @@ import time
 
 import httpx
 
+from app.billing import processor as billing_processor
+from app.billing import revenuecat
 from app.body.inbody import service as inbody
 from app.coach import batches as coach_batches
 from app.coach import reviews as coach_reviews
@@ -45,6 +47,7 @@ HANDLERS: dict[str, Handler] = {
 }
 POLL_SECONDS = 1.0
 REAP_EVERY_SECONDS = 60.0
+BILLING_EVERY_SECONDS = 5.0  # the RevenueCat inbox (prd/09 §4.2)
 
 
 def main() -> None:  # pragma: no cover - the long-running process
@@ -57,8 +60,17 @@ def main() -> None:  # pragma: no cover - the long-running process
             "storage": storage_from_settings(),
         },
     )
-    last_reap = 0.0
+    subscribers = revenuecat.from_settings()  # None: events stay pending (no key configured)
+    last_reap = last_billing = 0.0
     while True:
+        if subscribers is not None and time.monotonic() - last_billing > BILLING_EVERY_SECONDS:
+            try:
+                outcome = billing_processor.process_pending(ctx.db, subscribers)
+                if outcome.processed or outcome.retried:
+                    logger.info("billing events: %s", outcome)
+            except Exception:  # a database hiccup must not stop the job loop
+                logger.exception("billing event pass failed")
+            last_billing = time.monotonic()
         if time.monotonic() - last_reap > REAP_EVERY_SECONDS:
             with ctx.db.transaction() as conn:
                 if requeued := requeue_stale_jobs(conn):

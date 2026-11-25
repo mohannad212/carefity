@@ -170,6 +170,14 @@ class Settings(BaseSettings):
     # transcript fails the build instead of silently losing its thinking.
     coach_thinking_binding_error: bool = False
 
+    # ---- Billing (prd/09, M8). Secrets live only in the server environment (09 §11). ----
+    # Empty: no RevenueCat calls (refresh answers BILLING_PROVIDER_UNAVAILABLE, the processor
+    # leaves events pending) and the webhook refuses every request.
+    revenuecat_api_key: str = ""
+    revenuecat_webhook_secret: str = ""
+    revenuecat_api_url: str = "https://api.revenuecat.com"
+    revenuecat_timeout_s: float = 3.0
+
     # ---- Object storage (app/storage.py): a folder in development, R2 on staging (O6) ----
     storage_backend: str = "local"
     storage_root: str = "./.data/storage"

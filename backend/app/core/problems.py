@@ -104,6 +104,8 @@ CATALOGUE: dict[str, int] = {
     "PHOTO_REJECTED": 422,
     "CHECKIN_INCOMPLETE": 409,
     "CHECKIN_NOT_CAPTURING": 409,
+    # Billing (M8)
+    "BILLING_PROVIDER_UNAVAILABLE": 503,
 }
 
 DEFAULT_MESSAGES: dict[str, str] = {
@@ -133,6 +135,7 @@ DEFAULT_MESSAGES: dict[str, str] = {
     "PHOTO_REJECTED": "This photo can't be used. Follow the hint and take it again.",
     "CHECKIN_INCOMPLETE": "This check-in still needs its other photos.",
     "CHECKIN_NOT_CAPTURING": "This check-in is finished; start a new one to add photos.",
+    "BILLING_PROVIDER_UNAVAILABLE": "We couldn't check your subscription. It will update shortly.",
     "COACH_BUSY": "Your coach is still answering your last message.",
     "COACH_UNAVAILABLE": "Your coach is temporarily unavailable.",
     "COACHING_PAUSED": "Coaching is paused for now.",

@@ -139,8 +139,11 @@ def exercise_media(
     path = folder / media_id / f"{frame}.jpg"
     if not _MEDIA_ID.match(media_id) or not path.is_file():
         raise ApiError("NOT_FOUND")
-    return Response(path.read_bytes(), media_type="image/jpeg",
-                    headers={"Cache-Control": "public, max-age=604800"})
+    return Response(
+        path.read_bytes(),
+        media_type="image/jpeg",
+        headers={"Cache-Control": "public, max-age=604800"},
+    )
 
 
 # ---- plans ----
