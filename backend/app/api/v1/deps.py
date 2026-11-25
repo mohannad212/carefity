@@ -25,6 +25,7 @@ import time
 import uuid
 from collections.abc import Iterator
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 
 from fastapi import Depends, Header, Request
 from sqlalchemy import Connection, text
@@ -34,6 +35,7 @@ from app.db.session import Database
 from app.identity.tokens import verify_access_token
 
 STATUS_CACHE_SECONDS = 30.0
+EXPIRY_SLACK = timedelta(hours=1)
 
 STATUS_AND_ENTITLEMENT = text("""
     SELECT u.status, e.tier, e.status AS entitlement_status, e.expires_at
@@ -55,6 +57,16 @@ _status_cache: dict[uuid.UUID, tuple[float, str, str]] = {}
 def forget_cached_status(user_id: uuid.UUID) -> None:
     """Drop a user's cached status, after it changes (deletion, a purchase)."""
     _status_cache.pop(user_id, None)
+
+
+def _tier(tier: str | None, expires_at: datetime | None) -> str:
+    """Pro only until an hour past `expires_at`: the backstop for a missed expiry webhook
+    (prd/01 §9.2, Q6). The nightly reconciliation is the real fix."""
+    if tier != "pro":
+        return "free"
+    if expires_at is not None and expires_at <= datetime.now(UTC) - EXPIRY_SLACK:
+        return "free"
+    return "pro"
 
 
 def database(request: Request) -> Database:
@@ -81,7 +93,7 @@ def current_user(
             row = conn.execute(STATUS_AND_ENTITLEMENT, {"u": claims.user_id}).one_or_none()
         if row is None:
             raise ApiError("UNAUTHORIZED")
-        status, tier = row.status, row.tier or "free"
+        status, tier = row.status, _tier(row.tier, row.expires_at)
         _status_cache[claims.user_id] = (time.monotonic() + STATUS_CACHE_SECONDS, status, tier)
     if status == "deletion_pending":
         raise ApiError("ACCOUNT_DELETION_PENDING")

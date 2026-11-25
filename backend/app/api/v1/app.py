@@ -26,6 +26,7 @@ from fastapi import FastAPI
 
 from app.api.v1 import (
     auth,
+    billing,
     body,
     checkins,
     coach,
@@ -48,6 +49,8 @@ from app.api.v1.middleware import (
     UnhandledErrorMiddleware,
     UserRateLimitMiddleware,
 )
+from app.billing import revenuecat as revenuecat_mod
+from app.billing.revenuecat import SubscriberSource
 from app.body.checkins import analyzer as body_analyzer_mod
 from app.body.checkins.analyzer import BodyAnalyzer
 from app.coach.model import ClaudeCoachModel, CoachModel
@@ -84,6 +87,7 @@ ROUTERS = (
     onboarding.router,
     body.router,
     checkins.router,
+    billing.router,
 )
 
 
@@ -100,6 +104,7 @@ def install_v1(
     coach_tools: Toolbox | None = None,
     safety_classifier: SafetyClassifier | None = None,
     body_analyzer: BodyAnalyzer | None = None,
+    revenuecat: SubscriberSource | None = None,
 ) -> None:
     # Production refuses safety content no clinician has reviewed (prd/12 §8): fail at startup.
     safety_content.load(settings.app_env)
@@ -122,6 +127,8 @@ def install_v1(
     app.state.storage = storage or storage_from_settings()
     # Production refuses the stub: no check-in photo is stored unmoderated (prd/07 §4.4).
     app.state.body_analyzer = body_analyzer or body_analyzer_mod.from_settings()
+    # None without REVENUECAT_API_KEY: /billing/refresh answers BILLING_PROVIDER_UNAVAILABLE.
+    app.state.revenuecat = revenuecat or revenuecat_mod.from_settings()
     app.state.oauth = oauth or OAuthClient(httpx.Client())
     app.state.off_client = off_client or OffClient(httpx.Client())
     for router in ROUTERS:

@@ -236,7 +236,8 @@ FORBIDDEN_FOR_API = {
     "safety events are evidence (delete)": "DELETE FROM coach.safety_event",
     "weekly reviews are written by the job": """INSERT INTO coach.weekly_review (user_id,
         week_start, kind, metrics, body_text) VALUES (:a, '2026-11-02', 'ai', '{}', 'x')""",
-    "only the worker changes entitlements": "UPDATE billing.entitlement SET will_renew = true",
+    # M8 S1: /billing/refresh may change the caller's entitlement state, but never its owner.
+    "the API can't move an entitlement": "UPDATE billing.entitlement SET user_id = :a",
     "the API can't create a Pro entitlement": """INSERT INTO billing.entitlement (user_id,
         tier, status) VALUES (:a, 'pro', 'active')""",
     "subscriptions are written by the worker": "UPDATE billing.subscription SET status = 'x'",
@@ -283,6 +284,28 @@ def test_what_the_api_may_write(conn: Connection):
     )
     tier, status = conn.execute(text("SELECT tier, status FROM billing.entitlement")).one()
     assert (tier, status) == ("free", "none")
+
+
+def test_the_api_refresh_changes_only_its_own_entitlement(conn: Connection, two_users):
+    """M8 S1 (migration 0015, prd/02 §5.13): column-level UPDATE, limited by row security."""
+    a, b = two_users
+    conn.execute(
+        text("INSERT INTO billing.entitlement (user_id) VALUES (:a), (:b) ON CONFLICT DO NOTHING"),
+        {"a": a, "b": b},
+    )
+    _act_as(conn, "app_api", a)
+    state = """UPDATE billing.entitlement SET tier = 'pro', status = 'active', will_renew = true,
+               last_event_at = now() WHERE user_id = :u"""
+    assert conn.execute(text(state), {"u": a}).rowcount == 1
+    assert conn.execute(text(state), {"u": b}).rowcount == 0  # another user's row is invisible
+    conn.execute(text("RESET ROLE"))
+    tiers = dict(
+        conn.execute(
+            text("SELECT user_id, tier FROM billing.entitlement WHERE user_id IN (:a, :b)"),
+            {"a": a, "b": b},
+        ).all()
+    )
+    assert tiers == {a: "pro", b: "free"}
 
 
 def test_the_readonly_role_never_sees_chat_screenings_or_webhook_payloads(
